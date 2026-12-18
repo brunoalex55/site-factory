@@ -1,0 +1,204 @@
+# 03 — Product and experience
+
+[Index](../../README.md) · [Português](../pt-BR/03-produto-e-experiencia.md) · Previous: [Architecture](02-architecture.md) · Next: [Deployment and operations](04-deployment-and-operations.md)
+
+## 1. Experience principles
+
+- **A non-technical person can use it without opening a terminal after the first click.** The terminal appears only once, to install dependencies and run the wizard shortcut.
+- **Clear copy**: every choice explains its effect; the first UI language is Brazilian Portuguese.
+- **Simple mode by default, advanced hidden.** Presets and suggested values replace technical numbers.
+- **Nothing to be afraid of:** drafts, preview before publishing and confirmation for destructive actions.
+- **Invisible security:** users never see hashes, tokens, encryption or SQL; only clear messages when something is missing (e.g. a Cloudflare token without permission).
+
+## 2. Journey 0 — Initial setup (local wizard)
+
+The wizard is a Node program run on the user's computer (`node sandbox/setup.ts`, or an `iniciar-setup.cmd` shortcut), after `npm install` (which downloads `redoma/` and `deps/` via bootstrap). It starts a server only on `127.0.0.1:4321` and opens the browser. Credentials stay in memory during setup and are never written into the repository.
+
+### Screen 1 — Cloudflare
+
+Fields:
+
+- **Cloudflare API token** (password field with show/hide).
+- **Account ID** (optional): when empty, the wizard discovers it via API; when there is more than one account, it shows a list.
+
+Wizard actions:
+
+1. Validates the token at `GET /user/tokens/verify`.
+2. Lists accounts at `GET /accounts` and confirms the Account ID.
+3. Discovers the `workers.dev` subdomain at `GET /accounts/{id}/workers/subdomain`.
+4. Looks for the user's domain zones (e.g. `example.com`) at `GET /zones`.
+5. Explains in plain language what the token needs: **Workers Scripts: Edit**, **Account Settings: Read** and, for a custom domain, **Workers Routes: Edit** and **Zone: Read**.
+
+The “How to get my token” button opens `https://dash.cloudflare.com/profile/api-tokens` with step-by-step instructions.
+
+### Screen 2 — How do you want to sign in?
+
+The most important screen for the user. Layout:
+
+```
+How do you want to sign in to the panel?
+
+(•) Email and password
+( ) Sign in with Google
+
+Administrator email
+[ admin@example.com                          ]
+This will be the main administrator.
+
+-- if "Email and password" --
+Password            [ •••••••••••••• ]  show
+Confirm password    [ •••••••••••••• ]  show
+
+-- if "Sign in with Google" --
+Client ID           [ .................... ]
+Client Secret       [ .................... ]  show
+Callback address (copy):
+https://<chosen-address>/auth/google/callback   [Copy]
+[ Open Google Cloud Console ]
+
+[ Back ]                           [ Continue ]
+```
+
+Rules:
+
+- The administrator email is **always required** and is the same in both modes.
+- **Email and password:** minimum 8 characters, matching confirmation, show/hide toggle; no hidden complexity rules — only the minimum and a hint.
+- **Google sign-in:** asks for the OAuth Client ID and Client Secret; shows the exact callback address; anyone without them can click “Use password for now” or choose the password option.
+- In both cases the administrator is created in the database with that email. In Google mode, `google_sub` is linked on first sign-in.
+- If Google is configured, password login remains as emergency access (a password can be set later in Settings → Account and login).
+
+### Screen 3 — Panel address
+
+Three choice cards, each explaining its effect, with a “Test address” button:
+
+| Choice | Example | Effect | Notes |
+|---|---|---|---|
+| **Cloudflare temporary address** | `https://site-factory.<your-subdomain>.workers.dev` | Works as soon as deploy finishes; automatic HTTPS; does not expire | Recommended to start; zero DNS |
+| **Subdomain of my domain** | `https://factory.example.com` | Wizard creates the Worker custom domain in the detected zone | Requires the domain on Cloudflare and a token with routes/DNS permission; if permission is missing, shows the exact Cloudflare dashboard path |
+| **My main domain** | `https://example.com` | Attaches the domain apex to the Worker (Factory at `/`, sites at `/s/<slug>`, or a primary site chosen later) | Wizard lists existing records that may conflict and **asks for confirmation** before replacing; warns if an old site exists |
+
+Validations:
+
+- Chosen address is tested at the end (`GET /healthz`), with a green check and “Open panel” link.
+- The address can be changed later in the Cloudflare dashboard or in Settings → Domains; no new code deploy required.
+- Honest note: pointing a domain that is not on Cloudflare requires adding it to Cloudflare and changing nameservers at the registrar; until then the `workers.dev` address works.
+
+### Screen 4 — Summary and publish
+
+Shows in plain language:
+
+- Cloudflare account and chosen address (and whether a domain change is needed).
+- Administrator email and sign-in method (password or Google).
+- Notice that secrets will not be written into the repository.
+- **“Publish my site”** button.
+
+On confirm, the wizard:
+
+1. generates `FACTORY_MASTER_KEY` (32 random bytes, base64) and `FACTORY_SETUP_TOKEN`;
+2. deploys the Worker (`npm run deploy` with token in environment, or guides GitHub Actions);
+3. stores Worker secrets through the Cloudflare API/CLI;
+4. calls `POST /api/setup` with the setup token to create the administrator (and save encrypted Google credentials, if chosen);
+5. if chosen, tries to attach the custom domain; if the token lacks permission, shows the manual step and keeps `workers.dev` working;
+6. opens `https://<address>/admin` for sign-in.
+
+Failures show a plain message with probable cause and next step (e.g. “The token cannot deploy. Generate another one with the Workers option.”). No stack traces.
+
+### Fallback without the wizard: `/setup` on the deployed address
+
+If someone deploys from the Cloudflare dashboard without the wizard, opening the address shows a “Configure” link to `/setup`. That page only works while no administrator exists; if `FACTORY_SETUP_TOKEN` is set, it requires the token. After the first administrator is created, `/setup` redirects to `/admin/login`.
+
+## 3. Journey 1 — Daily use in the backoffice
+
+Address: `https://<address>/admin`. Without a session, redirects to `/admin/login`.
+
+### Login (`/admin/login`)
+
+- Email and password fields, “Sign in” button.
+- If Google is configured, “Sign in with Google” button.
+- Generic message on bad credentials (“Invalid email or password.”); temporary lock after 8 attempts (“Too many attempts. Try again in 15 minutes.”).
+- If no administrator exists, redirects to `/setup`.
+
+### Home
+
+- Summary cards: sites, published sites, views in the last 30 days, views today.
+- **First-steps checklist** (items disappear as done):
+  1. “Create your first site” → Sites.
+  2. “Connect an AI (optional)” → AI and context.
+  3. “Publish your site” → opens the site.
+- Clear warnings if the master key or AI key is missing.
+
+### Sites
+
+- List with name, slug, status (Draft/Published), views, actions: Edit, Preview, Publish/Unpublish, Make primary (when published), Delete.
+- **New site:** name, slug (auto-generated from name, editable), type (Consultancy, Landing page, Portfolio, Service catalog), optional briefing textarea, with two buttons:
+  - **Create site** — creates it with the template's starting content.
+  - **Create and generate with AI** — creates and calls the agent; if the agent fails, the site stays saved as a draft and the reason is shown.
+- **Site editor:**
+  - Name, slug and colors (color pickers with hex).
+  - Briefing for the agent + “Generate content with AI” button (warns it replaces current content; asks for confirmation).
+  - Sections as cards: add section (available types), remove, move up/down; text fields, textareas and repeatable lists with add/remove item, generated from the schema supplied by the API.
+  - Buttons: Save draft, Preview (opens `/api/admin/sites/:id/preview` in a new tab; saves first if there are changes), Publish / Unpublish, Delete.
+  - For a published site, saving updates the live site right away (the editor says so).
+- **Slug:** lowercase letters, digits and hyphen, 2–60 characters; reserved words (`admin`, `api`, `setup`, `assets`, `auth`, `s`, `preview`, `healthz`) rejected with an explanation. Duplicate shows “This address is already used by another site.”
+
+### AI and context
+
+- **AI connection:** provider preset selector (OpenAI, OpenRouter, Groq, Custom), base URL, model, API key password field (shows only “Key saved” when present), buttons “Save key”, “Test connection” and “Remove key”. The key never comes back to the screen.
+- **Agent:** system prompt, context presets (Balanced, Short and cheap answers, Long and detailed answers) that fill the numbers, and an “Advanced” section with:
+  - temperature (0 to 1);
+  - max response tokens (`max_output_tokens`);
+  - model context window tokens (`context_window_tokens`);
+  - computed input budget shown as “The briefing may use up to X characters”.
+- **Usage:** requests and tokens in the last 30 days, with a simple explanation (“You used N tokens in total”).
+- If the master key is missing, the screen explains that the `FACTORY_MASTER_KEY` secret must be set on the Worker (step by step) and refuses to store the key in plain text.
+
+Context presets:
+
+| Preset | Temperature | Window | Max output | Input budget (approx.) | Best for |
+|---|---|---|---|---|---|
+| Balanced | 0.7 | 8,192 | 1,800 | (8192−1800−512)×4 ≈ 23,500 chars | General use |
+| Short and cheap | 0.5 | 4,096 | 900 | (4096−900−512)×4 ≈ 10,700 chars | Short briefings, lower cost |
+| Long and detailed | 0.8 | 16,384 | 3,500 | (16384−3500−512)×4 ≈ 49,400 chars | Sites with more sections |
+
+The real calculation reserves 512 tokens for messages/format and trims the briefing at the limit; documented and shown in the UI.
+
+### Analytics
+
+- Simple filters: period (7, 30 or 90 days) and site (All or one site).
+- Totals: views in period, views today, sites with views.
+- Simple bar chart per day (CSS, no library).
+- Lists: top pages, countries, devices and views per site.
+- Explanation: “No cookies: we count each page open on the server itself. IP is not stored.”
+- No visits: empty state with a tip (“Publish the site and open its address to see views show up here.”).
+
+### Account
+
+- Change password (current, new, confirm).
+- Administrator details (email, name) and sign-in method.
+- Google (set/change Client ID and Secret; secret is masked).
+- Sign out.
+
+## 4. Journey 2 — Creating a site with the agent
+
+1. Sites → New site → name “Aurora Consulting”, type Consultancy.
+2. Briefing: “Financial management consulting for small tech companies in São Paulo. Services: financial planning, pricing and cash flow. Warm and professional tone. Blue and gold colors.”
+3. Create and generate with AI → the agent returns sections (hero, services, features, about, testimonials, FAQ, call to action and contact), which are validated.
+4. Edit copy, check colors, Preview.
+5. Publish → the site appears at `https://<address>/s/aurora-consulting`; optionally “Make primary” to appear at `/`.
+6. Views start showing in Analytics with no cookies and no external script.
+
+If AI is not configured, the user can still create the site manually in the editor and publish it.
+
+## 5. Acceptance criteria (MVP)
+
+- [ ] With no administrator, `/setup` creates the first one with email and password; then it is locked.
+- [ ] Password login works; bad credentials do not reveal whether the email exists; 8 failures trigger a temporary lock.
+- [ ] Session uses an `HttpOnly` cookie; logout revokes it; `/api/admin/*` without a session returns 401.
+- [ ] Admin mutations without `X-Factory-CSRF` return 403; another site's `Origin` is rejected.
+- [ ] Create, edit, preview, publish, unpublish, make primary and delete sites.
+- [ ] `/s/<slug>` only shows published sites; `/` shows the primary site or the Factory page.
+- [ ] Invalid content and theme are rejected with clear messages; HTML typed into content appears as text (not executed).
+- [ ] AI key is stored encrypted; API never returns the key; without `FACTORY_MASTER_KEY`, saving fails with instructions.
+- [ ] Agent generates valid JSON from a briefing within the context budget; provider errors become friendly messages; usage is recorded.
+- [ ] Views are recorded in the Worker and appear in Analytics by day, site, page, country and device.
+- [ ] Redoma automated tests pass before every deploy.

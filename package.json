@@ -2,7 +2,7 @@
   "name": "site-factory",
   "version": "0.1.0",
   "private": true,
-  "description": "A TypeScript web server for Cloudflare Workers and Linux, built to be driven by AI coding agents.",
+  "description": "Fábrica de sites dinâmica na Cloudflare Workers, construída sobre o Redoma.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -12,6 +12,8 @@
     "redoma"
   ],
   "scripts": {
+    "bootstrap": "node scripts/bootstrap.mjs",
+    "preinstall": "node scripts/bootstrap.mjs",
     "rename": "node redoma/cli.js rename",
     "dev": "node redoma/cli.js dev",
     "test": "node redoma/cli.js test",

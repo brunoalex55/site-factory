@@ -1,0 +1,215 @@
+# 04 — Deployment and operations
+
+[Index](../../README.md) · [Português](../pt-BR/04-implantacao-e-operacao.md) · Previous: [Product and experience](03-product-and-experience.md) · Next: [Technical reference](05-technical-reference.md)
+
+## 1. Prerequisites
+
+| Item | Requirement |
+|---|---|
+| Cloudflare account | The free plan is enough to start (Workers, Durable Objects SQLite and cron) |
+| GitHub account | The `site-factory` repository is **private** |
+| Node.js | 22.18 or newer, on your computer only |
+| Git | Required on the computer/CI so bootstrap can download `redoma/` and `deps/` (the repository does not version them) |
+| Domain (optional) | Any domain already hosted on Cloudflare (e.g. `example.com`); without a domain, use `*.workers.dev` |
+| Google Cloud account (optional) | Only for Google sign-in |
+| AI provider (optional) | OpenAI, OpenRouter, Groq or compatible; only for the builder agent |
+
+> **Important:** never paste tokens or keys into repository files, screenshots, issues or chats. Tokens already exposed must be revoked and replaced.
+
+## 2. Cloudflare token
+
+1. Sign in at `https://dash.cloudflare.com` with the account that owns the domain.
+2. Open **My Profile → API Tokens → Create Token**.
+3. Use the **Edit Cloudflare Workers** template (covers deploying the Worker and routes) or build a token with:
+   - Account → **Workers Scripts: Edit** (required to deploy and store Worker secrets);
+   - Account → **Account Settings: Read** (required to validate the account);
+   - Zone → **Workers Routes: Edit** (optional, to attach a custom domain);
+   - Zone → **Zone: Read** (optional, so the wizard can find zones and DNS records).
+4. Copy the value once and store it safely (password manager).
+5. The **Account ID** appears in the dashboard URL (`dash.cloudflare.com/<account-id>/...`) or under **Workers & Pages**; the wizard also discovers it from the token.
+
+This token is **not** the Global API Key and must only be used in the local wizard or GitHub Secrets.
+
+## 3. Deploying the project
+
+There are two paths; the local wizard (Phase 4) automates path A with a graphical interface.
+
+### A. GitHub Actions (recommended for production)
+
+In the repository, under **Settings → Secrets and variables → Actions**, create:
+
+| Name | Content |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Token created in section 2 |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
+
+Add `.github/workflows/deploy.yml` (file planned for Phase 5; until then use manual/Cloudflare Git deploy):
+
+```yaml
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run test
+      - run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+```
+
+Every push to `main` runs the Redoma tests and only then deploys. `npm ci` runs the `preinstall` script (`scripts/bootstrap.mjs`), which downloads `redoma/` and `deps/` from the public `Moljud-Open-Source/Redoma` repository before installing dependencies.
+
+Alternative without Actions: in the Cloudflare dashboard, **Workers & Pages → Create → Connect to Git**, pick the private repository and keep the suggested deploy command (`npm run deploy`). Cloudflare runs `npm ci` (downloading Redoma) and the same Redoma checks before publishing.
+
+### B. From the terminal (with or without the wizard)
+
+```bash
+npm install   # downloads Redoma (redoma/ and deps/) via preinstall and installs dependencies
+npm run test
+npm run deploy
+```
+
+To run unattended (used by the wizard):
+
+```powershell
+$env:CLOUDFLARE_API_TOKEN = "<token>"
+$env:CLOUDFLARE_ACCOUNT_ID = "<account-id>"
+npm run deploy
+```
+
+The initial address will be `https://site-factory.<your-subdomain>.workers.dev`.
+
+## 4. Worker secrets
+
+| Name | Purpose | Where it lives | Set by |
+|---|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Deploy through GitHub Actions | GitHub Secrets | You (GitHub UI) |
+| `CLOUDFLARE_ACCOUNT_ID` | Identify the account at deploy time | GitHub Secrets | You |
+| `FACTORY_MASTER_KEY` | Encrypt/decrypt keys stored in the database (AI, Google) | Worker secret | Local wizard (random) or you |
+| `FACTORY_SETUP_TOKEN` | Protect creation of the first administrator | Worker secret | Local wizard (random) or you |
+| `ai_api_key_enc` | AI provider key, encrypted with AES-GCM | Database (`settings`) | Backoffice → AI and context |
+| `google_client_secret_enc` | Google OAuth Client Secret, encrypted | Database (`settings`) | Wizard/Settings |
+
+None of them goes into the repository. The local wizard uses the Cloudflare token in memory only; afterwards you may revoke it if you are not using GitHub Actions.
+
+**Master key warning:** if `FACTORY_MASTER_KEY` is lost or replaced, encrypted keys in the database (AI and Google) become unreadable and must be entered again. Keep it in your password manager.
+
+## 5. First administrator
+
+- **With the wizard (Phase 4):** it generates the secrets, creates the administrator and, if you chose Google, stores encrypted Client ID/Secret; at the end it opens `/admin`.
+- **Without the wizard:** deploy the Worker, open `https://<address>/setup` and create the administrator with email and password. If `FACTORY_SETUP_TOKEN` is set, creation requires the token; without it, `/setup` works only while no administrator exists and is locked afterwards.
+
+Once the first administrator exists, `/setup` never creates another.
+
+## 6. Custom domain
+
+| Scenario | What to do |
+|---|---|
+| **`workers.dev`** | Nothing; HTTPS already works |
+| **Subdomain** (e.g. `factory.example.com`) | Cloudflare dashboard → **Workers & Pages → site-factory → Settings → Domains & Routes → Add → Custom Domain**; enter the subdomain. Cloudflare creates DNS and the certificate. The wizard does this through the API if the token allows |
+| **Apex domain** (`example.com`) | Same path using the root domain. First check **DNS → Records** for `A`, `AAAA` or `CNAME` records pointing to another site; the wizard lists what it finds and asks for confirmation. Cloudflare only attaches the domain to the Worker if conflicting records are removed/replaced |
+| **Domain not on Cloudflare** | Add the domain to Cloudflare (free plan) and change nameservers at the registrar; until propagation, use `workers.dev` |
+
+The same Worker serves the backoffice (`/admin`), sites (`/s/<slug>`) and the primary site (`/`) on any attached address.
+
+For a created site to use its own dedicated domain in the future, the domain must be attached to the Worker and the hostname associated with the site in the database (planned evolution; in the MVP sites live at `/s/<slug>` and one primary at `/`).
+
+## 7. Google sign-in (optional)
+
+1. Open `https://console.cloud.google.com` and create/select a project.
+2. Under **APIs & Services → OAuth consent screen**, configure the consent screen (external type, basic data). For testing, add your email as a test user.
+3. Under **Credentials → Create credentials → OAuth client ID → Web application**.
+4. Under **Authorized redirect URIs**, add exactly:
+   `https://<chosen-address>/auth/google/callback`
+5. Copy **Client ID** and **Client Secret**.
+6. Enter them on Screen 2 of the wizard (“Sign in with Google”) or later in **Settings → Account and login** in the backoffice.
+7. Sign in at `https://<address>/admin/login` → **Sign in with Google**. The authenticated email must match the registered administrator.
+
+Email and password sign-in stays active as emergency access. To make the callback work on another address/domain, register the new URI in Google Cloud.
+
+## 8. AI provider (optional)
+
+In the backoffice, **AI and context → AI connection**:
+
+| Provider | Base URL (preset) | Example model |
+|---|---|---|
+| OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
+| OpenRouter | `https://openrouter.ai/api/v1` | pick a model from the catalog |
+| Groq | `https://api.groq.com/openai/v1` | pick a model from the catalog |
+| Custom | URL of a service compatible with `/chat/completions` | according to the service |
+
+Save the key, click **Test connection** and tune prompt/model/context. `FACTORY_MASTER_KEY` must exist; without it the key is not stored.
+
+## 9. Security and privacy
+
+- **Passwords:** PBKDF2-SHA256 hash, random per-admin salt, never plain text.
+- **Sessions:** random 32-byte token; database stores SHA-256; cookie `HttpOnly; Secure (on HTTPS); SameSite=Lax; Path=/`; 7-day expiry; logout revokes.
+- **Brute force:** 8 failures per email trigger a temporary lock; messages do not reveal whether the email exists.
+- **CSRF:** `X-Factory-CSRF: 1` required on mutations; `Origin` checked when present.
+- **XSS:** HTML output escaped; URLs validated; no user content through `innerHTML` in the backoffice.
+- **Database secrets:** AES-GCM 256-bit; key derived via SHA-256 from `FACTORY_MASTER_KEY`; random 12-byte IV per value; never returned by the API.
+- **AI:** only briefing, name/model and instructions are sent to the provider; no Cloudflare keys or administrator data are sent.
+- **Analytics:** no cookies, no stored IP, no third-party scripts; stores site, path, day, country, device and referrer hostname; 365-day retention cleaned by cron.
+- **Data:** stored in the Durable Object SQLite on the account owner's Cloudflare account. The operator is the data controller; visitors should be informed on a privacy page of published sites (recommended for production).
+- **Deletion:** deleting a site removes the record and its views; deleting the administrator will need a dedicated routine (future evolution).
+
+## 10. Daily operations
+
+- **Daily cron (03:00 UTC):** removes expired sessions, old login attempts, expired OAuth states and views older than 365 days.
+- **Logs:** Cloudflare → Workers & Pages → site-factory → Logs. The app never logs secrets; AI errors are stored without the key.
+- **Backup:** in production data lives in the Durable Object. The MVP does not have automatic export yet; before major changes, export/back up through the Cloudflare dashboard or your own routine (backup/restore is on the roadmap). In local development, `.data/` and `.dev.vars` stay out of Git and `.data/` is what you copy for backup.
+- **Updates:** the repository holds only the Factory; the Redoma engine is downloaded on `npm install`/`npm ci` (bootstrap) and updated by `npm run update` (user decision). Factory code goes through GitHub → Actions. See [Repositories, versions and updates](06-repositories-and-updates.md).
+- **Secret rotation:** changing the Cloudflare token or AI key in the panel/wizard needs no code change; changing `FACTORY_MASTER_KEY` requires re-entering encrypted keys.
+
+## 11. Costs and limits
+
+| Resource | Free plan | Note |
+|---|---|---|
+| Requests | 100,000/day | Enough for tens of thousands of monthly visits |
+| CPU | 10 ms per request | Login uses PBKDF2; site generation waits on network |
+| Cron Triggers | 5 per account | We use 1 (03:00 UTC) |
+| SQLite (Durable Object) | 5 GB storage | Automatic cleanup of old analytics |
+| R2 (files) | Must be enabled and may require a card | **Not used in the MVP** |
+| AI | Paid by the provider | Varies with model and usage; track under AI and context |
+
+## 12. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Deploy fails with “No Cloudflare credentials” | Token/Account ID missing from environment or Secrets | Check `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; in Actions, check Settings → Secrets |
+| Invalid token in the wizard | Token copied incompletely or revoked | Generate a new token in API Tokens; check scopes |
+| “Unauthorized” when binding domain | Token lacks Workers Routes/DNS | Add permissions or attach the domain from the dashboard |
+| `FACTORY_MASTER_KEY` missing when saving AI key | Secret not set on the Worker | `npm run secret set FACTORY_MASTER_KEY` (local) and add it in Cloudflare dashboard for production; or use the wizard |
+| “AI key rejected” | Wrong/revoked key or no credit | Save a new key; check credits at the provider |
+| “Model or address not found” | Wrong base URL or model | Check preset (must end in `/v1`, without `/chat/completions`) and model name |
+| 429 on sign-in | 8 failed attempts | Wait 15 minutes or use the right email/password |
+| Site at `/s/<slug>` returns 404 | Site is still a draft | Open it in the backoffice and click Publish |
+| Apex domain shows an old site | Conflicting DNS record | Remove/replace the record and attach the Custom Domain to the Worker |
+| `/setup` locked | An administrator already exists | Sign in at `/admin/login`; admin password recovery is still a future evolution (no direct database password reset supported) |
+| `npm install` does not download `redoma/` and `deps/` | Missing Git, no internet or invalid `updateFrom` | Install Git, check the connection and `package.json` → `redoma.updateFrom`; run `npm run bootstrap` |
+| Tests on Windows fail with `EPERM` on the temp folder | Local runtime cleanup on Windows (Redoma) | Known engine issue on Windows; report/update Redoma; app tests still run before cleanup |
+
+## 13. Go-live checklist
+
+- [ ] Private repository created with code/docs pushed
+- [ ] `npm install` finished with `redoma/` and `deps/` downloaded (bootstrap) and `npm run test` green
+- [ ] Cloudflare token with required scopes and Account ID in GitHub Secrets
+- [ ] `FACTORY_MASTER_KEY` and `FACTORY_SETUP_TOKEN` stored on the Worker
+- [ ] Administrator created and login tested
+- [ ] Automatic deploy tested (push → green Actions)
+- [ ] Chosen address tested (`/healthz` and `/admin`)
+- [ ] First site created, previewed and published
+- [ ] AI agent (if used) with key saved, tested and context tuned
+- [ ] Analytics checked after opening the published site
+- [ ] Domain (if used) attached and HTTPS active
+- [ ] Previously exposed tokens revoked

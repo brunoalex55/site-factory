@@ -2,6 +2,10 @@
 node_modules
 .wrangler/
 
+# Redoma engine and contract: downloaded by scripts/bootstrap.mjs, never committed
+/redoma/
+/deps/
+
 # Your data and your secrets: never commit these
 .data/
 .dev.vars
