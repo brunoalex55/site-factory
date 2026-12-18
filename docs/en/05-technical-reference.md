@@ -6,7 +6,7 @@
 >
 > **Scope:** everything described here (payments, methods, adapters, store, customers and administration) is application code in `sandbox/` and belongs to this project. Redoma (`redoma/` and `deps/`) is only the generic engine — it contains no payment, store or Factory business rules.
 
-**Repository layout:** `sandbox/` (app), `docs/` (this documentation), `scripts/bootstrap.mjs` (downloads `redoma/` and `deps/` on `preinstall`), `scripts/payments.mjs` and `payment-providers.json` (payment adapter catalog and installer), `package.json`, `package-lock.json`, `tsconfig.json`, `wrangler.jsonc`. The `redoma/` and `deps/` folders are downloaded from the official Redoma repository and stay in `.gitignore`. Details in [Repositories and updates](06-repositories-and-updates.md).
+**Repository layout:** `sandbox/` (app, including `deploy-sandbox.ts`/`deploy-target.ts` for the sandbox deployment target), `docs/` (this documentation), `scripts/bootstrap.mjs` (downloads `redoma/` and `deps/` on `preinstall`), `scripts/payments.mjs` and `payment-providers.json` (payment adapter catalog and installer), `package.json`, `package-lock.json`, `tsconfig.json`, `wrangler.jsonc`. The `redoma/` and `deps/` folders are downloaded from the official Redoma repository and stay in `.gitignore`. Details in [Repositories and updates](06-repositories-and-updates.md).
 
 ## 1. Secrets and variables
 
@@ -510,6 +510,8 @@ Standalone Node program, independent from the Worker, run with `node sandbox/set
 
 Rules: credentials stay in memory; nothing written into repository files; exits at the end; never acts without confirmation on screen 4. The environment radio does not change the set of configurable options; it only explains where setup runs and how secrets/deploy are handled. On the published Worker (`/setup`), the same component appears with the **Cloudflare (Create Application)** radio selected.
 
+In addition to the environment radio, the wizard may offer a **deployment target** (`Production` or `Sandbox/staging`), reusing the helpers in `sandbox/deploy-target.ts` (name `<production>-sandbox`, never equal to production) and the same Worker code; deploying to Sandbox never changes the production Worker. The sandbox target has its own secrets, address and `/setup`. Until the wizard exists, use `npm run deploy:sandbox` / `npm run secret:sandbox`. Details in [Deployment and operations](04-deployment-and-operations.md#d-separate-sandboxstaging-worker-optional-recommended).
+
 ## 10. Planned tests (`sandbox/*.test.ts`)
 
 - **auth:** single setup, creation with password and/or Google, correct/wrong login, lock after 8 failures, cookie/attributes, logout, password change, CSRF, blocked access to `/api/admin/*`, multiple administrators, removal respecting the last admin, Google linking for admin and customer without crossing sessions.
@@ -520,3 +522,4 @@ Rules: credentials stay in memory; nothing written into repository files; exits 
 - **agent:** no key, encrypted key never returned, success with mocked `http.fetch`, invalid response, provider error, briefing trimmed by budget, usage logging.
 - **analytics:** view recorded only on published site, aggregations by period/site, paid sales, cron cleanup.
 - **render:** every section renders, invalid colors rejected, no script injection, storefront/checkout/order/account render escaped data.
+- **deploy-target:** `<production>-sandbox` name derivation, 50-character limit, rejection of production-equal or invalid names, deploy/secret options and Wrangler arguments targeting the sandbox Worker without changing production.

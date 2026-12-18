@@ -6,7 +6,7 @@
 >
 > **Escopo:** tudo descrito aqui (pagamentos, métodos, adaptadores, loja, clientes e administração) é código da aplicação em `sandbox/` e pertence a este projeto. O Redoma (`redoma/` e `deps/`) é apenas o motor genérico — não contém regras de pagamento, loja nem negócio do Factory.
 
-**Estrutura do repositório:** `sandbox/` (app), `docs/` (esta documentação), `scripts/bootstrap.mjs` (baixa `redoma/` e `deps/` no `preinstall`), `scripts/payments.mjs` e `payment-providers.json` (catálogo e instalador de adaptadores de pagamento), `package.json`, `package-lock.json`, `tsconfig.json`, `wrangler.jsonc`. As pastas `redoma/` e `deps/` são baixadas do repositório oficial do Redoma e ficam no `.gitignore`. Detalhes em [Repositórios e atualizações](06-repositorios-e-atualizacoes.md).
+**Estrutura do repositório:** `sandbox/` (app, incluindo `deploy-sandbox.ts`/`deploy-target.ts` do destino de deploy sandbox), `docs/` (esta documentação), `scripts/bootstrap.mjs` (baixa `redoma/` e `deps/` no `preinstall`), `scripts/payments.mjs` e `payment-providers.json` (catálogo e instalador de adaptadores de pagamento), `package.json`, `package-lock.json`, `tsconfig.json`, `wrangler.jsonc`. As pastas `redoma/` e `deps/` são baixadas do repositório oficial do Redoma e ficam no `.gitignore`. Detalhes em [Repositórios e atualizações](06-repositorios-e-atualizacoes.md).
 
 ## 1. Segredos e variáveis
 
@@ -510,6 +510,8 @@ Programa Node independente do Worker, executado com `node sandbox/setup.ts` (ou 
 
 Regras: credenciais só em memória; nenhuma gravação em arquivo do repositório; fecha ao final; nunca age sem confirmação da tela 4. O radio de ambiente não altera o conjunto de opções configuráveis; apenas explica onde a configuração roda e como os segredos/deploy são tratados. No Worker publicado (`/setup`), o mesmo componente aparece com o radio **Cloudflare (Create Application)** marcado.
 
+Além do radio de ambiente, o assistente pode oferecer um **destino de deploy** (`Produção` ou `Sandbox/homologação`), reutilizando as funções de `sandbox/deploy-target.ts` (nome `<produção>-sandbox`, nunca igual ao de produção) e o mesmo código do Worker; publicar no Sandbox não altera o Worker de produção. O destino de sandbox tem secrets e endereço próprios e seu próprio `/setup`. Enquanto o assistente não existe, o caminho é `npm run deploy:sandbox` / `npm run secret:sandbox`. Detalhes em [Implantação e operação](04-implantacao-e-operacao.md#d-worker-separado-de-sandboxhomologação-opcional-recomendado).
+
 ## 10. Testes previstos (`sandbox/*.test.ts`)
 
 - **auth:** setup único, criação com senha e/ou Google, login correto/errado, bloqueio após 8 falhas, cookie/atributos, logout, troca de senha, CSRF, acesso negado a `/api/admin/*`, administradores múltiplos, remoção respeitando último admin, vínculo Google de admin e de cliente sem cruzar sessões.
@@ -520,3 +522,4 @@ Regras: credenciais só em memória; nenhuma gravação em arquivo do repositór
 - **agent:** sem chave, chave cifrada nunca retornada, sucesso com mock de `http.fetch`, resposta inválida, erro do provedor, corte de briefing pelo orçamento, registro de uso.
 - **analytics:** visualização registrada só em site publicado, agregações por período/site, vendas pagas, limpeza por cron.
 - **render:** todas as seções renderizam, cores inválidas rejeitadas, sem injeção de script, vitrine/checkout/pedido/conta renderizam dados escapados.
+- **deploy-target:** derivação de nome `<produção>-sandbox`, limite de 50 caracteres, recusa de nome igual ao de produção ou inválido, opções de deploy/secrets e argumentos do Wrangler apontando para o Worker de sandbox sem alterar o de produção.

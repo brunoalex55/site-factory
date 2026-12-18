@@ -4,7 +4,9 @@
 
 Fábrica de sites dinâmica que roda 100% na Cloudflare, construída sobre o [Redoma](https://github.com/Moljud-Open-Source/Redoma). Um único Worker publica vários sites a partir de configuração e conteúdo guardados em banco; cada site pode ter checkout simples ou loja completa, com clientes, pedidos, cupons, frete e provedor de pagamento escolhidos livremente no painel; um agente de IA monta o conteúdo a partir de um briefing; o backoffice tem login próprio (senha e/ou Google), cadastro criptografado de chaves, gestão da janela de contexto do agente e analytics sem cookies.
 
-O repositório versiona **apenas o Factory** (`sandbox/`, documentação e configuração). O motor Redoma (`redoma/` e `deps/`) é baixado sob demanda por `npm install` / `npm run bootstrap` e fica fora do Git.
+O repositório versiona **apenas o Factory** (`sandbox/`, documentação e configuração). O motor Redoma (`redoma/` e `deps/`) é baixado sob demanda por `npm install` / `npm run bootstrap` e fica fora do Git. Para homologar sem tocar na produção, `npm run deploy:sandbox` publica o mesmo código em um Worker Cloudflare separado (banco, secrets e endereço próprios).
+
+The repository versions **only the Factory** (`sandbox/`, documentation and configuration). The Redoma engine (`redoma/` and `deps/`) is downloaded on demand by `npm install` / `npm run bootstrap` and stays out of Git. To test/stage without touching production, `npm run deploy:sandbox` deploys the same code to a separate Cloudflare Worker (its own database, secrets and address).
 
 > **Estado do projeto:** Fase 0 concluída — documentação, diagramas, planejamento e especificação de loja/pagamentos/clientes sincronizados em PT/EN. A implementação do MVP está em andamento (Fases 1–4).
 >
@@ -57,6 +59,8 @@ O repositório versiona **apenas o Factory** (`sandbox/`, documentação e confi
 npm install        # baixa o Redoma (redoma/ + deps/) e instala as dependências
 npm run test       # roda os testes do Redoma
 npm run dev        # sobe o app em http://localhost:3000
+npm run deploy:sandbox:check   # simula o deploy no Worker separado de homologação
+npm run deploy:sandbox         # publica em site-factory-sandbox (produção não é alterada)
 ```
 
 O código do Factory fica em `sandbox/`; `redoma/` e `deps/` são baixados do repositório oficial do Redoma e não são versionados neste repositório. Para forçar o download novamente: `npm run bootstrap -- --force`.
@@ -69,6 +73,7 @@ The Factory code lives in `sandbox/`; `redoma/` and `deps/` are downloaded from 
 - **Serve para qualquer tipo de site:** institucional (sem vendas), landing page, portfólio, catálogo de serviços, empresa que vende produtos (checkout simples ou loja completa) e loja virtual — o mesmo site pode ter páginas institucionais e loja; cada site escolhe livremente no painel.
 - **Repositório só com o Factory:** `redoma/` e `deps/` não ficam no Git; são baixados no `npm install` (ou `npm run bootstrap`) a partir de `Moljud-Open-Source/Redoma`.
 - **Um ambiente de produção:** o Worker `site-factory` guarda o painel `/admin` e todos os sites (`/s/<slug>` ou site principal em `/`). Criar um site não exige novo deploy.
+- **Homologação isolada opcional:** `npm run deploy:sandbox` publica o mesmo Factory em outro Worker (`site-factory-sandbox` por padrão), com banco SQLite, secrets e endereço próprios; o Worker de produção não é alterado. `npm run secret:sandbox` gerencia os secrets desse Worker.
 - **Assistente local em `localhost:4321`:** abre no navegador, valida o token da Cloudflare, pergunta como você quer entrar (e-mail e senha ou Google), pergunta o endereço e publica.
 - **Login próprio:** senha com hash PBKDF2 e sal, sessão em cookie `HttpOnly`, limite de tentativas; Google OAuth opcional; administradores podem usar Google e/ou senha e gerenciar outros administradores.
 - **Loja e pagamentos:** cada site escolhe livremente checkout simples ou loja completa, modo de cliente (visitante, conta opcional ou obrigatória), provedor (Mercado Pago, Stripe, PagSeguro/PagBank, Asaas, Pagar.me, InfinitePay e extensível), produtos, cupons, frete e credenciais cifradas por site; logos dos provedores no painel.
@@ -82,6 +87,7 @@ The Factory code lives in `sandbox/`; `redoma/` and `deps/` are downloaded from 
 - **Works for any kind of site:** institutional (no selling), landing page, portfolio, service catalog, a company selling products (simple checkout or full store) and virtual stores — the same site can have institutional pages and a store; each site chooses freely in the backoffice.
 - **Repository holds only the Factory:** `redoma/` and `deps/` are not in Git; they are downloaded by `npm install` (or `npm run bootstrap`) from `Moljud-Open-Source/Redoma`.
 - **One production environment:** the `site-factory` Worker hosts the `/admin` backoffice and every site (`/s/<slug>` or the primary site at `/`). Creating a site does not require a new deploy.
+- **Optional isolated staging/sandbox:** `npm run deploy:sandbox` deploys the same Factory to another Worker (`site-factory-sandbox` by default), with its own SQLite database, secrets and address; the production Worker is not changed. `npm run secret:sandbox` manages that Worker's secrets.
 - **Local wizard at `localhost:4321`:** opens in the browser, validates the Cloudflare token, asks how you want to sign in (email and password or Google), asks for the address and deploys.
 - **Own login:** PBKDF2 password hash with salt, `HttpOnly` session cookie, login throttling; optional Google OAuth; administrators can use Google and/or password and manage other administrators.
 - **Store and payments:** each site freely chooses simple checkout or full store, customer mode (guest, optional or required account), provider (Mercado Pago, Stripe, PagSeguro/PagBank, Asaas, Pagar.me, InfinitePay and extensible), products, coupons, shipping and encrypted credentials per site; provider logos in the backoffice.

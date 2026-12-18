@@ -106,6 +106,42 @@ npm run deploy
 
 O endereço inicial será `https://site-factory.<seu-subdominio>.workers.dev`.
 
+### D. Worker separado de sandbox/homologação (opcional, recomendado)
+
+Além do Worker de produção `site-factory`, o projeto tem um destino de deploy separado para testes e homologação:
+
+```bash
+npm run deploy:sandbox:check                    # simula a publicação (dry-run), não publica
+npm run deploy:sandbox                          # publica no Worker separado site-factory-sandbox
+npm run deploy:sandbox -- --name meu-worker-testes
+npm run deploy:sandbox -- --dry-run             # o mesmo que deploy:sandbox:check
+npm run secret:sandbox -- list                  # lista os secrets do sandbox
+npm run secret:sandbox -- set FACTORY_MASTER_KEY
+npm run secret:sandbox -- set FACTORY_SETUP_TOKEN
+npm run secret:sandbox -- remove NOME
+```
+
+O nome padrão é derivado do Worker de produção com o sufixo `-sandbox` (também pode ser definido por `FACTORY_SANDBOX_WORKER_NAME`). O script usa o mesmo código, build e `wrangler.jsonc` do projeto e muda apenas o nome do Worker publicado; antes de publicar, roda as checagens do Redoma (`deploy:check`, dispensáveis só com `-- --skip-checks`). O valor de cada secret é pedido pelo Wrangler no terminal/entrada padrão e nunca é passado como argumento nem gravado em arquivo do repositório.
+
+Depois do primeiro deploy de sandbox, cadastre os secrets próprios dele (`FACTORY_MASTER_KEY` próprio; `FACTORY_SETUP_TOKEN` opcional) e abra `https://<endereço-do-sandbox>/setup` para criar o primeiro administrador do sandbox.
+
+**Por que isso é bom:**
+
+- **Isolamento real de dados e segredos:** na Cloudflare cada nome de Worker tem o seu próprio Durable Object SQLite, os seus próprios secrets, o seu próprio endereço (`https://site-factory-sandbox.<seu-subdominio>.workers.dev`), administradores, sites, pedidos, clientes, sessões e analytics. Testar no sandbox não arrisca o banco nem os segredos de produção.
+- **Testes de ponta a ponta sem medo:** dá para validar deploy, `/setup`, login, loja, checkout, webhooks, Google OAuth e mudanças de schema/migrações em um ambiente igual ao de produção, sem tocar nos dados reais.
+- **Sem VPS e sem novo repositório:** continua sendo um Worker Cloudflare do mesmo projeto, publicado pelo mesmo fluxo; os limites do plano gratuito continuam sendo os da sua conta Cloudflare.
+- **Pode usar só `workers.dev`:** não precisa de domínio adicional para testar.
+- **Não se confunde com o `mode: sandbox` do pagamento:** o modo escolhido por site (`sandbox`/`production`) muda o ambiente do provedor e as credenciais daquele site, mas não separa banco, secrets nem sessões; o Worker separado dá essa separação.
+
+**Cuidados:**
+
+- O rádio de ambiente da seção 3 define como você configura (Local × Cloudflare Create Application); o Worker de sandbox é um destino de deploy à parte. Produção continua sendo `npm run deploy`.
+- Para testar código ainda experimental, rode `npm run deploy:sandbox` a partir da branch/worktree que contém esse código (por padrão o script publica o conteúdo do diretório atual).
+- No Google Cloud, cadastre também `https://<endereço-do-sandbox>/auth/google/callback`; nos provedores de pagamento, use a URL de webhook e as credenciais do sandbox (a URL `/api/payments/webhook/<provider>/<siteId>` exibida no painel do sandbox) — nunca aponte o webhook do sandbox para o endereço de produção.
+- O script recusa publicar se `wrangler.jsonc` declarar R2 (`r2_buckets`), pois o mesmo bucket seria compartilhado com a produção; no MVP não há R2. Se o app passar a usar arquivos, o sandbox precisará de um bucket próprio.
+- Secrets do sandbox são independentes: trocar ou revogar um no sandbox não afeta a produção (e vice-versa). Para isolamento total, use uma `FACTORY_MASTER_KEY` só do sandbox; ela só precisa ser estável dentro dele.
+- O assistente local (Fase 4), quando implementado, reutilizará as mesmas funções de escolha de nome/destino e poderá oferecer a opção Sandbox; até lá, o caminho é pelos comandos acima.
+
 ## 4. Segredos do Worker
 
 | Nome | Para quê | Onde fica | Quem define |

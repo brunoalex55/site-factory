@@ -106,6 +106,42 @@ npm run deploy
 
 The initial address will be `https://site-factory.<your-subdomain>.workers.dev`.
 
+### D. Separate sandbox/staging Worker (optional, recommended)
+
+Besides the production Worker `site-factory`, the project has a separate deployment target for testing and staging:
+
+```bash
+npm run deploy:sandbox:check                    # simulates deployment (dry-run); publishes nothing
+npm run deploy:sandbox                          # deploys to the separate Worker site-factory-sandbox
+npm run deploy:sandbox -- --name meu-worker-testes
+npm run deploy:sandbox -- --dry-run             # same as deploy:sandbox:check
+npm run secret:sandbox -- list                  # lists sandbox secrets
+npm run secret:sandbox -- set FACTORY_MASTER_KEY
+npm run secret:sandbox -- set FACTORY_SETUP_TOKEN
+npm run secret:sandbox -- remove NAME
+```
+
+The default name is derived from the production Worker with the `-sandbox` suffix (it can also be set through `FACTORY_SANDBOX_WORKER_NAME`). The script uses the same code, build and `wrangler.jsonc` as the project and changes only the published Worker name; before deploying, it runs Redoma checks (`deploy:check`, skipped only with `-- --skip-checks`). Each secret value is prompted by Wrangler in the terminal/standard input and never passed as an argument or written to a repository file.
+
+After the first sandbox deploy, add its own secrets (its own `FACTORY_MASTER_KEY`; optional `FACTORY_SETUP_TOKEN`) and open `https://<sandbox-address>/setup` to create the first sandbox administrator.
+
+**Why this is good:**
+
+- **True data and secret isolation:** on Cloudflare each Worker name has its own Durable Object SQLite, its own secrets, its own address (`https://site-factory-sandbox.<your-subdomain>.workers.dev`), administrators, sites, orders, customers, sessions and analytics. Testing in the sandbox cannot put production data or secrets at risk.
+- **End-to-end testing without fear:** validate deploy, `/setup`, login, store, checkout, webhooks, Google OAuth and schema/migration changes in an environment that matches production without touching real data.
+- **No VPS and no new repository:** it remains a Cloudflare Worker from the same project, deployed by the same flow; free-plan limits still apply to your Cloudflare account as a whole.
+- **`workers.dev` is enough:** no extra domain is needed for testing.
+- **It is not the payment `mode: sandbox`:** the per-site mode (`sandbox`/`production`) switches the provider environment and that site's credentials, but does not isolate database, secrets or sessions; the separate Worker provides that isolation.
+
+**Caveats:**
+
+- The environment radio in section 3 defines how you configure (Local × Cloudflare Create Application); the sandbox Worker is a separate deployment target. Production remains `npm run deploy`.
+- To test experimental code, run `npm run deploy:sandbox` from the branch/worktree containing that code (by default the script deploys the current directory contents).
+- In Google Cloud, also register `https://<sandbox-address>/auth/google/callback`; for payment providers, use the sandbox webhook URL and credentials (the `/api/payments/webhook/<provider>/<siteId>` URL shown in the sandbox backoffice) — never point a sandbox webhook at the production address.
+- The script refuses to deploy if `wrangler.jsonc` declares R2 (`r2_buckets`), because the same bucket would be shared with production; the MVP does not use R2. If the app starts using files, the sandbox will need its own bucket.
+- Sandbox secrets are independent: rotating or revoking one in the sandbox does not affect production (and vice versa). For full isolation, use a sandbox-only `FACTORY_MASTER_KEY`; it only needs to stay stable inside the sandbox.
+- The local wizard (Phase 4), once implemented, will reuse the same naming/target functions and may offer a Sandbox option; until then, use the commands above.
+
 ## 4. Worker secrets
 
 | Name | Purpose | Where it lives | Set by |

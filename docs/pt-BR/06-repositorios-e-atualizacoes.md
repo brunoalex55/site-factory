@@ -8,6 +8,8 @@ O repositório `site-factory` **versiona apenas o Factory**. O motor Redoma **n�
 
 O Factory é uma aplicação sobre o Redoma, e **tudo o que é regra de negócio fica no Factory**: loja, métodos de pagamento (`pix`, `card`, `boleto`), provedores, webhooks, credenciais cifradas, pedidos, clientes, administradores, templates e renderização estão somente em `sandbox/`, `scripts/payments.mjs`, `payment-providers.json` e `docs/`. Nada disso é adicionado a `redoma/` ou `deps/`.
 
+O deploy pode ter dois destinos independentes usando o mesmo código: o Worker de produção (`npm run deploy`) e um Worker separado de sandbox/homologação (`npm run deploy:sandbox`), com banco, secrets e endereço próprios. O destino de sandbox fica em `sandbox/deploy-sandbox.ts`/`sandbox/deploy-target.ts` e é apenas orquestração de deploy (não é regra de negócio); detalhes e motivo em [Implantação e operação](04-implantacao-e-operacao.md#d-worker-separado-de-sandboxhomologação-opcional-recomendado).
+
 O configurador atua como **orquestrador**, não como agregador de repositórios:
 
 - **baixa o motor Redoma** quando o projeto ainda não o tem (`npm install`, que roda `scripts/bootstrap.mjs` antes de instalar as dependências) ou quando o usuário força (`npm run bootstrap -- --force`);
@@ -78,13 +80,18 @@ Passo a passo:
 | `npm run update` | Baixa a versão mais recente do Redoma, mostra o diff, pede confirmação, substitui as pastas e roda `npm install` + testes | Sim |
 | `npm run dev` | Sobe o app localmente (porta livre a partir de 3000) | Não (exceto serviços externos usados pelo app) |
 | `npm run test` | Verifica tipos, roda gates do restrict e testes do sandbox no runtime local | Não |
-| `npm run deploy` | Valida e publica o Worker na Cloudflare | Sim |
+| `npm run deploy` | Valida e publica o Worker de produção na Cloudflare | Sim |
+| `npm run deploy:sandbox:check` | Simula (dry-run) o deploy do Worker separado de sandbox/staging | Sim (autenticação/configuração do Wrangler) |
+| `npm run deploy:sandbox` | Valida e publica o mesmo Factory em um Worker separado (`<produção>-sandbox` por padrão), sem alterar o de produção; aceita `-- --name <worker>` e `-- --dry-run` | Sim |
+| `npm run secret:sandbox -- list\|set\|remove` | Lista, grava (valor pedido no terminal) ou remove secrets do Worker de sandbox, sem tocar nos de produção | Sim |
 | `npm run secret set NOME` | Guarda um segredo localmente (e na Cloudflare, se logado) sem exibir o valor | Depende do destino |
 | `node scripts/payments.mjs list` | Lista o catálogo de provedores de pagamento com logo, versão e se o adaptador está instalado | Não |
 | `node scripts/payments.mjs add <id>` | Baixa o adaptador do provedor escolhido do catálogo/origem configurada para `sandbox/payments/providers/<id>.ts` | Sim |
 | `node scripts/payments.mjs remove <id>` | Remove o adaptador (recusa/avisa se algum site usa; desativa com confirmação) | Não |
 
 **Importante:** `scripts/bootstrap.mjs` usa o `git` instalado na máquina (ou no runner de CI). Se o `git` não estiver disponível, o `npm install` falha com uma mensagem dizendo para instalá-lo. Uma máquina offline só consegue rodar se já tiver `redoma/` e `deps/` baixados antes ou se usar um cache/local com o motor presente.
+
+Os scripts extras do projeto em `package.json` (`deploy:sandbox`, `deploy:sandbox:check` e `secret:sandbox`) são preservados pelo `npm run update`: o Redoma atualiza apenas os scripts que ele próprio define, sem remover os específicos do Factory.
 
 ## 5. O que não é feito
 
@@ -148,6 +155,7 @@ Se o projeto evoluir para usar o Chancela (login central) ou outros apps da Molj
 ## 9. Implicações para o desenvolvimento
 
 - O trabalho de código acontece somente em `sandbox/` e na documentação; `scripts/bootstrap.mjs` é a única ferramenta de projeto fora do sandbox e só cuida do download do motor.
+- O destino de deploy de sandbox/homologação (`npm run deploy:sandbox`) também fica em `sandbox/` (`deploy-sandbox.ts` e `deploy-target.ts`) e só orquestra o Wrangler com outro nome de Worker; não altera `redoma/` nem o Worker de produção.
 - `redoma/` e `deps/` nunca são editados manualmente e nunca são commitados; se o motor precisar mudar, a mudança acontece no repositório oficial do Redoma e chega por `npm run update`/`bootstrap`.
 - O deploy é o único momento em que o Worker muda de versão; criar/editar/publicar sites é operação de banco em tempo de execução.
 - Novos recursos do Factory (ex.: uploads em R2, chat público, domínios por site) entram como novas migrações e rotas neste repositório, sem importar repositórios inteiros da Moljud.

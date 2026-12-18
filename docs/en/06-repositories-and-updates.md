@@ -8,6 +8,8 @@ The `site-factory` repository **versions only the Factory**. The Redoma engine i
 
 The Factory is an application built on Redoma, and **every business rule stays in the Factory**: store, payment methods (`pix`, `card`, `boleto`), providers, webhooks, encrypted credentials, orders, customers, administrators, templates and rendering live only in `sandbox/`, `scripts/payments.mjs`, `payment-providers.json` and `docs/`. None of it is added to `redoma/` or `deps/`.
 
+Deployment can target two independent Workers with the same code: the production Worker (`npm run deploy`) and a separate sandbox/staging Worker (`npm run deploy:sandbox`), with its own database, secrets and address. The sandbox target lives in `sandbox/deploy-sandbox.ts`/`sandbox/deploy-target.ts` and is deployment orchestration only (not business logic); details and rationale in [Deployment and operations](04-deployment-and-operations.md#d-separate-sandboxstaging-worker-optional-recommended).
+
 The configurator acts as an **orchestrator**, not as an aggregator of repositories:
 
 - **downloads the Redoma engine** when the project does not have it yet (`npm install`, which runs `scripts/bootstrap.mjs` before installing dependencies) or when the user forces it (`npm run bootstrap -- --force`);
@@ -78,13 +80,18 @@ What happens at each step:
 | `npm run update` | Downloads the latest Redoma, shows the diff, asks for confirmation, replaces the folders and runs `npm install` + tests | Yes |
 | `npm run dev` | Runs the app locally (first free port from 3000) | No (except external services used by the app) |
 | `npm run test` | Type-checks, runs restrict gates and sandbox tests on the real local runtime | No |
-| `npm run deploy` | Validates and deploys the Worker to Cloudflare | Yes |
+| `npm run deploy` | Validates and deploys the production Worker to Cloudflare | Yes |
+| `npm run deploy:sandbox:check` | Simulates (dry-run) deployment of the separate sandbox/staging Worker | Yes (Wrangler auth/config) |
+| `npm run deploy:sandbox` | Validates and deploys the same Factory to a separate Worker (`<production>-sandbox` by default) without changing production; accepts `-- --name <worker>` and `-- --dry-run` | Yes |
+| `npm run secret:sandbox -- list\|set\|remove` | Lists, sets (value prompted in the terminal) or removes secrets of the sandbox Worker without touching production | Yes |
 | `npm run secret set NAME` | Stores a secret locally (and on Cloudflare, if logged in) without echoing the value | Depends on the destination |
 | `node scripts/payments.mjs list` | Lists the payment provider catalog with logo, version and whether the adapter is installed | No |
 | `node scripts/payments.mjs add <id>` | Downloads the chosen provider adapter from the configured catalog/source into `sandbox/payments/providers/<id>.ts` | Yes |
 | `node scripts/payments.mjs remove <id>` | Removes the adapter (refuses/warns if used by a site; disables with confirmation) | No |
 
 **Important:** `scripts/bootstrap.mjs` uses the `git` installed on the machine (or CI runner). If `git` is unavailable, `npm install` fails with a message telling the user to install it. An offline machine can only run if `redoma/` and `deps/` were downloaded before or if a local/cache copy with the engine is present.
+
+The project's extra scripts in `package.json` (`deploy:sandbox`, `deploy:sandbox:check` and `secret:sandbox`) are preserved by `npm run update`: Redoma rewrites only the scripts it defines and does not remove Factory-specific ones.
 
 ## 5. What is not done
 
@@ -148,6 +155,7 @@ If the project evolves to use Chancela (central login) or other Moljud apps, the
 ## 9. Implications for development
 
 - Code work happens only in `sandbox/` and documentation; `scripts/bootstrap.mjs` is the only project tool outside the sandbox and only handles engine download.
+- The sandbox/staging deployment target (`npm run deploy:sandbox`) also lives in `sandbox/` (`deploy-sandbox.ts` and `deploy-target.ts`) and only orchestrates Wrangler under another Worker name; it does not change `redoma/` or the production Worker.
 - `redoma/` and `deps/` are never edited by hand and never committed; if the engine needs to change, the change happens in the official Redoma repository and arrives via `npm run update`/bootstrap.
 - Deploying is the only moment the Worker changes version; creating/editing/publishing sites is a runtime database operation.
 - New Factory features (e.g. R2 uploads, public chat, per-site domains) arrive as new migrations and routes in this repository, without importing entire Moljud repositories.

@@ -190,7 +190,7 @@ Migrations are a SQL list executed once, in order; to evolve the schema, append 
 - `/auth/google/*` → OAuth flow.
 - `/assets/*` → static CSS/JS and provider logos; `robots.txt` blocks private areas.
 
-Isolation in the MVP is logical: same Worker and database, records separated by `site_id`/`slug`. Sites cannot reach the backoffice and never mix content; each site renders only its own JSON. Physical isolation (another Worker/account) is future work.
+Isolation in the MVP is logical: same Worker and database, records separated by `site_id`/`slug`. Sites cannot reach the backoffice and never mix content; each site renders only its own JSON. Physical isolation per site/client (another Worker/account) is future work; the project already offers a separate sandbox/staging Worker (`npm run deploy:sandbox`) for testing without affecting production, with its own database and secrets (see [Deployment and operations](04-deployment-and-operations.md)).
 
 ## 8. Cloudflare limits and design decisions
 

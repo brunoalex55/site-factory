@@ -190,7 +190,7 @@ Migrações são uma lista de SQL executada uma vez, em ordem; para evoluir o sc
 - `/auth/google/*` → fluxo OAuth.
 - `/assets/*` → CSS/JS estáticos e logos dos provedores; `robots.txt` bloqueia áreas privadas.
 
-Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados por `site_id`/`slug`. Não há acesso de um site ao painel nem mistura de conteúdo; cada site é renderizado apenas com o próprio JSON. Isolamento físico (outro Worker/conta) fica para o futuro.
+Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados por `site_id`/`slug`. Não há acesso de um site ao painel nem mistura de conteúdo; cada site é renderizado apenas com o próprio JSON. Isolamento físico por site/cliente (outro Worker/conta) fica para o futuro; o projeto já oferece um Worker separado de sandbox/homologação (`npm run deploy:sandbox`) para testes sem afetar produção, com banco e secrets próprios (ver [Implantação e operação](04-implantacao-e-operacao.md)).
 
 ## 8. Restrições da Cloudflare e decisões de projeto
 
