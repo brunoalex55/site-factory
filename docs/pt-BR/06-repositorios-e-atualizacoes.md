@@ -6,15 +6,20 @@
 
 O repositório `site-factory` **versiona apenas o Factory**. O motor Redoma **não fica no Git**: ele é baixado sob demanda do repositório oficial `Moljud-Open-Source/Redoma` para as pastas locais `redoma/` e `deps/`, que estão no `.gitignore`.
 
+O Factory é uma aplicação sobre o Redoma, e **tudo o que é regra de negócio fica no Factory**: loja, métodos de pagamento (`pix`, `card`, `boleto`), provedores, webhooks, credenciais cifradas, pedidos, clientes, administradores, templates e renderização estão somente em `sandbox/`, `scripts/payments.mjs`, `payment-providers.json` e `docs/`. Nada disso é adicionado a `redoma/` ou `deps/`.
+
 O configurador atua como **orquestrador**, não como agregador de repositórios:
 
 - **baixa o motor Redoma** quando o projeto ainda não o tem (`npm install`, que roda `scripts/bootstrap.mjs` antes de instalar as dependências) ou quando o usuário força (`npm run bootstrap -- --force`);
 - **atualiza o motor** quando o usuário confirma (`npm run update`), substituindo apenas `redoma/` e `deps/`;
 - **publica o código do Factory** a partir deste repositório privado (`site-factory`), sempre pela branch `main` e depois dos testes;
+- **baixa adaptadores de pagamento sob demanda** pelo catálogo `payment-providers.json` + `scripts/payments.mjs` para `sandbox/payments/providers/` e logos em `sandbox/public/assets/providers/`; o núcleo do Factory não contém regras de provedor e os adaptadores não guardam segredos;
 - **não baixa** Chancela, task-manager, finance-manager ou moljud-research para dentro do Factory no MVP. Se algum dia forem usados, serão **Workers separados**, cada um publicado do seu próprio repositório e conectados por URL/chave;
 - **sites criados são dados** no banco SQLite do Worker (não são baixados de repositório nem geram deploy).
 
-Em resumo: o Git guarda o Factory; o Redoma é uma dependência de build baixada para o disco; os sites são dados no banco.
+Em resumo: o Git guarda o Factory; o Redoma é uma dependência de build baixada para o disco; os sites são dados no banco; provedores de pagamento são adaptadores baixados sob demanda e escolhidos por site no painel.
+
+**Importante sobre pagamentos:** como a Cloudflare exige que o código execute dentro do bundle do Worker, **instalar um adaptador novo exige novo build/deploy**. Já trocar entre provedores instalados, mudar ambiente (teste/produção) ou alterar credenciais de um site é feito no painel **sem deploy**. Detalhes em [Loja, pagamentos e clientes](07-loja-e-pagamentos.md).
 
 ## 2. Papel de cada repositório
 
@@ -26,6 +31,8 @@ Em resumo: o Git guarda o Factory; o Redoma é uma dependência de build baixada
 | `Moljud-Open-Source/Chancela` | Identidade/login/permissões centralizados (Google OAuth, apps, tokens) | Não no MVP | Opcional no futuro como **outro Worker**, separado; o Factory usaria login próprio + link para SSO |
 | `Moljud-Open-Source/task-manager`, `finance-manager`, `moljud-research` | Aplicações completas construídas sobre Redoma/Chancela | Não | Referência de padrões e, quando muito, itens de catálogo; se instaladas, cada uma roda como Worker próprio |
 | `MateusMoutinhoOrg/Emissario`, `MateusMoutinhoOrg/Agnos` | Referências externas de produto (backoffice, agente, gerador de scaffold) | Não | Consulta conceitual; não são dependências |
+| `payment-providers.json` + `scripts/payments.mjs` | Catálogo versionado e instalador de adaptadores de pagamento (Mercado Pago, Stripe, PagSeguro/PagBank, Asaas, Pagar.me, InfinitePay e novos provedores) | Sim (catálogo e script) | `node scripts/payments.mjs add <id>` baixa o adaptador para `sandbox/payments/providers/<id>.ts`; logo em `sandbox/public/assets/providers/<id>.svg` |
+| Adaptador baixado (`sandbox/payments/providers/<id>.ts`) | Regras de um provedor: criar checkout, validar webhook, campos de credencial e métodos suportados | Conforme escolha; sem segredos | Instalado sob demanda; removido com `node scripts/payments.mjs remove <id>`; novo adaptador exige build/deploy |
 | Sites gerados | Configuração/conteúdo no SQLite | — | Criados pelo painel/agente; acessados em `/s/<slug>` ou como site principal |
 
 ## 3. O que o projeto baixa e o que sobe
@@ -59,6 +66,7 @@ Passo a passo:
 7. **Segredos:** token da Cloudflare, `FACTORY_MASTER_KEY` e `FACTORY_SETUP_TOKEN` são digitados/gerados no assistente e enviados aos lugares oficiais (GitHub Secrets/Cloudflare Worker secrets), nunca para arquivos do repositório.
 8. **Primeiro administrador:** criado via `POST /api/setup` autenticado pelo token de setup.
 9. **Sites:** criados, editados e publicados como registros no banco. Não há clone de repositório, download de template externo nem novo pipeline de deploy por site.
+10. **Adaptadores de pagamento (sob demanda):** o catálogo `payment-providers.json` lista os provedores com logo, versão, formas de pagamento, campos de credencial e origem do adaptador. `node scripts/payments.mjs add <id>` baixa o código do adaptador para `sandbox/payments/providers/<id>.ts` e registra a instalação local (`provider_downloads`/estado do build). O build seguinte inclui o adaptador no Worker; no painel o site escolhe o provedor instalado, o ambiente e as credenciais, que ficam **cifradas por site** no SQLite (`site_payments`). `remove <id>` tira o adaptador de provedores não usados ou desativa o pagamento do site com aviso até reinstalar/trocar. Nenhum segredo de provedor é baixado ou versionado.
 
 ## 4. Comandos e o que cada um faz
 
@@ -72,6 +80,9 @@ Passo a passo:
 | `npm run test` | Verifica tipos, roda gates do restrict e testes do sandbox no runtime local | Não |
 | `npm run deploy` | Valida e publica o Worker na Cloudflare | Sim |
 | `npm run secret set NOME` | Guarda um segredo localmente (e na Cloudflare, se logado) sem exibir o valor | Depende do destino |
+| `node scripts/payments.mjs list` | Lista o catálogo de provedores de pagamento com logo, versão e se o adaptador está instalado | Não |
+| `node scripts/payments.mjs add <id>` | Baixa o adaptador do provedor escolhido do catálogo/origem configurada para `sandbox/payments/providers/<id>.ts` | Sim |
+| `node scripts/payments.mjs remove <id>` | Remove o adaptador (recusa/avisa se algum site usa; desativa com confirmação) | Não |
 
 **Importante:** `scripts/bootstrap.mjs` usa o `git` instalado na máquina (ou no runner de CI). Se o `git` não estiver disponível, o `npm install` falha com uma mensagem dizendo para instalá-lo. Uma máquina offline só consegue rodar se já tiver `redoma/` e `deps/` baixados antes ou se usar um cache/local com o motor presente.
 
@@ -83,6 +94,8 @@ Passo a passo:
 - **Não há deploy automático de mudanças não testadas:** toda publicação passa por `npm run test`/checks do Redoma.
 - **Não há atualização silenciosa do motor em produção:** baixar o Redoma na instalação é controlado pelo `package.json`/lock; atualizar a versão é uma decisão consciente (`npm run update`).
 - **Não há segredo no bootstrap:** o script baixa somente código público do motor; nenhum token é necessário nem gravado.
+- **Não há carregamento dinâmico de código em produção:** instalar um adaptador de pagamento novo é uma decisão de build/deploy; o painel só ativa/altera entre os adaptadores já incluídos no Worker.
+- **Não há credenciais em adaptadores, catálogo ou repositório:** cada site guarda as suas cifradas com `FACTORY_MASTER_KEY`.
 
 ## 6. Como funciona a “última versão”
 
@@ -91,7 +104,9 @@ Passo a passo:
 | Motor Redoma (`redoma/`, `deps/`) | Branch `main` de `Moljud-Open-Source/Redoma` | Na primeira instalação (`npm install` → bootstrap) ou em `npm run update` (decisão do usuário) | `sandbox/`, docs e dados |
 | Aplicação Factory (`sandbox/`, docs, scripts) | Branch `main` do repositório privado `site-factory` | A cada push + deploy (GitHub Actions/`npm run deploy`) | Dados no Durable Object e secrets do Worker |
 | Configurações do agente e chaves cifradas | Banco `settings` no Worker | Imediatamente ao salvar no painel | — |
-| Sites e analytics | Banco `sites`/`views` no Worker | Imediatamente | — |
+| Sites, loja, pedidos e analytics | Bancos `sites`/`views`/`orders`/`products`/`customers` etc. no Worker | Imediatamente | — |
+| Adaptadores de pagamento (`sandbox/payments/providers/`, logos) | Catálogo `payment-providers.json` + origem configurada | Ao rodar `scripts/payments.mjs add/remove` e gerar novo build/deploy | Dados dos sites, credenciais cifradas e pedidos |
+| Credenciais de pagamento de cada site | Banco `site_payments` (cifradas) | Imediatamente ao salvar no painel | Pedidos antigos preservam o provedor usado na época |
 | Outros Workers Moljud (se um dia usados) | Repositório próprio de cada um | Quando cada um for publicado do seu repositório | Banco próprio de cada Worker |
 
 **Como fixar a versão do motor:** em `package.json`, use:
@@ -127,6 +142,7 @@ Se o projeto evoluir para usar o Chancela (login central) ou outros apps da Molj
 - Toda alteração de código passa por revisão/diff e testes antes de produção.
 - Chave mestra e segredos do Worker não são afetados por deploy de código; se a chave mestra for trocada, as chaves cifradas precisam ser recadastradas.
 - O assistente local escuta apenas `127.0.0.1` e não persiste credenciais em disco.
+- Adaptadores de pagamento são baixados de origem conhecida no catálogo, revisáveis no diff antes do build/deploy e não contêm segredos; para produção, fixe versão/commit no catálogo e revise o adaptador baixado.
 - `redoma/` e `deps/` ficam fora do Git; um clone limpo não carrega código de motor potencialmente desatualizado, e o CI sempre baixa a versão definida em `package.json`.
 
 ## 9. Implicações para o desenvolvimento
@@ -135,4 +151,5 @@ Se o projeto evoluir para usar o Chancela (login central) ou outros apps da Molj
 - `redoma/` e `deps/` nunca são editados manualmente e nunca são commitados; se o motor precisar mudar, a mudança acontece no repositório oficial do Redoma e chega por `npm run update`/`bootstrap`.
 - O deploy é o único momento em que o Worker muda de versão; criar/editar/publicar sites é operação de banco em tempo de execução.
 - Novos recursos do Factory (ex.: uploads em R2, chat público, domínios por site) entram como novas migrações e rotas neste repositório, sem importar repositórios inteiros da Moljud.
-- O assistente local (Fase 4) é a camada de conveniência sobre esse modelo: valida token, garante que o motor foi baixado, publica o Factory, configura secrets e cria o administrador.
+- Provedores de pagamento entram como adaptadores no catálogo (`payment-providers.json`), com logo em `sandbox/public/assets/providers/<id>.svg`, campos de credencial, métodos suportados e validação de webhook; o núcleo e os dados dos sites não mudam ao acrescentar provedor.
+- O assistente local (Fase 4) é a camada de conveniência sobre esse modelo: valida token, garante que o motor foi baixado, publica o Factory, configura secrets e cria o administrador. O mesmo configurador atende aos dois ambientes (Local e Cloudflare Create Application) por meio do radio de ambiente.

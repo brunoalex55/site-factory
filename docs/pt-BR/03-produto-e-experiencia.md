@@ -10,11 +10,39 @@
 - **Nada de medo de quebrar:** rascunho, prévia antes de publicar e confirmação em ações destrutivas.
 - **Segurança invisível:** o usuário nunca vê hash, token, criptografia ou SQL; só mensagens claras quando algo falta (ex.: token da Cloudflare sem permissão).
 
-## 2. Jornada 0 — Configuração inicial (assistente local)
+## 2. Jornada 0 — Configuração inicial (duas formas)
+
+A configuração pode ser feita de **duas formas equivalentes**, e o configurador sempre mostra no topo um **radio button de ambiente** para deixar claro onde está rodando:
+
+```
+Ambiente de configuração
+
+(•) Local (localhost)                 ( ) Cloudflare (Create Application)
+
+-- Local (localhost): --
+  Roda no seu computador em 127.0.0.1:4321 (node sandbox/setup.ts).
+  Valida o token da Cloudflare, gera os segredos, publica o Worker e cria o admin.
+  As credenciais ficam só em memória; nada é gravado em arquivos do repositório.
+
+-- Cloudflare (Create Application): --
+  O Worker já foi publicado pela Cloudflare a partir do repositório conectado
+  (o build roda npm ci, baixa o Redoma e publica).
+  A configuração é feita aqui mesmo em /setup: crie o administrador, escolha login
+  e configure Google/loja. Segredos do Worker são cadastrados no painel da Cloudflare.
+```
+
+Regras do radio de ambiente:
+
+- O ambiente **não muda o que é possível configurar** (administrador, login por senha e/ou Google, loja, pagamentos etc.); muda apenas **onde** a configuração roda e **como** os segredos/deploy são tratados.
+- No assistente local, o radio já vem marcado em **Local (localhost)**; em `/setup` no Worker publicado, já vem marcado em **Cloudflare (Create Application)**. O usuário pode trocar o radio para ler as instruções do outro caminho, sem perder o que já preencheu.
+- Texto explicativo fixo abaixo do radio: dados ficam em SQLite (Durable Object na Cloudflare; banco local no modo de desenvolvimento); o modo Cloudflare não pede token da Cloudflare no navegador; o modo Local nunca grava token/chave no repositório.
+- O botão “Continuar” só avança quando os campos obrigatórios do ambiente selecionado estão completos.
+
+### 2.1 Modo Local (localhost) — assistente em 4 telas
 
 O assistente é um programa Node executado no computador do usuário (`node sandbox/setup.ts`, ou um atalho `iniciar-setup.cmd`), depois de `npm install` (que baixa `redoma/` e `deps/` via bootstrap). Ele sobe um servidor apenas em `127.0.0.1:4321` e abre o navegador. As credenciais ficam em memória durante a configuração e nunca são gravadas no repositório.
 
-### Tela 1 — Cloudflare
+#### Tela 1 — Cloudflare
 
 Campos:
 
@@ -31,7 +59,7 @@ Ações do assistente:
 
 Botão “Como obter meu token” abre `https://dash.cloudflare.com/profile/api-tokens` com o passo a passo.
 
-### Tela 2 — Como você quer entrar no painel?
+#### Tela 2 — Como você quer entrar no painel?
 
 A tela mais importante para o usuário. Estrutura:
 
@@ -67,7 +95,7 @@ Regras:
 - Em ambos os casos, o administrador é criado no banco com o e-mail informado. No modo Google, o `google_sub` é vinculado no primeiro login.
 - Se o Google estiver configurado, o login por senha continua existindo como acesso de emergência (o usuário pode definir uma senha depois em Configurações → Conta e login).
 
-### Tela 3 — Endereço do painel
+#### Tela 3 — Endereço do painel
 
 Três cartões de escolha, com efeito explicado e botão “Testar endereço”:
 
@@ -83,7 +111,7 @@ Validações:
 - O endereço pode ser alterado depois no painel da Cloudflare ou em Configurações → Domínios; o código não precisa de novo deploy.
 - Explicação honesta: apontar um domínio que não está na Cloudflare exige incluir o domínio na Cloudflare e trocar os nameservers no registrador; até lá, o endereço `workers.dev` funciona.
 
-### Tela 4 — Resumo e publicar
+#### Tela 4 — Resumo e publicar
 
 Mostra em linguagem simples:
 
@@ -103,9 +131,19 @@ Ao confirmar, o assistente:
 
 Falhas mostram mensagem em português com causa provável e próximo passo (ex.: “O token não tem permissão para publicar. Gere outro marcando a opção Workers.”). Nada de pilha de erro.
 
-### Alternativa sem assistente: `/setup` no endereço publicado
+### 2.2 Modo Cloudflare (Create Application) — `/setup` no Worker publicado
 
-Se alguém publicar pelo painel da Cloudflare sem usar o assistente, ao abrir o endereço verá um link “Configurar” que leva a `/setup`. Essa página só funciona enquanto não existir administrador; se `FACTORY_SETUP_TOKEN` estiver definido, exige o token. Depois do primeiro administrador criado, `/setup` redireciona para `/admin/login`.
+Na Cloudflare, em **Workers & Pages → Create Application → Connect to Git** (ou equivalente “Create Application” do painel), você conecta este repositório privado e publica o Worker. O Cloudflare executa o build com `npm install`/`npm ci` (o `preinstall` baixa `redoma/` e `deps/` do Redoma) e `npm run deploy`; não é preciso rodar nada no computador.
+
+Depois de publicado, ao abrir `https://<endereço>/` aparece um link **“Configurar”** para `/setup`. Essa página é o próprio instalador servido pelo Worker e usa o mesmo componente de configuração com o radio **Cloudflare (Create Application)** marcado. Ela só funciona enquanto não existir administrador; se `FACTORY_SETUP_TOKEN` estiver definido, exige o token; depois do primeiro administrador criado, `/setup` redireciona para `/admin/login`.
+
+No modo Cloudflare, a página:
+
+1. explica onde cadastrar os segredos do Worker no painel da Cloudflare (`FACTORY_MASTER_KEY` para criptografar credenciais de IA/Google/pagamentos e, opcionalmente, `FACTORY_SETUP_TOKEN` para proteger o `/setup`);
+2. cria o primeiro administrador com e-mail e senha (e/ou configura Google OAuth, se você quiser);
+3. permite seguir para o painel `/admin`, onde você configura sites, loja, pagamentos e provedores; tudo fica em SQLite no Durable Object;
+4. nunca pede token da Cloudflare dentro do navegador, porque o Worker já está publicado e os segredos são definidos no painel da Cloudflare;
+5. permite trocar o radio para **Local (localhost)** apenas para ler as instruções do outro caminho.
 
 ## 3. Jornada 1 — Dia a dia no backoffice
 

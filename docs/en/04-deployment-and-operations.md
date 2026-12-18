@@ -30,11 +30,18 @@
 
 This token is **not** the Global API Key and must only be used in the local wizard or GitHub Secrets.
 
-## 3. Deploying the project
+## 3. Deploying and configuring: two equivalent ways
 
-There are two paths; the local wizard (Phase 4) automates path A with a graphical interface.
+The project can be **deployed and configured in two ways**, and the configurator always shows an **environment radio button** to make clear where it is running:
 
-### A. GitHub Actions (recommended for production)
+| Environment (radio) | Where it runs | How it deploys | Where you configure | How it handles secrets |
+|---|---|---|---|---|
+| **Local (localhost)** | Node wizard at `127.0.0.1:4321` on your computer (`node sandbox/setup.ts`) | Validates the Cloudflare token, deploys and stores Worker secrets through the API | Wizard screens and later `/admin` | Credentials stay in memory during the wizard; never in repository files |
+| **Cloudflare (Create Application)** | Worker already published by Cloudflare from the connected repository | Cloudflare runs `npm ci`/`npm run deploy` (the build downloads Redoma) | The Worker's own `/setup` page and later `/admin` | You set Worker secrets in the Cloudflare dashboard; `/setup` never asks for a Cloudflare token |
+
+The selected environment **does not change what can be configured** (administrator, password and/or Google sign-in, sites, store, payments, providers): everything lives in SQLite in the Durable Object (or the local database in development). The radio only adapts instructions, fields and the deployment path.
+
+### A. Deploy through the terminal/GitHub Actions (Local environment)
 
 In the repository, under **Settings → Secrets and variables → Actions**, create:
 
@@ -69,17 +76,27 @@ jobs:
 
 Every push to `main` runs the Redoma tests and only then deploys. `npm ci` runs the `preinstall` script (`scripts/bootstrap.mjs`), which downloads `redoma/` and `deps/` from the public `Moljud-Open-Source/Redoma` repository before installing dependencies.
 
-Alternative without Actions: in the Cloudflare dashboard, **Workers & Pages → Create → Connect to Git**, pick the private repository and keep the suggested deploy command (`npm run deploy`). Cloudflare runs `npm ci` (downloading Redoma) and the same Redoma checks before publishing.
+### B. Deploy through Cloudflare with the connected repository (Cloudflare / Create Application environment)
 
-### B. From the terminal (with or without the wizard)
+In the Cloudflare dashboard, under **Workers & Pages → Create → Connect to Git** (Create Application), pick the private `site-factory` repository and keep the suggested deploy command (`npm run deploy`). Cloudflare runs `npm ci` — the `preinstall` (`scripts/bootstrap.mjs`) downloads `redoma/` and `deps/` from the public Redoma repository — and then runs checks/tests before publishing. Nothing needs to run on your computer.
+
+After the first deploy, open `https://<address>/` and click **Configure** (`/setup`) to create the first administrator. The `/setup` page has the **Cloudflare (Create Application)** radio selected and explains where to set Worker secrets in the Cloudflare dashboard. If you prefer the local wizard later, the terminal path still works.
+
+### C. Deploy and configure with the local wizard (Local environment)
 
 ```bash
 npm install   # downloads Redoma (redoma/ and deps/) via preinstall and installs dependencies
 npm run test
+node sandbox/setup.ts   # opens the wizard at http://127.0.0.1:4321
+```
+
+The wizard starts with the **Local (localhost)** radio selected and asks for: Cloudflare token/Account ID, how to sign in to the backoffice (email and password or Google), panel address and a summary before deploying. For unattended deploy (used by the wizard from the selected environment):
+
+```bash
 npm run deploy
 ```
 
-To run unattended (used by the wizard):
+To run without interactive login:
 
 ```powershell
 $env:CLOUDFLARE_API_TOKEN = "<token>"
@@ -95,21 +112,22 @@ The initial address will be `https://site-factory.<your-subdomain>.workers.dev`.
 |---|---|---|---|
 | `CLOUDFLARE_API_TOKEN` | Deploy through GitHub Actions | GitHub Secrets | You (GitHub UI) |
 | `CLOUDFLARE_ACCOUNT_ID` | Identify the account at deploy time | GitHub Secrets | You |
-| `FACTORY_MASTER_KEY` | Encrypt/decrypt keys stored in the database (AI, Google) | Worker secret | Local wizard (random) or you |
+| `FACTORY_MASTER_KEY` | Encrypt/decrypt credentials stored in the database (AI, Google, customer Google and payment providers) | Worker secret | Local wizard (random) or you (Cloudflare dashboard in Create Application mode) |
 | `FACTORY_SETUP_TOKEN` | Protect creation of the first administrator | Worker secret | Local wizard (random) or you |
 | `ai_api_key_enc` | AI provider key, encrypted with AES-GCM | Database (`settings`) | Backoffice → AI and context |
 | `google_client_secret_enc` | Google OAuth Client Secret, encrypted | Database (`settings`) | Wizard/Settings |
+| `site_payments.credentials_enc` | Payment provider credentials per site (e.g. access token, secret key, webhook secret), encrypted per site | Database (`site_payments`) | Backoffice → Site → Store and payments (per site) |
 
-None of them goes into the repository. The local wizard uses the Cloudflare token in memory only; afterwards you may revoke it if you are not using GitHub Actions.
+None of them goes into the repository. The local wizard uses the Cloudflare token in memory only; afterwards you may revoke it if you are not using GitHub Actions. Payment credentials are **not Worker secrets**: each site keeps its own, encrypted with `FACTORY_MASTER_KEY`, and money goes to the provider account configured for that site.
 
-**Master key warning:** if `FACTORY_MASTER_KEY` is lost or replaced, encrypted keys in the database (AI and Google) become unreadable and must be entered again. Keep it in your password manager.
+**Master key warning:** if `FACTORY_MASTER_KEY` is lost or replaced, encrypted credentials in the database (AI, Google and payments for every site) become unreadable and must be entered again. Keep it in your password manager.
 
 ## 5. First administrator
 
-- **With the wizard (Phase 4):** it generates the secrets, creates the administrator and, if you chose Google, stores encrypted Client ID/Secret; at the end it opens `/admin`.
-- **Without the wizard:** deploy the Worker, open `https://<address>/setup` and create the administrator with email and password. If `FACTORY_SETUP_TOKEN` is set, creation requires the token; without it, `/setup` works only while no administrator exists and is locked afterwards.
+- **In the local wizard (Local environment):** it generates the secrets, creates the administrator and, if you chose Google, stores encrypted Client ID/Secret; at the end it opens `/admin`.
+- **In Cloudflare mode (Create Application):** deploy the Worker, add `FACTORY_MASTER_KEY` (and optionally `FACTORY_SETUP_TOKEN`) under **Workers & Pages → site-factory → Settings → Variables and Secrets**, open `https://<address>/setup` and create the administrator with email and password and/or Google. If `FACTORY_SETUP_TOKEN` is set, creation requires the token; without it, `/setup` works only while no administrator exists and is locked afterwards.
 
-Once the first administrator exists, `/setup` never creates another.
+Once the first administrator exists, `/setup` never creates another. Under **Settings → Administrators** the administrator can add others (with password and/or Google), remove them (never themselves or the last one) and reset passwords. Every administrator can sign in with password and with Google when both are available.
 
 ## 6. Custom domain
 
@@ -133,9 +151,9 @@ For a created site to use its own dedicated domain in the future, the domain mus
    `https://<chosen-address>/auth/google/callback`
 5. Copy **Client ID** and **Client Secret**.
 6. Enter them on Screen 2 of the wizard (“Sign in with Google”) or later in **Settings → Account and login** in the backoffice.
-7. Sign in at `https://<address>/admin/login` → **Sign in with Google**. The authenticated email must match the registered administrator.
+7. Sign in at `https://<address>/admin/login` → **Sign in with Google**. The authenticated email must match the registered administrator. The same Client ID/Secret serves Google sign-in for store customers (when the administrator enables it per site); the OAuth `state` records the purpose (admin or customer) and the site, and a customer sign-in never opens an administrative session.
 
-Email and password sign-in stays active as emergency access. To make the callback work on another address/domain, register the new URI in Google Cloud.
+Email and password sign-in stays active as emergency access. To make the callback work on another address/domain, register the new URI in Google Cloud. The callback address is single (`/auth/google/callback`) for both administrators and customers.
 
 ## 8. AI provider (optional)
 
@@ -152,24 +170,26 @@ Save the key, click **Test connection** and tune prompt/model/context. `FACTORY_
 
 ## 9. Security and privacy
 
-- **Passwords:** PBKDF2-SHA256 hash, random per-admin salt, never plain text.
-- **Sessions:** random 32-byte token; database stores SHA-256; cookie `HttpOnly; Secure (on HTTPS); SameSite=Lax; Path=/`; 7-day expiry; logout revokes.
+- **Administrator and customer passwords:** PBKDF2-SHA256 hash, random per-account salt, never plain text.
+- **Sessions:** random 32-byte token; database stores SHA-256; cookie `HttpOnly; Secure (on HTTPS); SameSite=Lax`; 7-day expiry; logout revokes. Admin sessions use `Path=/`; customer sessions use `Path=/s/<slug>`, isolated per site.
 - **Brute force:** 8 failures per email trigger a temporary lock; messages do not reveal whether the email exists.
 - **CSRF:** `X-Factory-CSRF: 1` required on mutations; `Origin` checked when present.
 - **XSS:** HTML output escaped; URLs validated; no user content through `innerHTML` in the backoffice.
-- **Database secrets:** AES-GCM 256-bit; key derived via SHA-256 from `FACTORY_MASTER_KEY`; random 12-byte IV per value; never returned by the API.
+- **Database secrets:** AES-GCM 256-bit; key derived via SHA-256 from `FACTORY_MASTER_KEY`; random 12-byte IV per value; never returned by the API. Covers AI key, Google Client Secret and per-site payment credentials.
+- **Payments:** the Factory never collects or stores card data; it uses the provider's hosted checkout; credentials are per site and money goes to that site's provider account; prices, stock, coupon and shipping are recalculated on the server; webhooks verify signature/token and are idempotent (`provider + event_id`).
 - **AI:** only briefing, name/model and instructions are sent to the provider; no Cloudflare keys or administrator data are sent.
 - **Analytics:** no cookies, no stored IP, no third-party scripts; stores site, path, day, country, device and referrer hostname; 365-day retention cleaned by cron.
 - **Data:** stored in the Durable Object SQLite on the account owner's Cloudflare account. The operator is the data controller; visitors should be informed on a privacy page of published sites (recommended for production).
-- **Deletion:** deleting a site removes the record and its views; deleting the administrator will need a dedicated routine (future evolution).
+- **Customers (privacy/LGPD):** keep only the name, email, phone and address needed for the order/account; allow account and personal data deletion upon the data subject's request; guest orders are not deleted when the customer mode changes.
+- **Deletion:** deleting a site removes the record, its products, coupons, customers, orders and views; deleting a customer/administrator account upon request is done through the panel or a dedicated routine (future evolution).
 
 ## 10. Daily operations
 
-- **Daily cron (03:00 UTC):** removes expired sessions, old login attempts, expired OAuth states and views older than 365 days.
-- **Logs:** Cloudflare → Workers & Pages → site-factory → Logs. The app never logs secrets; AI errors are stored without the key.
+- **Daily cron (03:00 UTC):** removes expired sessions (admin and customer), old login attempts, expired OAuth states and views older than 365 days.
+- **Logs:** Cloudflare → Workers & Pages → site-factory → Logs. The app never logs secrets; AI errors are stored without the key; webhook payloads are stored without exposing secrets.
 - **Backup:** in production data lives in the Durable Object. The MVP does not have automatic export yet; before major changes, export/back up through the Cloudflare dashboard or your own routine (backup/restore is on the roadmap). In local development, `.data/` and `.dev.vars` stay out of Git and `.data/` is what you copy for backup.
-- **Updates:** the repository holds only the Factory; the Redoma engine is downloaded on `npm install`/`npm ci` (bootstrap) and updated by `npm run update` (user decision). Factory code goes through GitHub → Actions. See [Repositories, versions and updates](06-repositories-and-updates.md).
-- **Secret rotation:** changing the Cloudflare token or AI key in the panel/wizard needs no code change; changing `FACTORY_MASTER_KEY` requires re-entering encrypted keys.
+- **Updates:** the repository holds only the Factory; the Redoma engine is downloaded on `npm install`/`npm ci` (bootstrap) and updated by `npm run update` (user decision). Payment adapters are downloaded on demand by their own script (`scripts/payments.mjs`) and **a new adapter requires a new build/deploy**; changing an already installed provider, environment or credentials needs no deploy. See [Repositories, versions and updates](06-repositories-and-updates.md) and [Store, payments and customers](07-store-and-payments.md).
+- **Secret rotation:** changing the Cloudflare token or AI key in the panel/wizard needs no code change; changing `FACTORY_MASTER_KEY` requires re-entering encrypted credentials (AI, Google and payments for every site).
 
 ## 11. Costs and limits
 
@@ -181,6 +201,7 @@ Save the key, click **Test connection** and tune prompt/model/context. `FACTORY_
 | SQLite (Durable Object) | 5 GB storage | Automatic cleanup of old analytics |
 | R2 (files) | Must be enabled and may require a card | **Not used in the MVP** |
 | AI | Paid by the provider | Varies with model and usage; track under AI and context |
+| Payments | Fees and payout schedules of each provider | Charged on the provider account configured per site; the Factory does not intermediate money |
 
 ## 12. Troubleshooting
 
@@ -196,6 +217,10 @@ Save the key, click **Test connection** and tune prompt/model/context. `FACTORY_
 | Site at `/s/<slug>` returns 404 | Site is still a draft | Open it in the backoffice and click Publish |
 | Apex domain shows an old site | Conflicting DNS record | Remove/replace the record and attach the Custom Domain to the Worker |
 | `/setup` locked | An administrator already exists | Sign in at `/admin/login`; admin password recovery is still a future evolution (no direct database password reset supported) |
+| Payment credentials do not save | `FACTORY_MASTER_KEY` missing on the Worker | Set the secret (`npm run secret set FACTORY_MASTER_KEY` locally and in the Cloudflare dashboard in production) |
+| Payment webhook returns 401/403 | Invalid signature/token or wrong webhook URL in the provider dashboard | Copy the `/api/payments/webhook/<provider>/<siteId>` URL again from Store and payments and check the webhook secret |
+| Order stays pending after payment | Webhook did not arrive or adapter did not recognize the event | Check the order's events/logs in the panel and the webhook registration at the provider; confirm the adapter is installed |
+| Provider shows as “not installed” | Adapter was not downloaded at build time | Run `node scripts/payments.mjs add <id>`, generate a new build/deploy and select the provider in the panel |
 | `npm install` does not download `redoma/` and `deps/` | Missing Git, no internet or invalid `updateFrom` | Install Git, check the connection and `package.json` → `redoma.updateFrom`; run `npm run bootstrap` |
 | Tests on Windows fail with `EPERM` on the temp folder | Local runtime cleanup on Windows (Redoma) | Known engine issue on Windows; report/update Redoma; app tests still run before cleanup |
 
@@ -211,5 +236,8 @@ Save the key, click **Test connection** and tune prompt/model/context. `FACTORY_
 - [ ] First site created, previewed and published
 - [ ] AI agent (if used) with key saved, tested and context tuned
 - [ ] Analytics checked after opening the published site
+- [ ] Store configured (simple checkout or full store), customer mode chosen and products/coupons/shipping created when applicable
+- [ ] Payment provider installed, selected in the panel with credentials saved, webhook registered and tested in sandbox
+- [ ] Test purchase completed and order updated by the webhook; customer account tested when enabled
 - [ ] Domain (if used) attached and HTTPS active
 - [ ] Previously exposed tokens revoked

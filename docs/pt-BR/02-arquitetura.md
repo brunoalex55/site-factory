@@ -11,9 +11,9 @@ O Site Factory é **um Worker Redoma** com um banco SQLite (Durable Object) e ar
 Camadas:
 
 1. **Borda Cloudflare:** HTTPS, domínio, roteamento até o Worker.
-2. **Worker `site-factory`:** rotas públicas, backoffice, APIs, autenticação, renderizador, agente de IA e analytics.
-3. **Durable Object SQLite (`factory`):** admins, sessões, configurações, sites, visualizações, tentativas de login, estados OAuth e uso do agente.
-4. **Serviços externos:** provedor de IA compatível com OpenAI (opcional) e Google OAuth (opcional).
+2. **Worker `site-factory`:** rotas públicas, backoffice, APIs, autenticação de administradores e clientes, renderizador, loja/checkout, adaptadores de pagamento, agente de IA e analytics.
+3. **Durable Object SQLite (`factory`):** admins, sessões, configurações, sites, visualizações, tentativas de login, estados OAuth, uso do agente, loja (produtos, cupons, frete), clientes, pedidos, eventos de pagamento e credenciais cifradas por site.
+4. **Serviços externos:** provedor de IA compatível com OpenAI (opcional), Google OAuth (opcional) e provedores de pagamento escolhidos por site (Mercado Pago, Stripe, PagSeguro/PagBank, Asaas, Pagar.me, InfinitePay e extensível).
 5. **Origem e deploy:** GitHub privado + GitHub Actions (ou `npm run deploy`); o motor Redoma é baixado sob demanda do repositório público `Moljud-Open-Source/Redoma` para `redoma/` e `deps/`, que não são versionados neste repositório.
 
 ## 2. Modelo de repositórios e atualizações
@@ -61,14 +61,18 @@ O fluxo detalhado está em [Repositórios, versões e atualizações](06-reposit
 | `settings.ts` | Chaves de configuração com padrões; leitura/gravação; nunca devolve segredo |
 | `auth.ts` | Setup inicial, login por senha, logout, sessão, limite de tentativas, troca de senha, Google OAuth |
 | `sites.ts` | Validação/normalização de conteúdo, temas, modelos, slugs e CRUD |
-| `render.ts` | Renderização HTML segura das seções e do tema |
+| `store.ts` | Produtos, cupons, frete, pedidos, checkout, estoque, contas de clientes e webhooks |
+| `payments/providers.ts` | Adaptadores de pagamento por provedor (checkout hospedado, webhook, validação de credenciais) |
+| `payments/registry.ts` | Catálogo de provedores com logos, situação de instalação e campos de credencial |
+| `render.ts` | Renderização HTML segura das seções, tema, vitrine/loja, checkout, conta do cliente e páginas de pedido |
 | `agent.ts` | Chamada ao provedor de IA, validação da resposta, orçamento de contexto e registro de uso |
-| `analytics.ts` | Registro de visualização e consultas agregadas; visão geral |
-| `admin.ts` | Rotas `/api/admin/*` protegidas por sessão + CSRF |
+| `analytics.ts` | Registro de visualização e consultas agregadas; visão geral e vendas |
+| `admin.ts` | Rotas `/api/admin/*` protegidas por sessão + CSRF, incluindo loja, pagamentos, pedidos, clientes e administradores |
 | `pages.ts` | HTML do assistente `/setup`, login e casca do painel (textos em pt-BR) |
 | `setup.ts` (Node) | Assistente local em `localhost:4321` — **não** é importado pelo Worker |
-| `public/assets/admin.js`, `admin.css` | Interface do backoffice |
+| `public/assets/admin.js`, `admin.css`, `providers/*.svg` | Interface do backoffice e logos dos provedores |
 | `scripts/bootstrap.mjs` (raiz, Node) | Baixa `redoma/` e `deps/` sob demanda no `preinstall`; não faz parte do Worker |
+| `scripts/payments.mjs`, `payment-providers.json` | Lista e baixa adaptadores de pagamento sob demanda; catálogo versionado de provedores |
 
 Regras do Redoma respeitadas: o app só acessa o mundo externo por `deps` (`server`, `databases`, `http`, `secrets`, `cron`, `files`); `redoma/` e `deps/` são baixados do repositório oficial, ficam fora do Git e nunca são editados manualmente.
 
@@ -164,20 +168,27 @@ Banco único `factory` (Durable Object), criado automaticamente. Diagrama: [mode
 | `login_attempts` | `key` (e-mail normalizado) PK, `failures`, `first_at`, `locked_until` | Bloqueio temporário após 8 falhas |
 | `settings` | `key` PK, `value`, `updated_at` | Configurações; segredos ficam cifrados (`*_enc`) |
 | `oauth_states` | `state_hash` PK, `expires_at`, `created_at` | Proteção do fluxo Google (10 min) |
-| `sites` | `id`, `slug` único, `name`, `template`, `status`, `is_primary`, `theme`, `content`, `briefing`, timestamps | `content` e `theme` em JSON validado |
+| `sites` | `id`, `slug` único, `name`, `template`, `status`, `is_primary`, `theme`, `content`, `briefing`, `store_enabled`, `store_mode`, `customer_mode`, timestamps | `content` e `theme` em JSON validado; modos de venda e cliente são livres por site |
 | `views` | `id`, `site_id`, `path`, `day`, `country`, `device`, `referrer`, `created_at` | Analytics sem cookies; índices por `(site_id, day)` e `day` |
 | `agent_usage` | `id`, `site_id`, `provider`, `model`, tokens, `ok`, `error`, `created_at` | Consumo e diagnóstico do agente |
+| `site_payments` | `site_id` PK, `provider`, `enabled`, `mode`, `credentials_enc` (por ambiente `sandbox`/`production`), `settings_json`, `updated_at` | Provedor, ambiente e credenciais cifradas por site |
+| `products`, `coupons`, `shipping_options` | `id`, `site_id`, nome/código, preço/valor, estoque/limites, ativo, timestamps | Catálogo, descontos e frete por site |
+| `orders`, `order_items` | `id`, `site_id`, `customer_id`, token público, cliente, totais, status, provedor, pagamento externo, itens | Pedidos com preços recalculados no servidor e snapshot dos itens |
+| `customers`, `customer_sessions` | `id`, `site_id`, e-mail único por site, dados, hash de senha; sessão com hash do token | Contas de cliente isoladas por site, conforme o modo escolhido |
+| `payment_events` | `id`, `provider`, `event_id`, `order_id`, status, payload, `received_at` | Idempotência (`UNIQUE(provider, event_id)`) e auditoria de webhooks |
+| `provider_downloads` | `provider` PK, `installed`, `version`, `installed_at` | Registro local dos adaptadores de pagamento instalados |
 
 Migrações são uma lista de SQL executada uma vez, em ordem; para evoluir o schema, acrescenta-se uma nova migração ao final (nunca editar as anteriores).
 
 ## 7. Roteamento e isolamento multi-site
 
 - `/` → site principal publicado, se existir; senão, página institucional do Factory.
-- `/s/:slug` → site publicado com aquele slug.
+- `/s/:slug` → site publicado com aquele slug; `/s/:slug/checkout`, `/s/:slug/pedido/:token` e APIs públicas da loja.
+- `/api/payments/webhook/:provider/:siteId` → webhook público de pagamento, validado pelo adaptador.
 - `/admin`, `/setup`, `/admin/login` → backoffice e configuração inicial.
 - `/api/*` → APIs públicas de setup/login e APIs administrativas.
 - `/auth/google/*` → fluxo OAuth.
-- `/assets/*` → CSS/JS estáticos; `robots.txt` bloqueia áreas privadas.
+- `/assets/*` → CSS/JS estáticos e logos dos provedores; `robots.txt` bloqueia áreas privadas.
 
 Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados por `site_id`/`slug`. Não há acesso de um site ao painel nem mistura de conteúdo; cada site é renderizado apenas com o próprio JSON. Isolamento físico (outro Worker/conta) fica para o futuro.
 
@@ -201,17 +212,20 @@ Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados po
 - XSS: todo texto do site é escapado; URLs só `http(s)`, `mailto`, `tel` ou âncoras; cores só hexadecimal.
 - Segredos no banco: AES-GCM 256 bits com chave derivada de `FACTORY_MASTER_KEY` (Worker secret); nunca retornam ao navegador.
 - IA: chave nunca vai para o frontend nem para logs; erros do provedor são traduzidos sem expor credenciais.
+- Pagamentos: credenciais de provedor cifradas por site; webhooks verificam assinatura/token e são idempotentes; nenhum dado de cartão passa pelo Factory; preços, estoque, cupom e frete são recalculados no servidor.
+- Clientes: senhas com PBKDF2-SHA256 e sal; sessão isolada por site com `Path=/s/<slug>`; dados pessoais mínimos (LGPD).
 - Setup: bloqueado após existir um administrador; pode exigir token único `FACTORY_SETUP_TOKEN` durante a configuração.
 
 ## 10. Fases de entrega
 
 | Fase | Conteúdo | Situação |
 |---|---|---|
-| 0 | Documentação, conceito, diagramas e repositório privado | **Concluída** (esta entrega) |
-| 1 | Banco/migrações, autenticação própria, `/setup`, login, shell do `/admin`, testes | Próxima |
+| 0 | Documentação, conceito, diagramas, pagamentos/loja e repositório privado | **Concluída** |
+| 1 | Banco/migrações, autenticação própria (senha e Google), `/setup`, login, shell do `/admin`, administradores adicionais, testes | Em andamento |
 | 2 | CRUD de sites, modelos, renderizador, prévia, publicação `/s/<slug>` e site principal | Planejada |
 | 3 | Configurações, chave de IA criptografada, agente construtor, contexto e analytics | Planejada |
-| 4 | Assistente local `localhost:4321` com telas 1–4, validação Cloudflare e deploy | Planejada |
-| 5 | Google OAuth, domínios, GitHub Actions, endurecimento e polimento | Planejada |
+| 4 | Loja completa e checkout simples, produtos/cupons/frete, clientes, pedidos, adaptadores de pagamento sob demanda, webhooks | Planejada |
+| 5 | Assistente local `localhost:4321` com telas 1–4, validação Cloudflare e deploy | Planejada |
+| 6 | Domínios, GitHub Actions, endurecimento e polimento | Planejada |
 
 O roteiro de implantação detalhado está em [Implantação e operação](04-implantacao-e-operacao.md); a referência de rotas e dados em [Referência técnica](05-referencia-tecnica.md).

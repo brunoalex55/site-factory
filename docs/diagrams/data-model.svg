@@ -1,15 +1,179 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="1240" height="900" role="img" aria-label="Data model" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1030" width="1240" height="1030" role="img" aria-label="Data model" font-family="Segoe UI, Arial, sans-serif">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
-    </marker>
-    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
     </marker>
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
       <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.10"/>
     </filter>
   </defs>
-  <rect width="1240" height="900" fill="#f8fafc"/>
-  <text x="620" y="34" font-size="20" font-weight="800" fill="#0f172a" text-anchor="middle" >Modelo de dados / Data model — Durable Object SQLite 'factory'</text><g><rect x="30" y="90" width="250" height="180" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/><rect x="30" y="90" width="250" height="30" rx="10" fill="#2563eb"/><rect x="30" y="110" width="250" height="10" fill="#2563eb"/><text x="155" y="110" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" >admins</text><text x="42" y="140" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >PK id TEXT</text><text x="42" y="158" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >email TEXT UNIQUE (NOCASE)</text><text x="42" y="176" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >name TEXT, role TEXT</text><text x="42" y="194" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >pass_hash TEXT, pass_salt TEXT</text><text x="42" y="212" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >google_sub TEXT UNIQUE</text><text x="42" y="230" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >created_at, updated_at</text></g><g><rect x="360" y="80" width="230" height="130" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/><rect x="360" y="80" width="230" height="30" rx="10" fill="#7c3aed"/><rect x="360" y="100" width="230" height="10" fill="#7c3aed"/><text x="475" y="100" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" >sessions</text><text x="372" y="130" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >PK token_hash TEXT (SHA-256)</text><text x="372" y="148" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >admin_id TEXT → admins.id</text><text x="372" y="166" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >expires_at INTEGER</text><text x="372" y="184" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >created_at INTEGER</text></g><g><rect x="30" y="320" width="250" height="120" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/><rect x="30" y="320" width="250" height="30" rx="10" fill="#d97706"/><rect x="30" y="340" width="250" height="10" fill="#d97706"/><text x="155" y="340" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" >login_attempts</text><text x="42" y="370" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >PK key TEXT (e-mail normalizado)</text><text x="42" y="388" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >failures INTEGER</text><text x="42" y="406" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >first_at INTEGER</text><text x="42" y="424" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >locked_until INTEGER</text></g><g><rect x="360" y="260" width="230" height="110" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/><rect x="360" y="260" width="230" height="30" rx="10" fill="#d97706"/><rect x="360" y="280" width="230" height="10" fill="#d97706"/><text x="475" y="280" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" >oauth_states</text><text x="372" y="310" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >PK state_hash TEXT</text><text x="372" y="328" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >expires_at INTEGER</text><text x="372" y="346" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >created_at INTEGER</text></g><g><rect x="30" y="490" width="250" height="130" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/><rect x="30" y="490" width="250" height="30" rx="10" fill="#0d9488"/><rect x="30" y="510" width="250" height="10" fill="#0d9488"/><text x="155" y="510" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" >settings</text><text x="42" y="540" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >PK key TEXT</text><text x="42" y="558" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >value TEXT</text><text x="42" y="576" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >updated_at INTEGER</text><text x="42" y="594" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >segredos: *_enc (AES-GCM)</text></g><g><rect x="650" y="90" width="270" height="230" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/><rect x="650" y="90" width="270" height="30" rx="10" fill="#059669"/><rect x="650" y="110" width="270" height="10" fill="#059669"/><text x="785" y="110" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" >sites</text><text x="662" y="140" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >PK id TEXT</text><text x="662" y="158" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >slug TEXT UNIQUE</text><text x="662" y="176" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >name TEXT</text><text x="662" y="194" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >template TEXT</text><text x="662" y="212" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >status TEXT: draft | published</text><text x="662" y="230" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >is_primary INTEGER (0/1)</text><text x="662" y="248" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >theme TEXT (JSON validado)</text><text x="662" y="266" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >content TEXT (JSON validado)</text><text x="662" y="284" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >briefing TEXT, created_at, updated_at</text><text x="662" y="302" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >published_at INTEGER</text></g><g><rect x="990" y="80" width="225" height="180" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/><rect x="990" y="80" width="225" height="30" rx="10" fill="#0891b2"/><rect x="990" y="100" width="225" height="10" fill="#0891b2"/><text x="1102.5" y="100" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" >uploads</text><text x="1002" y="130" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >PK id TEXT (UUID)</text><text x="1002" y="148" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >site_id → sites.id</text><text x="1002" y="166" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >key TEXT UNIQUE (R2/disco)</text><text x="1002" y="184" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >filename TEXT</text><text x="1002" y="202" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >content_type TEXT</text><text x="1002" y="220" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >size INTEGER</text><text x="1002" y="238" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >created_by, created_at</text></g><g><rect x="990" y="320" width="225" height="160" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/><rect x="990" y="320" width="225" height="30" rx="10" fill="#0d9488"/><rect x="990" y="340" width="225" height="10" fill="#0d9488"/><text x="1102.5" y="340" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" >views</text><text x="1002" y="370" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >PK id INTEGER AUTOINCREMENT</text><text x="1002" y="388" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >site_id → sites.id</text><text x="1002" y="406" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >path TEXT, day TEXT (UTC)</text><text x="1002" y="424" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >country TEXT, device TEXT</text><text x="1002" y="442" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >referrer TEXT</text><text x="1002" y="460" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >created_at INTEGER</text></g><g><rect x="990" y="540" width="225" height="180" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/><rect x="990" y="540" width="225" height="30" rx="10" fill="#e11d48"/><rect x="990" y="560" width="225" height="10" fill="#e11d48"/><text x="1102.5" y="560" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" >agent_usage</text><text x="1002" y="590" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >PK id INTEGER AUTOINCREMENT</text><text x="1002" y="608" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >site_id → sites.id (nullable)</text><text x="1002" y="626" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >provider, model</text><text x="1002" y="644" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >prompt_tokens, completion_tokens</text><text x="1002" y="662" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >total_tokens, ok, error</text><text x="1002" y="680" font-size="11" font-weight="400" fill="#1e293b" text-anchor="start" >created_at INTEGER</text></g><line x1="280" y1="160" x2="360" y2="140" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><text x="325" y="135" font-size="10.5" font-weight="400" fill="#475569" text-anchor="middle" >1:N</text><line x1="650" y1="190" x2="922" y2="150" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><text x="800" y="160" font-size="10.5" font-weight="400" fill="#475569" text-anchor="middle" >1:N (um site tem vários uploads)</text><line x1="650" y1="260" x2="990" y2="380" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><text x="840" y="345" font-size="10.5" font-weight="400" fill="#475569" text-anchor="middle" >1:N</text><line x1="650" y1="300" x2="990" y2="610" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow)" /><text x="800" y="480" font-size="10.5" font-weight="400" fill="#475569" text-anchor="middle" >1:N (site_id opcional)</text><rect x="30" y="680" width="900" height="48" rx="8" fill="#eef2ff" stroke="#c7d2fe"/><text x="42" y="700" font-size="11" font-weight="400" fill="#475569" text-anchor="start" >Índices: views(site_id, day) e views(day). Datas em ms desde a época. Booleanos 0/1. Sem IP e sem cookie em views.</text><text x="42" y="717" font-size="11" font-weight="400" fill="#475569" text-anchor="start" >Migrações: lista de SQL executada uma vez, em ordem; para evoluir o schema, acrescentar nova migração ao final (nunca editar as anteriores).</text>
+  <rect width="1240" height="1030" fill="#f8fafc"/>
+  <text x="620" y="34" font-size="20" font-weight="800" fill="#0f172a" text-anchor="middle">Modelo de dados / Data model — Durable Object SQLite 'factory'</text>
+  <text x="620" y="55" font-size="12" fill="#475569" text-anchor="middle">Tudo isolado por site_id; credenciais de provedor cifradas com FACTORY_MASTER_KEY</text>
+
+  <!-- Access -->
+  <text x="30" y="88" font-size="12" font-weight="700" fill="#1e3a8a">Acesso e configuração</text>
+  <g>
+    <rect x="30" y="100" width="230" height="150" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="30" y="100" width="230" height="28" rx="8" fill="#2563eb"/><rect x="30" y="118" width="230" height="10" fill="#2563eb"/>
+    <text x="145" y="119" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">admins</text>
+    <text x="42" y="146" font-size="10.5" fill="#1e293b">PK id · email UNIQUE (NOCASE)</text>
+    <text x="42" y="162" font-size="10.5" fill="#1e293b">name · role · pass_hash / pass_salt</text>
+    <text x="42" y="178" font-size="10.5" fill="#1e293b">pass_iterations · google_sub UNIQUE</text>
+    <text x="42" y="194" font-size="10.5" fill="#1e293b">created_at · updated_at</text>
+    <text x="42" y="214" font-size="10.5" fill="#475569">Senha e Google podem coexistir; Google</text>
+    <text x="42" y="230" font-size="10.5" fill="#475569">só entra para e-mail já cadastrado.</text>
+  </g>
+  <g>
+    <rect x="280" y="100" width="205" height="120" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="280" y="100" width="205" height="28" rx="8" fill="#7c3aed"/><rect x="280" y="118" width="205" height="10" fill="#7c3aed"/>
+    <text x="382" y="119" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">sessions</text>
+    <text x="292" y="146" font-size="10.5" fill="#1e293b">PK token_hash (SHA-256)</text>
+    <text x="292" y="162" font-size="10.5" fill="#1e293b">admin_id → admins.id</text>
+    <text x="292" y="178" font-size="10.5" fill="#1e293b">expires_at · created_at</text>
+    <text x="292" y="198" font-size="10.5" fill="#475569">Cookie HttpOnly, 7 dias</text>
+  </g>
+  <g>
+    <rect x="505" y="100" width="215" height="120" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="505" y="100" width="215" height="28" rx="8" fill="#d97706"/><rect x="505" y="118" width="215" height="10" fill="#d97706"/>
+    <text x="612" y="119" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">login_attempts</text>
+    <text x="517" y="146" font-size="10.5" fill="#1e293b">PK key (scope + e-mail)</text>
+    <text x="517" y="162" font-size="10.5" fill="#1e293b">failures · first_at · locked_until</text>
+    <text x="517" y="182" font-size="10.5" fill="#475569">8 falhas → bloqueio temporário</text>
+  </g>
+  <g>
+    <rect x="740" y="100" width="220" height="120" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="740" y="100" width="220" height="28" rx="8" fill="#d97706"/><rect x="740" y="118" width="220" height="10" fill="#d97706"/>
+    <text x="850" y="119" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">oauth_states</text>
+    <text x="752" y="146" font-size="10.5" fill="#1e293b">PK state_hash</text>
+    <text x="752" y="162" font-size="10.5" fill="#1e293b">purpose: admin | customer</text>
+    <text x="752" y="178" font-size="10.5" fill="#1e293b">site_id (para cliente) · expires_at</text>
+  </g>
+  <g>
+    <rect x="980" y="100" width="230" height="120" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="980" y="100" width="230" height="28" rx="8" fill="#0d9488"/><rect x="980" y="118" width="230" height="10" fill="#0d9488"/>
+    <text x="1095" y="119" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">settings</text>
+    <text x="992" y="146" font-size="10.5" fill="#1e293b">PK key · value</text>
+    <text x="992" y="162" font-size="10.5" fill="#1e293b">updated_at</text>
+    <text x="992" y="182" font-size="10.5" fill="#475569">IA, agente, Google; segredos *_enc</text>
+  </g>
+
+  <!-- Content -->
+  <text x="30" y="286" font-size="12" font-weight="700" fill="#065f46">Sites e analytics</text>
+  <g>
+    <rect x="30" y="298" width="300" height="190" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="30" y="298" width="300" height="28" rx="8" fill="#059669"/><rect x="30" y="316" width="300" height="10" fill="#059669"/>
+    <text x="180" y="317" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">sites</text>
+    <text x="42" y="344" font-size="10.5" fill="#1e293b">PK id · slug UNIQUE · name · template</text>
+    <text x="42" y="360" font-size="10.5" fill="#1e293b">status: draft | published · is_primary</text>
+    <text x="42" y="376" font-size="10.5" fill="#1e293b">theme JSON · content JSON · briefing</text>
+    <text x="42" y="392" font-size="10.5" fill="#1e293b">store_enabled (0/1)</text>
+    <text x="42" y="408" font-size="10.5" fill="#1e293b">store_mode: simple | full</text>
+    <text x="42" y="424" font-size="10.5" fill="#1e293b">customer_mode: guest | optional | required</text>
+    <text x="42" y="440" font-size="10.5" fill="#1e293b">customer_google_enabled · store_currency</text>
+    <text x="42" y="456" font-size="10.5" fill="#1e293b">created_at · updated_at · published_at</text>
+    <text x="42" y="476" font-size="10.5" fill="#475569">Modos são livres e alteráveis sem perder dados.</text>
+  </g>
+  <g>
+    <rect x="365" y="298" width="240" height="150" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="365" y="298" width="240" height="28" rx="8" fill="#0d9488"/><rect x="365" y="316" width="240" height="10" fill="#0d9488"/>
+    <text x="485" y="317" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">views</text>
+    <text x="377" y="344" font-size="10.5" fill="#1e293b">PK id AUTOINCREMENT</text>
+    <text x="377" y="360" font-size="10.5" fill="#1e293b">site_id → sites.id · path · day (UTC)</text>
+    <text x="377" y="376" font-size="10.5" fill="#1e293b">country · device · referrer</text>
+    <text x="377" y="392" font-size="10.5" fill="#1e293b">created_at</text>
+    <text x="377" y="412" font-size="10.5" fill="#475569">Sem IP e sem cookie; retenção 365 dias</text>
+  </g>
+  <g>
+    <rect x="640" y="298" width="230" height="130" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="640" y="298" width="230" height="28" rx="8" fill="#e11d48"/><rect x="640" y="316" width="230" height="10" fill="#e11d48"/>
+    <text x="755" y="317" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">agent_usage</text>
+    <text x="652" y="344" font-size="10.5" fill="#1e293b">PK id · site_id (nullable) · provider</text>
+    <text x="652" y="360" font-size="10.5" fill="#1e293b">model · prompt/completion/total_tokens</text>
+    <text x="652" y="376" font-size="10.5" fill="#1e293b">ok · error · created_at</text>
+    <text x="652" y="396" font-size="10.5" fill="#475569">Erros sem segredo; uso do agente</text>
+  </g>
+
+  <!-- Store -->
+  <text x="30" y="548" font-size="12" font-weight="700" fill="#7c2d12">Loja, clientes e pedidos (por site)</text>
+  <g>
+    <rect x="30" y="560" width="230" height="155" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="30" y="560" width="230" height="28" rx="8" fill="#ea580c"/><rect x="30" y="578" width="230" height="10" fill="#ea580c"/>
+    <text x="145" y="579" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">site_payments</text>
+    <text x="42" y="606" font-size="10.5" fill="#1e293b">PK site_id → sites.id</text>
+    <text x="42" y="622" font-size="10.5" fill="#1e293b">provider · enabled · mode</text>
+    <text x="42" y="638" font-size="10.5" fill="#1e293b">credentials_enc (AES-GCM)</text>
+    <text x="42" y="654" font-size="10.5" fill="#1e293b">settings_json · updated_at</text>
+    <text x="42" y="676" font-size="10.5" fill="#475569">Conta/credencial do dono do site;</text>
+    <text x="42" y="692" font-size="10.5" fill="#475569">nunca devolvida pela API.</text>
+  </g>
+  <g>
+    <rect x="280" y="560" width="215" height="155" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="280" y="560" width="215" height="28" rx="8" fill="#0f766e"/><rect x="280" y="578" width="215" height="10" fill="#0f766e"/>
+    <text x="387" y="579" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">products / coupons</text>
+    <text x="292" y="606" font-size="10.5" fill="#1e293b">products: PK id · site_id</text>
+    <text x="292" y="622" font-size="10.5" fill="#1e293b">name · slug · price_cents · stock</text>
+    <text x="292" y="638" font-size="10.5" fill="#1e293b">active · image_url · category</text>
+    <text x="292" y="658" font-size="10.5" fill="#1e293b">coupons: code UNIQUE/site</text>
+    <text x="292" y="674" font-size="10.5" fill="#1e293b">kind percent|fixed · value · min</text>
+    <text x="292" y="690" font-size="10.5" fill="#1e293b">max_uses · used_count · expires_at</text>
+  </g>
+  <g>
+    <rect x="280" y="735" width="215" height="95" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="280" y="735" width="215" height="28" rx="8" fill="#0f766e"/><rect x="280" y="753" width="215" height="10" fill="#0f766e"/>
+    <text x="387" y="754" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">shipping_options</text>
+    <text x="292" y="781" font-size="10.5" fill="#1e293b">PK id · site_id · name</text>
+    <text x="292" y="797" font-size="10.5" fill="#1e293b">price_cents · notes · active</text>
+  </g>
+  <g>
+    <rect x="520" y="560" width="235" height="165" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="520" y="560" width="235" height="28" rx="8" fill="#4f46e5"/><rect x="520" y="578" width="235" height="10" fill="#4f46e5"/>
+    <text x="637" y="579" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">customers / customer_sessions</text>
+    <text x="532" y="606" font-size="10.5" fill="#1e293b">customers: PK id · site_id</text>
+    <text x="532" y="622" font-size="10.5" fill="#1e293b">email UNIQUE(site_id,email)</text>
+    <text x="532" y="638" font-size="10.5" fill="#1e293b">name · phone · pass_hash/salt</text>
+    <text x="532" y="654" font-size="10.5" fill="#1e293b">google_sub UNIQUE(site, sub)</text>
+    <text x="532" y="674" font-size="10.5" fill="#1e293b">customer_sessions: token_hash</text>
+    <text x="532" y="690" font-size="10.5" fill="#1e293b">customer_id · site_id · expires_at</text>
+  </g>
+  <g>
+    <rect x="780" y="560" width="430" height="165" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="780" y="560" width="430" height="28" rx="8" fill="#be123c"/><rect x="780" y="578" width="430" height="10" fill="#be123c"/>
+    <text x="995" y="579" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">orders / order_items</text>
+    <text x="792" y="606" font-size="10.5" fill="#1e293b">orders: PK id · site_id · customer_id (opcional) · public_token UNIQUE</text>
+    <text x="792" y="622" font-size="10.5" fill="#1e293b">customer_name/email/phone/document · shipping_address_json</text>
+    <text x="792" y="638" font-size="10.5" fill="#1e293b">subtotal_cents · discount_cents · shipping_cents · total_cents · currency</text>
+    <text x="792" y="654" font-size="10.5" fill="#1e293b">coupon_code · shipping_option_id/name</text>
+    <text x="792" y="670" font-size="10.5" fill="#1e293b">status: pending|paid|failed|canceled|refunded · stock_released</text>
+    <text x="792" y="686" font-size="10.5" fill="#1e293b">payment_provider · payment_method · payment_external_id · payment_data_json</text>
+    <text x="792" y="702" font-size="10.5" fill="#1e293b">created_at · updated_at · paid_at</text>
+    <text x="792" y="718" font-size="10.5" fill="#475569">order_items: order_id · product_id · name · unit_price_cents · quantity · total_cents</text>
+  </g>
+
+  <!-- Payments events -->
+  <text x="520" y="862" font-size="12" font-weight="700" fill="#0f766e">Pagamentos e provedores</text>
+  <g>
+    <rect x="520" y="874" width="320" height="105" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="520" y="874" width="320" height="28" rx="8" fill="#0d9488"/><rect x="520" y="892" width="320" height="10" fill="#0d9488"/>
+    <text x="680" y="893" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">payment_events</text>
+    <text x="532" y="920" font-size="10.5" fill="#1e293b">PK id · provider · event_id · UNIQUE(provider, event_id)</text>
+    <text x="532" y="936" font-size="10.5" fill="#1e293b">order_id · status · payload_json</text>
+    <text x="532" y="952" font-size="10.5" fill="#1e293b">received_at · idempotência e auditoria</text>
+  </g>
+  <g>
+    <rect x="870" y="874" width="340" height="105" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="870" y="874" width="340" height="28" rx="8" fill="#0891b2"/><rect x="870" y="892" width="340" height="10" fill="#0891b2"/>
+    <text x="1040" y="893" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">provider_downloads</text>
+    <text x="882" y="920" font-size="10.5" fill="#1e293b">PK provider · installed · version</text>
+    <text x="882" y="936" font-size="10.5" fill="#1e293b">installed_at</text>
+    <text x="882" y="952" font-size="10.5" fill="#475569">Registro local do adaptador instalado no build</text>
+  </g>
+
+  <!-- Note -->
+  <rect x="30" y="874" width="460" height="105" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="44" y="898" font-size="12" font-weight="700" fill="#1e3a8a">Regras do modelo</text>
+  <text x="44" y="918" font-size="10.8" fill="#334155">• Toda tabela de loja/pedido/cliente tem site_id; APIs públicas resolvem o site pelo slug.</text>
+  <text x="44" y="935" font-size="10.8" fill="#334155">• Credenciais de pagamento e Google/IA cifradas com AES-GCM e FACTORY_MASTER_KEY.</text>
+  <text x="44" y="952" font-size="10.8" fill="#334155">• Datas em ms; booleanos 0/1; migrações só acrescentadas ao final.</text>
+  <text x="44" y="969" font-size="10.8" fill="#334155">• Pagamentos/loja/clientes são código do Factory em sandbox/, não do Redoma.</text>
 </svg>

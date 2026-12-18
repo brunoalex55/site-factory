@@ -30,11 +30,18 @@
 
 Esse token **não** é a Global API Key e **não** deve ser usado em lugar nenhum além do assistente local ou dos Secrets do GitHub.
 
-## 3. Publicar o projeto
+## 3. Publicar e configurar: duas formas equivalentes
 
-Há dois caminhos; o assistente local (Fase 4) automatiza o caminho A com interface gráfica.
+O projeto pode ser **publicado e configurado de duas formas**, e o configurador mostra sempre um **radio button de ambiente** para deixar claro onde está rodando:
 
-### A. GitHub Actions (recomendado para produção)
+| Ambiente (radio) | Onde roda | Como publica | Onde configura | Como trata segredos |
+|---|---|---|---|---|
+| **Local (localhost)** | Assistente Node em `127.0.0.1:4321` no seu computador (`node sandbox/setup.ts`) | Valida o token Cloudflare, faz o deploy e grava os secrets do Worker via API | Nas telas do assistente e depois no `/admin` | Credenciais só em memória durante o assistente; nunca em arquivos do repositório |
+| **Cloudflare (Create Application)** | Worker já publicado pela Cloudflare a partir do repositório conectado | Cloudflare executa `npm ci`/`npm run deploy` (o build baixa o Redoma) | Página `/setup` do próprio Worker e depois no `/admin` | Segredos do Worker você cadastra no painel da Cloudflare; `/setup` não pede token Cloudflare |
+
+O ambiente selecionado **não muda o que dá para configurar** (administrador, login por senha e/ou Google, sites, loja, pagamentos, provedores): tudo fica em SQLite no Durable Object (ou no banco local em desenvolvimento). O radio só adapta as instruções, os campos e o caminho de publicação.
+
+### A. Publicar pelo terminal/GitHub Actions (ambiente Local)
 
 No repositório, em **Settings → Secrets and variables → Actions**, crie:
 
@@ -69,17 +76,27 @@ jobs:
 
 Cada push na `main` roda os testes do Redoma e só então publica. O `npm ci` executa o `preinstall` (`scripts/bootstrap.mjs`), que baixa `redoma/` e `deps/` do repositório público `Moljud-Open-Source/Redoma` antes de instalar as dependências.
 
-Alternativa sem Actions: no painel da Cloudflare, **Workers & Pages → Create → Connect to Git**, escolha o repositório privado e mantenha o comando de deploy sugerido (`npm run deploy`). O Cloudflare executa o `npm ci` (baixando o Redoma) e os mesmos checks do Redoma antes de publicar.
+### B. Publicar pela Cloudflare com o repositório conectado (ambiente Cloudflare / Create Application)
 
-### B. Do terminal (com ou sem assistente)
+No painel da Cloudflare, em **Workers & Pages → Create → Connect to Git** (Create Application), escolha o repositório privado `site-factory` e mantenha o comando de deploy sugerido (`npm run deploy`). O Cloudflare executa `npm ci` — o `preinstall` (`scripts/bootstrap.mjs`) baixa `redoma/` e `deps/` do repositório público do Redoma — e depois roda os checks/testes antes de publicar. Nada precisa ser executado no seu computador.
+
+Depois do primeiro deploy, abra `https://<endereço>/` e clique em **Configurar** (`/setup`) para criar o primeiro administrador. A página `/setup` usa o radio **Cloudflare (Create Application)** marcado e explica onde cadastrar os secrets do Worker no painel da Cloudflare. Se você preferir o assistente local depois, o caminho do terminal continua funcionando.
+
+### C. Publicar e configurar pelo assistente local (ambiente Local)
 
 ```bash
 npm install   # baixa o Redoma (redoma/ e deps/) via preinstall e instala as dependências
 npm run test
+node sandbox/setup.ts   # abre o assistente em http://127.0.0.1:4321
+```
+
+O assistente tem o radio **Local (localhost)** marcado por padrão e pergunta: token Cloudflare/Account ID, como entrar no painel (e-mail e senha ou Google), endereço do painel e resumo antes de publicar. Para deploy sem interface (usado pelo assistente a partir do ambiente selecionado):
+
+```bash
 npm run deploy
 ```
 
-Para rodar sem login interativo (usado pelo assistente):
+Para rodar sem login interativo:
 
 ```powershell
 $env:CLOUDFLARE_API_TOKEN = "<token>"
@@ -95,21 +112,22 @@ O endereço inicial será `https://site-factory.<seu-subdominio>.workers.dev`.
 |---|---|---|---|
 | `CLOUDFLARE_API_TOKEN` | Publicar pelo GitHub Actions | GitHub Secrets | Você (painel do GitHub) |
 | `CLOUDFLARE_ACCOUNT_ID` | Identificar a conta no deploy | GitHub Secrets | Você |
-| `FACTORY_MASTER_KEY` | Criptografar/descriptografar chaves guardadas no banco (IA, Google) | Secret do Worker | Assistente local (gera aleatório) ou você |
+| `FACTORY_MASTER_KEY` | Criptografar/descriptografar credenciais guardadas no banco (IA, Google, clientes Google e provedores de pagamento) | Secret do Worker | Assistente local (gera aleatório) ou você (painel da Cloudflare no modo Create Application) |
 | `FACTORY_SETUP_TOKEN` | Proteger a criação do primeiro administrador | Secret do Worker | Assistente local (gera aleatório) ou você |
 | `ai_api_key_enc` | Chave do provedor de IA, cifrada com AES-GCM | Banco (`settings`) | Backoffice → IA e contexto |
 | `google_client_secret_enc` | Client Secret do Google OAuth, cifrado | Banco (`settings`) | Assistente/Configurações |
+| `site_payments.credentials_enc` | Credenciais do provedor de pagamento de cada site (ex.: access token, secret key, webhook secret), cifradas por site | Banco (`site_payments`) | Backoffice → Site → Loja e pagamentos (por site) |
 
-Nenhum deles vai para o repositório. O assistente local usa o token da Cloudflare apenas em memória; ao final, você pode revogá-lo se não for usar o GitHub Actions.
+Nenhum deles vai para o repositório. O assistente local usa o token da Cloudflare apenas em memória; ao final, você pode revogá-lo se não for usar o GitHub Actions. As credenciais de pagamento **não são secrets do Worker**: cada site guarda a sua, cifrada com `FACTORY_MASTER_KEY`, e o dinheiro cai na conta do provedor configurada para aquele site.
 
-**Atenção à chave mestra:** se `FACTORY_MASTER_KEY` for perdida ou trocada, as chaves cifradas no banco (IA e Google) deixam de ser legíveis e precisam ser cadastradas de novo. Guarde-a no seu gerenciador de senhas.
+**Atenção à chave mestra:** se `FACTORY_MASTER_KEY` for perdida ou trocada, as credenciais cifradas no banco (IA, Google e pagamentos de todos os sites) deixam de ser legíveis e precisam ser cadastradas de novo. Guarde-a no seu gerenciador de senhas.
 
 ## 5. Primeiro administrador
 
-- **Com o assistente (Fase 4):** ele gera os secrets, cria o administrador e, se você escolheu Google, salva Client ID/Secret cifrados; ao final abre `/admin`.
-- **Sem o assistente:** publique o Worker, abra `https://<endereço>/setup` e crie o administrador por e-mail e senha. Se `FACTORY_SETUP_TOKEN` estiver definido, a criação exige o token; sem ele, `/setup` funciona só enquanto não existir administrador e depois fica bloqueado.
+- **No assistente local (ambiente Local):** ele gera os secrets, cria o administrador e, se você escolheu Google, salva Client ID/Secret cifrados; ao final abre `/admin`.
+- **No modo Cloudflare (Create Application):** publique o Worker, cadastre `FACTORY_MASTER_KEY` (e opcionalmente `FACTORY_SETUP_TOKEN`) em **Workers & Pages → site-factory → Settings → Variables and Secrets**, abra `https://<endereço>/setup` e crie o administrador por e-mail e senha e/ou Google. Se `FACTORY_SETUP_TOKEN` estiver definido, a criação exige o token; sem ele, `/setup` funciona só enquanto não existir administrador e depois fica bloqueado.
 
-Depois de criado o primeiro administrador, `/setup` nunca mais cria outro.
+Depois de criado o primeiro administrador, `/setup` nunca mais cria outro. Em **Configurações → Administradores** o administrador pode adicionar outros (com senha e/ou Google), remover (nunca a si mesmo nem o último) e redefinir senhas. Todo administrador pode entrar por senha e por Google quando os dois estiverem disponíveis.
 
 ## 6. Domínio próprio
 
@@ -133,9 +151,9 @@ Para que um site criado use um domínio exclusivo no futuro, será necessário c
    `https://<endereço-escolhido>/auth/google/callback`
 5. Copie **Client ID** e **Client Secret**.
 6. Informe-os na Tela 2 do assistente (opção “Login com Google”) ou depois em **Configurações → Conta e login** no backoffice.
-7. Entre por `https://<endereço>/admin/login` → **Entrar com Google**. O e-mail autenticado precisa ser o do administrador cadastrado.
+7. Entre por `https://<endereço>/admin/login` → **Entrar com Google**. O e-mail autenticado precisa ser o do administrador cadastrado. O mesmo Client ID/Secret serve para o login Google de clientes nos sites (quando o administrador habilitar por site); o `state` do OAuth identifica a finalidade (admin ou cliente) e o site, e um login de cliente nunca abre sessão administrativa.
 
-O login por e-mail e senha continua ativo como acesso de emergência. Para o callback funcionar com outro endereço/domínio, cadastre o novo URI no Google Cloud.
+O login por e-mail e senha continua ativo como acesso de emergência. Para o callback funcionar com outro endereço/domínio, cadastre o novo URI no Google Cloud. O endereço de retorno é único (`/auth/google/callback`) para administradores e clientes.
 
 ## 8. Provedor de IA (opcional)
 
@@ -152,24 +170,26 @@ Salve a chave, clique em **Testar conexão** e ajuste prompt/modelo/contexto. O 
 
 ## 9. Segurança e privacidade (LGPD)
 
-- **Senhas:** hash PBKDF2-SHA256, sal aleatório por administrador, nunca texto puro.
-- **Sessões:** token aleatório de 32 bytes; banco guarda SHA-256; cookie `HttpOnly; Secure (em HTTPS); SameSite=Lax; Path=/`; expiração de 7 dias; logout revoga.
+- **Senhas de administradores e clientes:** hash PBKDF2-SHA256, sal aleatório por conta, nunca texto puro.
+- **Sessões:** token aleatório de 32 bytes; banco guarda SHA-256; cookie `HttpOnly; Secure (em HTTPS); SameSite=Lax`; expiração de 7 dias; logout revoga. Sessão de administrador usa `Path=/`; sessão de cliente usa `Path=/s/<slug>`, isolada por site.
 - **Força bruta:** 8 falhas por e-mail bloqueiam temporariamente; mensagens não revelam se o e-mail existe.
 - **CSRF:** `X-Factory-CSRF: 1` obrigatório em mutações; `Origin` conferido quando presente.
 - **XSS:** saída HTML escapada; URLs validadas; sem `innerHTML` com conteúdo de usuário no painel.
-- **Segredos no banco:** AES-GCM 256 bits; chave derivada via SHA-256 de `FACTORY_MASTER_KEY`; IV aleatório de 12 bytes por valor; nunca devolvidos pela API.
+- **Segredos no banco:** AES-GCM 256 bits; chave derivada via SHA-256 de `FACTORY_MASTER_KEY`; IV aleatório de 12 bytes por valor; nunca devolvidos pela API. Inclui chave de IA, Client Secret do Google e credenciais de pagamento de cada site.
+- **Pagamentos:** o Factory não coleta nem armazena dados de cartão; usa checkout hospedado do provedor; credenciais são por site e o dinheiro cai na conta do provedor daquele site; preços, estoque, cupom e frete são recalculados no servidor; webhooks verificam assinatura/token e são idempotentes (`provider + event_id`).
 - **IA:** apenas o briefing, nome/modelo e instruções são enviados ao provedor; nenhuma chave de Cloudflare ou dado de administrador é enviada.
 - **Analytics:** sem cookies, sem IP armazenado, sem scripts de terceiros; guarda site, caminho, dia, país, dispositivo e domínio referenciador; retenção de 365 dias com limpeza por cron.
 - **Dados:** ficam no SQLite do Durable Object na conta Cloudflare do titular. O operador é o controlador dos dados; visitantes podem ser informados em uma página de privacidade do site publicado (recomendado para produção).
-- **Exclusão:** excluir um site remove o registro e suas visualizações; excluir o administrador exigirá rotina própria (evolução).
+- **Clientes (LGPD):** guardar só nome, e-mail, telefone e endereço necessários ao pedido/conta; permitir exclusão de conta e dados pessoais sob solicitação do titular; pedidos de visitante não são apagados ao mudar o modo de cliente.
+- **Exclusão:** excluir um site remove o registro, seus produtos, cupons, clientes, pedidos e visualizações; exclusão de conta de cliente/administrador sob solicitação é feita pelo painel ou rotina própria (evolução).
 
 ## 10. Operação diária
 
-- **Cron diário (03:00 UTC):** remove sessões expiradas, tentativas antigas, estados OAuth vencidos e visualizações com mais de 365 dias.
-- **Logs:** Cloudflare → Workers & Pages → site-factory → Logs. O app não registra segredos; erros de IA são gravados sem a chave.
+- **Cron diário (03:00 UTC):** remove sessões expiradas (admin e cliente), tentativas antigas, estados OAuth vencidos e visualizações com mais de 365 dias.
+- **Logs:** Cloudflare → Workers & Pages → site-factory → Logs. O app não registra segredos; erros de IA são gravados sem a chave; payloads de webhook são guardados sem expor segredos.
 - **Backup:** em produção os dados ficam no Durable Object. O MVP ainda não tem exportação automática; antes de mudanças grandes, faça exportação/backup pelo painel da Cloudflare ou rotina própria (backup/restauração estão no roadmap). Em desenvolvimento local, `.data/` e `.dev.vars` ficam fora do Git e `.data/` é o que se copia para backup.
-- **Atualizações:** o repositório guarda só o Factory; o motor Redoma é baixado no `npm install`/`npm ci` (bootstrap) e atualizado por `npm run update` (decisão do usuário). O código do Factory vai pelo fluxo GitHub → Actions. Ver [Repositórios, versões e atualizações](06-repositorios-e-atualizacoes.md).
-- **Rotação de segredos:** trocar o token da Cloudflare ou a chave de IA pelo painel/assistente não exige alteração de código; trocar `FACTORY_MASTER_KEY` exige recadastrar as chaves cifradas.
+- **Atualizações:** o repositório guarda só o Factory; o motor Redoma é baixado no `npm install`/`npm ci` (bootstrap) e atualizado por `npm run update` (decisão do usuário). Adaptadores de pagamento são baixados sob demanda pelo script próprio (`scripts/payments.mjs`) e **novo adaptador exige novo build/deploy**; trocar provedor já instalado, ambiente ou credenciais não exige deploy. Ver [Repositórios, versões e atualizações](06-repositorios-e-atualizacoes.md) e [Loja, pagamentos e clientes](07-loja-e-pagamentos.md).
+- **Rotação de segredos:** trocar o token da Cloudflare ou a chave de IA pelo painel/assistente não exige alteração de código; trocar `FACTORY_MASTER_KEY` exige recadastrar as credenciais cifradas (IA, Google e pagamentos de todos os sites).
 
 ## 11. Custos e limites
 
@@ -181,6 +201,7 @@ Salve a chave, clique em **Testar conexão** e ajuste prompt/modelo/contexto. O 
 | SQLite (Durable Object) | 5 GB de armazenamento | Limpeza automática de analytics antigo |
 | R2 (arquivos) | Precisa ativar e pode exigir cartão | **Não usado no MVP** |
 | IA | Pago pelo provedor | Variável conforme modelo e uso; acompanhe em IA e contexto |
+| Pagamentos | Taxas e prazos de cada provedor | Cobrados na conta do provedor configurada por site; o Factory não intermedeia o dinheiro |
 
 ## 12. Problemas comuns
 
@@ -196,6 +217,10 @@ Salve a chave, clique em **Testar conexão** e ajuste prompt/modelo/contexto. O 
 | Site em `/s/<slug>` dá 404 | Site ainda é rascunho | Abrir no painel e clicar em Publicar |
 | Domínio principal mostra site antigo | Registro DNS conflitante | Remover/substituir o registro e vincular o Custom Domain ao Worker |
 | `/setup` bloqueado | Já existe administrador | Entrar por `/admin/login`; recuperação de senha administrativa ainda é evolução (definir senha via banco não é suportado) |
+| Credenciais de pagamento não salvam | `FACTORY_MASTER_KEY` ausente no Worker | Cadastrar o secret (`npm run secret set FACTORY_MASTER_KEY` localmente e no painel Cloudflare em produção) |
+| Webhook de pagamento retorna 401/403 | Assinatura/token inválido ou URL de webhook errada no painel do provedor | Copiar de novo a URL `/api/payments/webhook/<provider>/<siteId>` exibida em Loja e pagamentos e conferir o segredo do webhook |
+| Pedido fica pendente após pagar | Webhook não chegou ou adaptador não reconheceu o evento | Conferir logs/eventos do pedido no painel e o cadastro do webhook no provedor; confirmar que o adaptador está instalado |
+| Provedor aparece como “não instalado” | Adaptador não foi baixado no build | Rodar `node scripts/payments.mjs add <id>`, gerar novo build/deploy e escolher o provedor no painel |
 | `npm install` não baixa `redoma/` e `deps/` | Git ausente, sem internet ou `updateFrom` inválido | Instalar Git, conferir a conexão e `package.json` → `redoma.updateFrom`; rodar `npm run bootstrap` |
 | Testes no Windows falham com `EPERM` na pasta temporária | Limpeza do runtime local no Windows (Redoma) | Problema conhecido do motor no Windows; reportar/atualizar Redoma; testes do app ainda rodam antes da limpeza |
 
@@ -211,5 +236,8 @@ Salve a chave, clique em **Testar conexão** e ajuste prompt/modelo/contexto. O 
 - [ ] Primeiro site criado, pré-visualizado e publicado
 - [ ] Agente de IA (se usado) com chave salva, testada e contexto ajustado
 - [ ] Analytics conferido após abrir o site publicado
+- [ ] Loja configurada (checkout simples ou completa), modo de cliente escolhido e produtos/cupons/frete cadastrados quando aplicável
+- [ ] Provedor de pagamento instalado, escolhido no painel com credenciais salvas e webhook cadastrado no painel do provedor e testado em sandbox
+- [ ] Compra de teste concluída e pedido atualizado pelo webhook; conta de cliente testada quando habilitada
 - [ ] Domínio (se usado) vinculado e HTTPS ativo
 - [ ] Tokens expostos anteriormente revogados

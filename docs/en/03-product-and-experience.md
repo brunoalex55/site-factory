@@ -10,11 +10,39 @@
 - **Nothing to be afraid of:** drafts, preview before publishing and confirmation for destructive actions.
 - **Invisible security:** users never see hashes, tokens, encryption or SQL; only clear messages when something is missing (e.g. a Cloudflare token without permission).
 
-## 2. Journey 0 — Initial setup (local wizard)
+## 2. Journey 0 — Initial setup (two ways)
+
+Setup can be done in **two equivalent ways**, and the configurator always shows an **environment radio button** at the top to make clear where it is running:
+
+```
+Setup environment
+
+(•) Local (localhost)                 ( ) Cloudflare (Create Application)
+
+-- Local (localhost): --
+  Runs on your computer at 127.0.0.1:4321 (node sandbox/setup.ts).
+  Validates the Cloudflare token, generates secrets, deploys the Worker and creates the admin.
+  Credentials stay in memory only; nothing is written into repository files.
+
+-- Cloudflare (Create Application): --
+  The Worker was already published by Cloudflare from the connected repository
+  (build runs npm ci, downloads Redoma and deploys).
+  Setup happens right here at /setup: create the administrator, choose sign-in
+  and configure Google/store. Worker secrets are set in the Cloudflare dashboard.
+```
+
+Environment radio rules:
+
+- The environment **does not change what can be configured** (administrator, password and/or Google sign-in, store, payments etc.); it only changes **where** setup runs and **how** secrets/deploy are handled.
+- In the local wizard the radio starts on **Local (localhost)**; in `/setup` on the published Worker it starts on **Cloudflare (Create Application)**. The user can switch the radio just to read the other path's instructions without losing what was typed.
+- Fixed explanatory text below the radio: data lives in SQLite (Durable Object on Cloudflare; local database in development mode); Cloudflare mode never asks for a Cloudflare token in the browser; Local mode never writes tokens/keys into the repository.
+- The “Continue” button only advances when the required fields for the selected environment are filled.
+
+### 2.1 Local mode (localhost) — 4-screen wizard
 
 The wizard is a Node program run on the user's computer (`node sandbox/setup.ts`, or an `iniciar-setup.cmd` shortcut), after `npm install` (which downloads `redoma/` and `deps/` via bootstrap). It starts a server only on `127.0.0.1:4321` and opens the browser. Credentials stay in memory during setup and are never written into the repository.
 
-### Screen 1 — Cloudflare
+#### Screen 1 — Cloudflare
 
 Fields:
 
@@ -31,7 +59,7 @@ Wizard actions:
 
 The “How to get my token” button opens `https://dash.cloudflare.com/profile/api-tokens` with step-by-step instructions.
 
-### Screen 2 — How do you want to sign in?
+#### Screen 2 — How do you want to sign in?
 
 The most important screen for the user. Layout:
 
@@ -67,7 +95,7 @@ Rules:
 - In both cases the administrator is created in the database with that email. In Google mode, `google_sub` is linked on first sign-in.
 - If Google is configured, password login remains as emergency access (a password can be set later in Settings → Account and login).
 
-### Screen 3 — Panel address
+#### Screen 3 — Panel address
 
 Three choice cards, each explaining its effect, with a “Test address” button:
 
@@ -83,7 +111,7 @@ Validations:
 - The address can be changed later in the Cloudflare dashboard or in Settings → Domains; no new code deploy required.
 - Honest note: pointing a domain that is not on Cloudflare requires adding it to Cloudflare and changing nameservers at the registrar; until then the `workers.dev` address works.
 
-### Screen 4 — Summary and publish
+#### Screen 4 — Summary and publish
 
 Shows in plain language:
 
@@ -103,9 +131,19 @@ On confirm, the wizard:
 
 Failures show a plain message with probable cause and next step (e.g. “The token cannot deploy. Generate another one with the Workers option.”). No stack traces.
 
-### Fallback without the wizard: `/setup` on the deployed address
+### 2.2 Cloudflare mode (Create Application) — `/setup` on the published Worker
 
-If someone deploys from the Cloudflare dashboard without the wizard, opening the address shows a “Configure” link to `/setup`. That page only works while no administrator exists; if `FACTORY_SETUP_TOKEN` is set, it requires the token. After the first administrator is created, `/setup` redirects to `/admin/login`.
+In Cloudflare, under **Workers & Pages → Create Application → Connect to Git** (or the dashboard's equivalent “Create Application”), you connect this private repository and publish the Worker. Cloudflare runs the build with `npm install`/`npm ci` (the `preinstall` downloads `redoma/` and `deps/` from Redoma) and `npm run deploy`; nothing needs to run on your computer.
+
+Once published, opening `https://<address>/` shows a **“Configure”** link to `/setup`. That page is the installer served by the Worker itself and uses the same setup component with the **Cloudflare (Create Application)** radio selected. It only works while no administrator exists; if `FACTORY_SETUP_TOKEN` is set, it requires the token; after the first administrator is created, `/setup` redirects to `/admin/login`.
+
+In Cloudflare mode, the page:
+
+1. explains where to set Worker secrets in the Cloudflare dashboard (`FACTORY_MASTER_KEY` for encrypting AI/Google/payment credentials and, optionally, `FACTORY_SETUP_TOKEN` to protect `/setup`);
+2. creates the first administrator with email and password (and/or configures Google OAuth if desired);
+3. lets you continue to the `/admin` backoffice, where you configure sites, store, payments and providers; everything lives in SQLite in the Durable Object;
+4. never asks for a Cloudflare token inside the browser, because the Worker is already published and secrets are set in the Cloudflare dashboard;
+5. lets you switch the radio to **Local (localhost)** just to read the other path's instructions.
 
 ## 3. Journey 1 — Daily use in the backoffice
 
