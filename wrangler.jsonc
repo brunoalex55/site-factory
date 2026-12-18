@@ -29,7 +29,9 @@
     "not_found_handling": "404-page"
   },
   "triggers": {
-    "crons": []
+    "crons": [
+      "* * * * *"
+    ]
   },
   "vars": {
     "REDOMA_NAME": "site-factory"

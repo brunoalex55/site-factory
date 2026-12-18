@@ -1,0 +1,191 @@
+import type { Deps } from "../deps/index.ts";
+import type { Db } from "./db.ts";
+import { requireAdmin, requireAdminMutation } from "./api.ts";
+import { AgentError, generateSiteContent } from "./agent.ts";
+import { recordView } from "./analytics.ts";
+import { renderSite, renderSiteNotFound } from "./render.ts";
+import {
+  createSite,
+  deleteSite,
+  getPrimaryPublishedSite,
+  getSiteById,
+  getSiteBySlug,
+  listSites,
+  makePrimary,
+  publicSite,
+  publishSite,
+  unpublishSite,
+  updateSite,
+} from "./site-store.ts";
+import { DEFAULT_THEME, SECTION_SCHEMAS, TEMPLATES, ValidationError } from "./sites.ts";
+import { error, html, json, readJson } from "./utils.ts";
+
+function statusFor(error: unknown): number {
+  if (error instanceof ValidationError) {
+    const message = error.message;
+    if (message.includes("não encontrado")) return 404;
+    if (message.includes("já está em uso")) return 409;
+    return 400;
+  }
+  return 500;
+}
+
+function messageFor(error: unknown): string {
+  return error instanceof Error ? error.message : "Não foi possível concluir a operação.";
+}
+
+export function registerSiteApi(server: Deps["server"], deps: Deps, db: Db): void {
+  server.route("GET", "/api/admin/meta", async (request) => {
+    const guard = await requireAdmin(request, db);
+    if (!guard.ok) return guard.response;
+    return json({
+      templates: TEMPLATES,
+      sections: SECTION_SCHEMAS,
+      theme: DEFAULT_THEME,
+      storeModes: [
+        { value: "simple", label: "Checkout simples" },
+        { value: "full", label: "Loja completa" },
+      ],
+      customerModes: [
+        { value: "guest", label: "Só visitante" },
+        { value: "optional", label: "Conta opcional" },
+        { value: "required", label: "Conta obrigatória" },
+      ],
+      currencies: ["BRL", "USD", "EUR"],
+    });
+  });
+
+  server.route("GET", "/api/admin/sites", async (request) => {
+    const guard = await requireAdmin(request, db);
+    if (!guard.ok) return guard.response;
+    const sites = await listSites(db);
+    return json({ sites: sites.map(publicSite) });
+  });
+
+  server.route("POST", "/api/admin/sites", async (request) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    const body = await readJson<Record<string, unknown>>(request);
+    if (!body) return error("Dados inválidos.", 400);
+    try {
+      const site = await createSite(db, {
+        name: body.name,
+        slug: body.slug,
+        template: body.template,
+        briefing: body.briefing,
+      });
+      return json({ site: publicSite(site) }, 201);
+    } catch (e) {
+      return error(messageFor(e), statusFor(e));
+    }
+  });
+
+  server.route("GET", "/api/admin/sites/:id", async (request, params) => {
+    const guard = await requireAdmin(request, db);
+    if (!guard.ok) return guard.response;
+    const site = await getSiteById(db, params.id ?? "");
+    if (!site) return error("Site não encontrado.", 404);
+    return json({ site: publicSite(site) });
+  });
+
+  server.route("PUT", "/api/admin/sites/:id", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    const body = await readJson<Record<string, unknown>>(request);
+    if (!body) return error("Dados inválidos.", 400);
+    try {
+      const site = await updateSite(db, params.id ?? "", body);
+      return json({ site: publicSite(site) });
+    } catch (e) {
+      return error(messageFor(e), statusFor(e));
+    }
+  });
+
+  server.route("DELETE", "/api/admin/sites/:id", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    try {
+      await deleteSite(db, params.id ?? "");
+      return json({ ok: true });
+    } catch (e) {
+      return error(messageFor(e), statusFor(e));
+    }
+  });
+
+  server.route("POST", "/api/admin/sites/:id/publish", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    try {
+      return json({ site: publicSite(await publishSite(db, params.id ?? "")) });
+    } catch (e) {
+      return error(messageFor(e), statusFor(e));
+    }
+  });
+
+  server.route("POST", "/api/admin/sites/:id/unpublish", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    try {
+      return json({ site: publicSite(await unpublishSite(db, params.id ?? "")) });
+    } catch (e) {
+      return error(messageFor(e), statusFor(e));
+    }
+  });
+
+  server.route("POST", "/api/admin/sites/:id/primary", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    try {
+      return json({ site: publicSite(await makePrimary(db, params.id ?? "")) });
+    } catch (e) {
+      return error(messageFor(e), statusFor(e));
+    }
+  });
+
+  server.route("POST", "/api/admin/sites/:id/generate", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    const site = await getSiteById(db, params.id ?? "");
+    if (!site) return error("Site não encontrado.", 404);
+    const body = (await readJson<{ briefing?: unknown }>(request)) ?? {};
+    const briefing = typeof body.briefing === "string" ? body.briefing : site.briefing;
+    if (!briefing.trim()) return error("Escreva um briefing antes de gerar o conteúdo com IA.", 400);
+    try {
+      const generated = await generateSiteContent(deps, db, site.id, briefing);
+      const updated = await updateSite(db, site.id, {
+        briefing,
+        content: generated,
+      });
+      return json({ site: publicSite(updated) });
+    } catch (e) {
+      if (e instanceof AgentError) return error(e.message, e.status);
+      return error(messageFor(e), statusFor(e));
+    }
+  });
+
+  server.route("GET", "/api/admin/sites/:id/preview", async (request, params) => {
+    const guard = await requireAdmin(request, db);
+    if (!guard.ok) return guard.response;
+    const site = await getSiteById(db, params.id ?? "");
+    if (!site) return error("Site não encontrado.", 404);
+    return html(renderSite(site, { preview: true }), 200, { "X-Robots-Tag": "noindex, nofollow" });
+  });
+}
+
+export function registerPublicSites(server: Deps["server"], db: Db): void {
+  server.route("GET", "/s/:slug", async (request, params) => {
+    const site = await getSiteBySlug(db, params.slug ?? "");
+    if (!site || site.status !== "published") {
+      return html(renderSiteNotFound(), 404, { "X-Robots-Tag": "noindex" });
+    }
+    await recordView(db, request, site.id, `/s/${site.slug}`);
+    return html(renderSite(site));
+  });
+}
+
+export async function renderRootSite(db: Db, request: Request): Promise<Response | null> {
+  const site = await getPrimaryPublishedSite(db);
+  if (!site) return null;
+  await recordView(db, request, site.id, "/");
+  return html(renderSite(site));
+}

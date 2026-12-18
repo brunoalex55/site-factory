@@ -8,7 +8,7 @@ O repositório versiona **apenas o Factory** (`sandbox/`, documentação e confi
 
 The repository versions **only the Factory** (`sandbox/`, documentation and configuration). The Redoma engine (`redoma/` and `deps/`) is downloaded on demand by `npm install` / `npm run bootstrap` and stays out of Git. To test/stage without touching production, `npm run deploy:sandbox` deploys the same code to a separate Cloudflare Worker (its own database, secrets and address).
 
-> **Estado do projeto:** Fase 0 concluída — documentação, diagramas, planejamento e especificação de loja/pagamentos/clientes sincronizados em PT/EN. A implementação do MVP está em andamento (Fases 1–4).
+> **Estado do projeto:** Fases 0, 1 e 2 concluídas — documentação em PT/EN, banco e migrações, autenticação própria (senha e Google), `/setup`, login, painel `/admin`, administradores adicionais, CRUD de sites com modelos, renderizador, prévia e publicação em `/s/<slug>` e site principal. A Fase 3 está em andamento (configurações, chave de IA cifrada, agente construtor com controle de contexto e analytics sem cookies já implementados).
 >
 > Repositório **privado** no GitHub, criado para este projeto.
 

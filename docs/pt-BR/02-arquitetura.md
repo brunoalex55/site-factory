@@ -196,7 +196,7 @@ Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados po
 
 | Limite (plano gratuito) | Decisão |
 |---|---|
-| 10 ms de CPU por requisição | Operações simples; HTML gerado no Worker; PBKDF2 com 100 mil iterações apenas no login; agente espera rede (não consome CPU) |
+| 10 ms de CPU por requisição | Operações simples; HTML gerado no Worker; PBKDF2 com 60 mil iterações apenas no login; agente espera rede (não consome CPU) |
 | 100 mil requisições/dia | Suficiente para começar; analytics registra 1 linha por visita de página HTML |
 | 5 GB de banco por Durable Object | Limpeza por cron de sessões expiradas, tentativas antigas, estados OAuth e visualizações com mais de 365 dias |
 | 50 chamadas HTTP por requisição | O agente usa 1 chamada por geração; OAuth usa 2 |
@@ -206,7 +206,7 @@ Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados po
 
 ## 9. Segurança em uma página
 
-- Senhas: PBKDF2-HMAC-SHA256, sal aleatório de 16 bytes, 100.000 iterações, saída de 32 bytes.
+- Senhas: PBKDF2-HMAC-SHA256, sal aleatório de 16 bytes, 60.000 iterações, saída de 32 bytes.
 - Sessões: token aleatório de 32 bytes; banco guarda apenas SHA-256; cookie `HttpOnly; SameSite=Lax; Path=/` e `Secure` em HTTPS; validade de 7 dias.
 - CSRF: cabeçalho obrigatório em mutações administrativas + verificação de `Origin`.
 - XSS: todo texto do site é escapado; URLs só `http(s)`, `mailto`, `tel` ou âncoras; cores só hexadecimal.
@@ -221,9 +221,9 @@ Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados po
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 0 | Documentação, conceito, diagramas, pagamentos/loja e repositório privado | **Concluída** |
-| 1 | Banco/migrações, autenticação própria (senha e Google), `/setup`, login, shell do `/admin`, administradores adicionais, testes | Em andamento |
-| 2 | CRUD de sites, modelos, renderizador, prévia, publicação `/s/<slug>` e site principal | Planejada |
-| 3 | Configurações, chave de IA criptografada, agente construtor, contexto e analytics | Planejada |
+| 1 | Banco/migrações, autenticação própria (senha e Google), `/setup`, login, shell do `/admin`, administradores adicionais, testes | **Concluída** |
+| 2 | CRUD de sites, modelos, renderizador, prévia, publicação `/s/<slug>` e site principal | **Concluída** |
+| 3 | Configurações, chave de IA criptografada, agente construtor, contexto e analytics | Em andamento |
 | 4 | Loja completa e checkout simples, produtos/cupons/frete, clientes, pedidos, adaptadores de pagamento sob demanda, webhooks | Planejada |
 | 5 | Assistente local `localhost:4321` com telas 1–4, validação Cloudflare e deploy | Planejada |
 | 6 | Domínios, GitHub Actions, endurecimento e polimento | Planejada |

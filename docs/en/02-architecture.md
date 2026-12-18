@@ -196,7 +196,7 @@ Isolation in the MVP is logical: same Worker and database, records separated by 
 
 | Limit (free plan) | Decision |
 |---|---|
-| 10 ms CPU per request | Simple operations; HTML rendered in the Worker; PBKDF2 100k iterations only at login; agent waits on network (no CPU) |
+| 10 ms CPU per request | Simple operations; HTML rendered in the Worker; PBKDF2 60k iterations only at login; agent waits on network (no CPU) |
 | 100k requests/day | Enough to start; analytics writes 1 row per HTML page view |
 | 5 GB storage per Durable Object | Cron cleanup of expired sessions, old attempts, OAuth states and views older than 365 days |
 | 50 HTTP calls per request | Agent uses 1 call per generation; OAuth uses 2 |
@@ -206,7 +206,7 @@ Isolation in the MVP is logical: same Worker and database, records separated by 
 
 ## 9. Security in one page
 
-- Passwords: PBKDF2-HMAC-SHA256, random 16-byte salt, 100,000 iterations, 32-byte output.
+- Passwords: PBKDF2-HMAC-SHA256, random 16-byte salt, 60,000 iterations, 32-byte output.
 - Sessions: random 32-byte token; database stores only SHA-256; cookie `HttpOnly; SameSite=Lax; Path=/` and `Secure` on HTTPS; 7-day expiry.
 - CSRF: required header on admin mutations + `Origin` check.
 - XSS: all site text escaped; URLs only `http(s)`, `mailto`, `tel` or anchors; colors only hex.
@@ -221,9 +221,9 @@ Isolation in the MVP is logical: same Worker and database, records separated by 
 | Phase | Content | Status |
 |---|---|---|
 | 0 | Documentation, concept, diagrams, payments/store and private repository | **Done** |
-| 1 | Database/migrations, own authentication (password and Google), `/setup`, login, `/admin` shell, additional administrators, tests | In progress |
-| 2 | Site CRUD, templates, renderer, preview, `/s/<slug>` publishing and primary site | Planned |
-| 3 | Settings, encrypted AI key, builder agent, context and analytics | Planned |
+| 1 | Database/migrations, own authentication (password and Google), `/setup`, login, `/admin` shell, additional administrators, tests | **Done** |
+| 2 | Site CRUD, templates, renderer, preview, `/s/<slug>` publishing and primary site | **Done** |
+| 3 | Settings, encrypted AI key, builder agent, context and analytics | In progress |
 | 4 | Full store and simple checkout, products/coupons/shipping, customers, orders, on-demand payment adapters, webhooks | Planned |
 | 5 | Local wizard `localhost:4321` with screens 1–4, Cloudflare validation and deploy | Planned |
 | 6 | Domains, GitHub Actions, hardening and polish | Planned |
