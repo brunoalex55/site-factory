@@ -11,6 +11,12 @@
   "workspaces": [
     "redoma"
   ],
+  "dependencies": {
+    "@cloudflare/workers-types": "5.20261113.1",
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2",
+    "wrangler": "4.162.0"
+  },
   "scripts": {
     "bootstrap": "node scripts/bootstrap.mjs",
     "preinstall": "node scripts/bootstrap.mjs",
