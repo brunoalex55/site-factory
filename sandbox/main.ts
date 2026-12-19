@@ -8,6 +8,8 @@ import { registerPublicSites, registerSiteApi, renderRootSite } from "./site-api
 import { readSettings } from "./settings.ts";
 import { html, redirect } from "./utils.ts";
 
+const NOINDEX = { "X-Robots-Tag": "noindex, nofollow" };
+
 export default function main(deps: Deps) {
   const { server, databases, cron } = deps;
   const db = openDb(databases);
@@ -32,7 +34,7 @@ export default function main(deps: Deps) {
     if ((await adminCount(db)) > 0) return redirect("/admin/login");
     const status = await setupStatus(db, deps);
     const origin = new URL(request.url).origin;
-    return html(renderSetupPage({ status, origin }));
+    return html(renderSetupPage({ status, origin }), 200, NOINDEX);
   });
 
   server.route("GET", "/admin/login", async (request) => {
@@ -40,7 +42,7 @@ export default function main(deps: Deps) {
     if (await getAdminSession(request, db)) return redirect("/admin");
     const settings = await readSettings(db);
     const google = await googleConfigured(db);
-    return html(renderLoginPage({ siteName: settings.site_name, googleEnabled: google.enabled }));
+    return html(renderLoginPage({ siteName: settings.site_name, googleEnabled: google.enabled }), 200, NOINDEX);
   });
 
   server.route("GET", "/admin", async (request) => {
@@ -48,7 +50,7 @@ export default function main(deps: Deps) {
     const session = await getAdminSession(request, db);
     if (!session) return redirect("/admin/login");
     const settings = await readSettings(db);
-    return html(renderAdminPage({ siteName: settings.site_name }));
+    return html(renderAdminPage({ siteName: settings.site_name }), 200, NOINDEX);
   });
 
   cron.schedule("0 3 * * *", async (time) => {

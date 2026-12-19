@@ -293,26 +293,30 @@ briefing_max = max(200, caracteres_entrada - tamanho(prompt_sistema) - tamanho(g
 - Consultas do painel: totais do período e de hoje, série diária preenchida com zeros, por site, top páginas, países e dispositivos.
 - Retenção: 365 dias; cron diário remove o que for mais antigo.
 
-## 9. Assistente local (Fase 4) — contrato
+## 9. Assistente local
 
-Programa Node independente do Worker, executado com `node sandbox/setup.ts` (ou atalho `.cmd`), escutando apenas `127.0.0.1:4321`:
+Programa Node independente do Worker, executado com `node sandbox/setup.ts` (ou `npm run setup`), escutando apenas `127.0.0.1:4321`:
 
 | Rota local | Função |
 |---|---|
-| `GET /` | Página do assistente (telas 1–4) com radio **Ambiente de configuração**: `Local (localhost)` ou `Cloudflare (Create Application)` |
-| `POST /api/validate-cloudflare` | Valida token, descobre Account ID, subdomínio `workers.dev` e zonas |
-| `POST /api/apply` | Gera segredos, publica, grava secrets do Worker, cria admin via `POST /api/setup`, tenta domínio próprio |
-| `GET /api/job/:id` | Estado do deploy (opcional para mostrar progresso) |
+| `GET /` | Página do assistente (telas 1-4) com radio **Ambiente de configuração**: `Local (localhost)` marcado por padrão ou `Cloudflare (Create Application)` (apenas instruções) |
+| `POST /api/validate-cloudflare` | Valida token (`GET /user/tokens/verify`), lista contas (`GET /accounts`), descobre subdomínio `workers.dev` (`GET /accounts/{id}/workers/subdomain`) e zonas (`GET /zones`) |
+| `POST /api/check-address` | Resolve o endereço (`workers`, `subdomain` ou `apex`) e lista registros DNS conflitantes (`A`, `AAAA`, `CNAME`) |
+| `POST /api/apply` | Confirma a tela 4, gera segredos em memória, publica (`npm run deploy` ou script de sandbox), grava secrets do Worker, cria admin via `POST /api/setup` com `X-Setup-Token`, tenta vincular domínio próprio e testa `/healthz` |
+| `GET /api/job/:id` | Passos e estado da publicação (erros amigáveis em pt-BR, sem pilha) |
+| `POST /api/close` | Encerra o servidor local ao final |
 
 Regras: credenciais só em memória; nenhuma gravação em arquivo do repositório; fecha ao final; nunca age sem confirmação da tela 4. O radio de ambiente não altera o conjunto de opções configuráveis; apenas explica onde a configuração roda e como os segredos/deploy são tratados. No Worker publicado (`/setup`), o mesmo componente aparece com o radio **Cloudflare (Create Application)** marcado.
 
-Além do radio de ambiente, o assistente pode oferecer um **destino de deploy** (`Produção` ou `Sandbox/homologação`), reutilizando as funções de `sandbox/deploy-target.ts` (nome `<produção>-sandbox`, nunca igual ao de produção) e o mesmo código do Worker; publicar no Sandbox não altera o Worker de produção. O destino de sandbox tem secrets e endereço próprios e seu próprio `/setup`. Enquanto o assistente não existe, o caminho é `npm run deploy:sandbox` / `npm run secret:sandbox`. Detalhes em [Implantação e operação](04-implantacao-e-operacao.md#d-worker-separado-de-sandboxhomologação-opcional-recomendado).
+Além do radio de ambiente, o assistente oferece um **destino de deploy** (`Produção` ou `Sandbox/homologação`), reutilizando as funções de `sandbox/deploy-target.ts` (nome `<produção>-sandbox`, nunca igual ao de produção) e o mesmo código do Worker; publicar no Sandbox não altera o Worker de produção. O destino de sandbox tem secrets e endereço próprios e seu próprio `/setup`; o caminho manual `npm run deploy:sandbox` / `npm run secret:sandbox` continua disponível. Detalhes em [Implantação e operação](04-implantacao-e-operacao.md#d-worker-separado-de-sandboxhomologação-opcional-recomendado).
 
-## 10. Testes previstos (`sandbox/*.test.ts`)
+## 10. Testes (`sandbox/*.test.ts`)
 
 - **auth:** setup único, criação com senha e/ou Google, login correto/errado, bloqueio após 8 falhas, cookie/atributos, logout, troca de senha, CSRF, acesso negado a `/api/admin/*`, administradores múltiplos, remoção respeitando último admin, vínculo Google de admin.
 - **sites:** criação por modelo, slug duplicado/reservado, validação de conteúdo/tema/URLs, atualização, publicar/despublicar/principal, exclusão, prévia e renderização com escape de HTML.
 - **agent:** sem chave, chave cifrada nunca retornada, sucesso com mock de `http.fetch`, resposta inválida, erro do provedor, corte de briefing pelo orçamento, registro de uso.
-- **analytics:** visualização registrada só em site publicado, agregações por período/site, limpeza por cron.
+- **analytics:** visualização registrada só em site publicado e bots ignorados, agregações por período/site/página/país/dispositivo, filtros de dias com fallback, uso de IA (requisições, falhas, tokens, modelos), limpeza por cron com retenção de 365 dias.
 - **render:** todas as seções renderizam, cores inválidas rejeitadas, sem injeção de script, dados escapados.
+- **headers:** CSP, `X-Frame-Options`, `nosniff`, `X-Robots-Tag`/meta `noindex` em `/setup`, login e `/admin`, e `robots.txt` estático.
 - **deploy-target:** derivação de nome `<produção>-sandbox`, limite de 50 caracteres, recusa de nome igual ao de produção ou inválido, opções de deploy/secrets e argumentos do Wrangler apontando para o Worker de sandbox sem alterar o de produção.
+- **setup-core:** validação de token/contas/zonas, resolução de endereço e conflitos DNS, validação do payload da tela 4, gravação de secrets, criação de admin, vínculo de domínio com confirmação, `/healthz` e tradução de erros de deploy.

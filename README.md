@@ -8,7 +8,7 @@ O repositório versiona **apenas o Factory** (`sandbox/`, documentação e confi
 
 The repository versions **only the Factory** (`sandbox/`, documentation and configuration). The Redoma engine (`redoma/` and `deps/`) is downloaded on demand by `npm install` / `npm run bootstrap` and stays out of Git. To test/stage without touching production, `npm run deploy:sandbox` deploys the same code to a separate Cloudflare Worker (its own database, secrets and address).
 
-> **Estado do projeto:** Fases 0, 1 e 2 concluídas — documentação em PT/EN, banco e migrações, autenticação própria (senha e Google), `/setup`, login, painel `/admin`, administradores adicionais, CRUD de sites com modelos, renderizador, prévia e publicação em `/s/<slug>` e site principal. A Fase 3 está em andamento (configurações, chave de IA cifrada, agente construtor com controle de contexto e analytics sem cookies já implementados).
+> **Estado do projeto:** Fases 0–5 concluídas — documentação em PT/EN, banco e migrações, autenticação própria (senha e Google), `/setup`, login, painel `/admin`, administradores adicionais, CRUD de sites com modelos, renderizador, prévia e publicação em `/s/<slug>` e site principal; configurações, chave de IA cifrada, agente construtor com controle de contexto, uso de IA e analytics sem cookies; assistente local em `127.0.0.1:4321` com telas 1–4, validação Cloudflare, escolha Produção/Sandbox, secrets, domínio próprio e deploy; aba Domínios, workflow GitHub Actions, headers de segurança/CSP, `robots.txt`, `noindex` em áreas privadas e polimento do painel.
 >
 > Repositório **privado** no GitHub, criado para este projeto.
 
@@ -55,6 +55,7 @@ The repository versions **only the Factory** (`sandbox/`, documentation and conf
 npm install        # baixa o Redoma (redoma/ + deps/) e instala as dependências
 npm run test       # roda os testes do Redoma
 npm run dev        # sobe o app em http://localhost:3000
+npm run setup      # abre o assistente local em http://127.0.0.1:4321
 npm run deploy:sandbox:check   # simula o deploy no Worker separado de homologação
 npm run deploy:sandbox         # publica em site-factory-sandbox (produção não é alterada)
 ```

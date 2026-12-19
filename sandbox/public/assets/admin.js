@@ -10,7 +10,19 @@
     me: null,
     settings: null,
     tab: "overview",
+    analyticsDays: 30,
+    analyticsSiteId: "",
   };
+
+  function formatNumber(value) {
+    return Number(value || 0).toLocaleString("pt-BR");
+  }
+
+  function formatDay(day) {
+    if (!day) return "";
+    const parts = String(day).split("-");
+    return parts.length === 3 ? parts[2] + "/" + parts[1] : day;
+  }
 
   function el(tag, props) {
     const node = document.createElement(tag);
@@ -995,6 +1007,212 @@
     ));
   }
 
+  // --- Domains ------------------------------------------------------------
+
+  async function renderDomains() {
+    loading();
+    const results = await Promise.all([api("/api/admin/sites"), api("/api/admin/settings")]);
+    const sites = results[0].sites;
+    const origin = window.location.origin;
+    const callback = origin + "/auth/google/callback";
+
+    const copyBtn = el("button", { class: "btn btn-small", type: "button", text: "Copiar" });
+    copyBtn.addEventListener("click", async function () {
+      try {
+        await navigator.clipboard.writeText(callback);
+        copyBtn.textContent = "Copiado";
+        setTimeout(function () { copyBtn.textContent = "Copiar"; }, 1800);
+      } catch (_) {
+        showToast("Selecione o endereço e copie manualmente.");
+      }
+    });
+
+    const siteRows = el("div", { class: "data-list" });
+    if (sites.length === 0) {
+      siteRows.append(el("p", { class: "muted", text: "Nenhum site criado ainda." }));
+    } else {
+      sites.forEach(function (site) {
+        const path = site.isPrimary && site.status === "published" ? "/" : "/s/" + site.slug;
+        const url = origin + path;
+        if (site.status === "published") {
+          siteRows.append(el("div", { class: "data-row" },
+            el("a", { href: path, target: "_blank", rel: "noopener", text: site.name }),
+            el("span", { class: "hint", text: path })
+          ));
+        } else {
+          siteRows.append(el("div", { class: "data-row" },
+            el("span", { class: "data-label", text: site.name + " (rascunho)" }),
+            el("span", { class: "hint", text: "Publique para ficar disponível" })
+          ));
+        }
+      });
+    }
+
+    mount(el("div", {},
+      el("div", { class: "page-head" },
+        el("div", {},
+          el("h1", { text: "Domínios" }),
+          el("p", { text: "Endereços do painel, dos sites e como vincular um domínio próprio pela Cloudflare." })
+        )
+      ),
+      el("section", { class: "section" },
+        el("h2", { text: "Endereço atual" }),
+        el("div", { class: "copy-row" },
+          el("code", { text: origin }),
+          el("a", { class: "btn btn-small btn-ghost", href: "/healthz", target: "_blank", rel: "noopener", text: "Testar endereço" })
+        ),
+        el("p", { class: "muted", text: "O mesmo endereço atende o painel (/admin), os sites (/s/<slug>) e o site principal (/). No futuro, cada site poderá ter um domínio exclusivo associado no banco." })
+      ),
+      el("section", { class: "section" },
+        el("h2", { text: "Vincular um domínio próprio" }),
+        el("p", { class: "muted", text: "O domínio precisa estar na mesma conta Cloudflare do Worker. Sem domínio próprio, o endereço workers.dev já funciona com HTTPS." }),
+        el("ol", { class: "domain-step" },
+          el("li", { text: "Abra o painel da Cloudflare em Workers & Pages e escolha o Worker do Factory." }),
+          el("li", { text: "Entre em Settings → Domains & Routes → Add → Custom Domain e informe o subdomínio (ex.: factory.exemplo.com) ou o domínio principal (exemplo.com)." }),
+          el("li", { text: "A Cloudflare cria o registro DNS e o certificado HTTPS automaticamente." }),
+          el("li", { text: "Se for usar o domínio principal e já existir um site antigo, remova ou substitua os registros A, AAAA ou CNAME conflitantes antes de vincular." }),
+          el("li", { text: "Se o domínio não estiver na Cloudflare, adicione-o à conta e troque os nameservers no registrador; até propagar, use o endereço workers.dev." })
+        ),
+        el("p", { class: "hint", text: "Trocar o domínio não exige novo deploy nem alteração de código." })
+      ),
+      el("section", { class: "section" },
+        el("h2", { text: "Login com Google e endereço de retorno" }),
+        el("p", { class: "muted", text: "Ao usar um domínio próprio, cadastre também este endereço no Google Cloud (Authorized redirect URIs):" }),
+        el("div", { class: "copy-row" },
+          el("code", { text: callback }),
+          copyBtn
+        )
+      ),
+      el("section", { class: "section" },
+        el("h2", { text: "Endereços dos sites" }),
+        siteRows
+      )
+    ));
+  }
+
+  // --- Analytics ----------------------------------------------------------
+
+  function dataBlock(title, rows, emptyText) {
+    const list = el("div", { class: "data-list" });
+    if (!rows.length) {
+      list.append(el("p", { class: "muted", text: emptyText || "Sem dados no período." }));
+    } else {
+      rows.forEach(function (row) {
+        list.append(el("div", { class: "data-row" },
+          el("span", { class: "data-label", text: row.label }),
+          el("strong", { text: formatNumber(row.value) })
+        ));
+      });
+    }
+    return el("div", { class: "data-block" }, el("h3", { text: title }), list);
+  }
+
+  async function renderAnalytics(options) {
+    const opts = options || {};
+    const days = [7, 30, 90].indexOf(Number(opts.days)) >= 0 ? Number(opts.days) : state.analyticsDays;
+    const siteId = opts.siteId !== undefined ? String(opts.siteId || "") : state.analyticsSiteId;
+    state.analyticsDays = days;
+    state.analyticsSiteId = siteId;
+    if (!opts.silent) loading();
+
+    const query = "/api/admin/analytics?days=" + days + (siteId ? "&siteId=" + encodeURIComponent(siteId) : "");
+    const results = await Promise.all([api(query), api("/api/admin/sites")]);
+    const data = results[0].analytics;
+    const sites = results[1].sites;
+    const periodSelect = el("select", { "aria-label": "Período" },
+      el("option", { value: "7", text: "Últimos 7 dias" }),
+      el("option", { value: "30", text: "Últimos 30 dias" }),
+      el("option", { value: "90", text: "Últimos 90 dias" })
+    );
+    periodSelect.value = String(days);
+    periodSelect.addEventListener("change", function () {
+      renderAnalytics({ days: Number(periodSelect.value), siteId: siteId });
+    });
+
+    const siteSelect = el("select", { "aria-label": "Site" }, el("option", { value: "", text: "Todos os sites" }));
+    sites.forEach(function (site) {
+      siteSelect.append(el("option", { value: site.id, text: site.name }));
+    });
+    siteSelect.value = sites.some(function (site) { return site.id === siteId; }) ? siteId : "";
+    siteSelect.addEventListener("change", function () {
+      renderAnalytics({ days: days, siteId: siteSelect.value });
+    });
+
+    const filters = el("div", { class: "filters" },
+      el("label", { class: "field" }, el("span", { text: "Período" }), periodSelect),
+      el("label", { class: "field" }, el("span", { text: "Site" }), siteSelect)
+    );
+
+    const cards = el("div", { class: "grid-cards" },
+      statCard("Visitas no período", formatNumber(data.totals.viewsPeriod), "Últimos " + days + " dias"),
+      statCard("Visitas hoje", formatNumber(data.totals.viewsToday), "Dia atual (UTC)"),
+      statCard("Sites com visitas", formatNumber(data.totals.sitesWithViews), "No período selecionado")
+    );
+
+    const explanation = el("p", { class: "hint", text: "Sem cookies: contamos cada abertura de página no próprio servidor. IP não é guardado. Robôs comuns são ignorados e os dados ficam guardados por 365 dias." });
+
+    const sections = [];
+    if (data.totals.viewsPeriod === 0) {
+      sections.push(el("div", { class: "section" },
+        el("h2", { text: "Visitas" }),
+        el("div", { class: "placeholder-box", text: "Ainda não há visitas no período. Publique o site e abra o endereço para ver as visitas aparecerem aqui." }),
+        explanation
+      ));
+    } else {
+      const max = Math.max.apply(null, data.series.map(function (point) { return point.views; }).concat([1]));
+      const bars = el("div", { class: "chart-bars", role: "img", "aria-label": "Visualizações por dia nos últimos " + days + " dias" });
+      data.series.forEach(function (point) {
+        const pct = point.views > 0 ? Math.max(4, Math.round((point.views / max) * 100)) : 0;
+        bars.append(el("div", {
+          class: "bar-col",
+          title: point.day + ": " + formatNumber(point.views) + " visualização(ões)",
+        }, el("div", { class: "bar", style: "height:" + pct + "%" })));
+      });
+      const firstDay = data.series.length ? data.series[0].day : "";
+      const lastDay = data.series.length ? data.series[data.series.length - 1].day : "";
+      const chart = el("div", { class: "chart" },
+        bars,
+        el("div", { class: "chart-axis" },
+          el("span", { text: formatDay(firstDay) }),
+          el("span", { text: formatDay(lastDay) })
+        )
+      );
+
+      const DEVICE_LABELS = { desktop: "Computador", mobile: "Celular", tablet: "Tablet", unknown: "Desconhecido" };
+      const siteRows = data.sites.filter(function (site) { return site.views > 0; }).map(function (site) {
+        return { label: site.name + " (/" + site.slug + ")", value: site.views };
+      });
+      const lists = el("div", { class: "grid-2 analytics-lists" },
+        dataBlock("Páginas mais vistas", data.topPages.map(function (row) { return { label: row.path, value: row.views }; })),
+        dataBlock("Países", data.countries.map(function (row) { return { label: row.country || "Não informado", value: row.views }; })),
+        dataBlock("Dispositivos", data.devices.map(function (row) { return { label: DEVICE_LABELS[row.device] || row.device || "Desconhecido", value: row.views }; })),
+        dataBlock("Visitas por site", siteRows)
+      );
+
+      sections.push(el("div", { class: "section" },
+        el("h2", { text: "Visitas por dia" }),
+        chart,
+        explanation
+      ));
+      sections.push(el("div", { class: "section" },
+        el("h2", { text: "Detalhes" }),
+        lists
+      ));
+    }
+
+    mount(el("div", {},
+      el("div", { class: "page-head" },
+        el("div", {},
+          el("h1", { text: "Analytics" }),
+          el("p", { text: "Visualizações dos sites publicados, sem cookies e sem scripts de terceiros." })
+        )
+      ),
+      filters,
+      cards,
+      sections
+    ));
+  }
+
   // --- AI and context -----------------------------------------------------
 
   const AI_PRESETS = {
@@ -1012,8 +1230,9 @@
 
   async function renderAi() {
     loading();
-    const res = await api("/api/admin/settings");
-    const settings = res.settings;
+    const results = await Promise.all([api("/api/admin/settings"), api("/api/admin/ai/usage")]);
+    const settings = results[0].settings;
+    const usage = results[1].usage;
     state.settings = settings;
 
     const alert = makeAlert();
@@ -1171,6 +1390,31 @@
       });
     });
 
+    const usageModels = el("div", { class: "data-list" });
+    usage.models.forEach(function (item) {
+      usageModels.append(el("div", { class: "data-row" },
+        el("span", { class: "data-label", text: (item.model || "modelo não informado") + (item.provider ? " · " + item.provider : "") }),
+        el("strong", { text: formatNumber(item.requests) + " req. · " + formatNumber(item.tokens) + " tokens" })
+      ));
+    });
+    const usageSection = el("section", { class: "section" },
+      el("h2", { text: "Uso (últimos 30 dias)" }),
+      el("p", {
+        class: "muted",
+        text: usage.requests === 0
+          ? "Nenhuma geração com IA foi registrada nos últimos 30 dias."
+          : "Você usou " + formatNumber(usage.totalTokens) + " tokens no total em " + formatNumber(usage.requests) + " requisição(ões).",
+      }),
+      el("div", { class: "grid-cards" },
+        statCard("Requisições", formatNumber(usage.requests), usage.failed > 0 ? formatNumber(usage.failed) + " com erro" : "Sem erros no período"),
+        statCard("Tokens de entrada", formatNumber(usage.promptTokens), "Briefing, prompt e guia do esquema"),
+        statCard("Tokens de resposta", formatNumber(usage.completionTokens), "Conteúdo gerado pelo modelo"),
+        statCard("Total de tokens", formatNumber(usage.totalTokens), "Soma dos últimos 30 dias")
+      ),
+      usage.models.length > 0 ? usageModels : null,
+      el("p", { class: "hint", text: "Os números vêm do registro de uso do agente; tentativas com erro também são contadas." })
+    );
+
     mount(el("div", {},
       el("div", { class: "page-head" },
         el("div", {},
@@ -1178,7 +1422,8 @@
           el("p", { text: "Conexão com o provedor de IA e limites do agente construtor." })
         )
       ),
-      el("section", { class: "section" }, form)
+      el("section", { class: "section" }, form),
+      usageSection
     ));
   }
 
@@ -1194,8 +1439,10 @@
     try {
       if (tab === "overview") await renderOverview();
       else if (tab === "sites") await renderSites();
+      else if (tab === "analytics") await renderAnalytics();
       else if (tab === "admins") await renderAdmins();
       else if (tab === "account") await renderAccount();
+      else if (tab === "domains") await renderDomains();
       else if (tab === "ai") await renderAi();
     } catch (err) {
       errorView(err);

@@ -19,6 +19,7 @@ import {
   updateAdminProfile,
   type AdminSession,
 } from "./auth.ts";
+import { agentUsageSummary, analyticsSummary } from "./analytics.ts";
 import { decryptJson, encryptJson, verifyPassword } from "./crypto.ts";
 import { handleSetup, setupStatus } from "./onboarding.ts";
 import { readSettings, publicSettings, setSettings } from "./settings.ts";
@@ -146,6 +147,26 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
         aiKeyError: Boolean(settings.ai_api_key_enc) && !publicSettings(settings, deps.secrets).masterKeySet,
       },
     });
+  });
+
+  // --- Analytics and AI usage ---------------------------------------------
+
+  server.route("GET", "/api/admin/analytics", async (request) => {
+    const guard = await requireAdmin(request, db);
+    if (!guard.ok) return guard.response;
+    const url = new URL(request.url);
+    const rawDays = url.searchParams.get("days") ?? "";
+    const days = rawDays === "7" || rawDays === "30" || rawDays === "90" ? Number(rawDays) : 30;
+    const rawSite = (url.searchParams.get("siteId") ?? "").trim();
+    if (rawSite.length > 128) return error("Site inválido para o filtro de analytics.", 400);
+    const analytics = await analyticsSummary(db, { days, siteId: rawSite || undefined });
+    return json({ analytics });
+  });
+
+  server.route("GET", "/api/admin/ai/usage", async (request) => {
+    const guard = await requireAdmin(request, db);
+    if (!guard.ok) return guard.response;
+    return json({ usage: await agentUsageSummary(db) });
   });
 
   // --- Administrators -----------------------------------------------------

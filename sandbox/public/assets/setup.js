@@ -15,7 +15,7 @@
   const googleClientSecret = document.getElementById("googleClientSecret");
 
   const ENV_TEXT = {
-    local: "Modo Local (localhost): o assistente no seu computador valida o token da Cloudflare, publica o Worker e grava os secrets sem tocar em arquivos do repositório. O assistente local completo estará disponível na Fase 4; por enquanto, use o modo Cloudflare ou publique pelo terminal com npm run deploy.",
+    local: "Modo Local (localhost): o assistente roda no seu computador com node sandbox/setup.ts (http://127.0.0.1:4321), valida o token da Cloudflare, publica o Worker e grava os secrets em memória, sem tocar em arquivos do repositório. Use /setup aqui apenas no modo Cloudflare (Create Application).",
     cloudflare: "O Worker já foi publicado pela Cloudflare a partir do repositório conectado. A configuração é feita aqui em /setup e os segredos do Worker são cadastrados no painel da Cloudflare. Este modo não pede token da Cloudflare no navegador.",
   };
 

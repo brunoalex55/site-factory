@@ -50,7 +50,7 @@ No repositório, em **Settings → Secrets and variables → Actions**, crie:
 | `CLOUDFLARE_API_TOKEN` | Token criado na seção 2 |
 | `CLOUDFLARE_ACCOUNT_ID` | ID da conta Cloudflare |
 
-Adicione em `.github/workflows/deploy.yml` (arquivo previsto para a Fase 5; até lá o deploy pode ser manual/Cloudflare Git):
+O repositório já inclui `.github/workflows/deploy.yml` com o fluxo abaixo (também disponível em **Actions → deploy → Run workflow**):
 
 ```yaml
 name: deploy
@@ -87,7 +87,7 @@ Depois do primeiro deploy, abra `https://<endereço>/` e clique em **Configurar*
 ```bash
 npm install   # baixa o Redoma (redoma/ e deps/) via preinstall e instala as dependências
 npm run test
-node sandbox/setup.ts   # abre o assistente em http://127.0.0.1:4321
+npm run setup   # equivalente a node sandbox/setup.ts; abre o assistente em http://127.0.0.1:4321
 ```
 
 O assistente tem o radio **Local (localhost)** marcado por padrão e pergunta: token Cloudflare/Account ID, como entrar no painel (e-mail e senha ou Google), endereço do painel e resumo antes de publicar. Para deploy sem interface (usado pelo assistente a partir do ambiente selecionado):
@@ -139,7 +139,7 @@ Depois do primeiro deploy de sandbox, cadastre os secrets próprios dele (`FACTO
 - No Google Cloud, cadastre também `https://<endereço-do-sandbox>/auth/google/callback`.
 - O script recusa publicar se `wrangler.jsonc` declarar R2 (`r2_buckets`), pois o mesmo bucket seria compartilhado com a produção; no MVP não há R2. Se o app passar a usar arquivos, o sandbox precisará de um bucket próprio.
 - Secrets do sandbox são independentes: trocar ou revogar um no sandbox não afeta a produção (e vice-versa). Para isolamento total, use uma `FACTORY_MASTER_KEY` só do sandbox; ela só precisa ser estável dentro dele.
-- O assistente local (Fase 4), quando implementado, reutilizará as mesmas funções de escolha de nome/destino e poderá oferecer a opção Sandbox; até lá, o caminho é pelos comandos acima.
+- O assistente local reutiliza as mesmas funções de escolha de nome/destino e oferece a opção **Sandbox / homologação** na tela 1; o caminho pelos comandos acima continua disponível e o assistente nunca usa o mesmo nome da produção.
 
 ## 4. Segredos do Worker
 
@@ -209,6 +209,7 @@ Salve a chave, clique em **Testar conexão** e ajuste prompt/modelo/contexto. O 
 - **Força bruta:** 8 falhas por e-mail bloqueiam temporariamente; mensagens não revelam se o e-mail existe.
 - **CSRF:** `X-Factory-CSRF: 1` obrigatório em mutações; `Origin` conferido quando presente.
 - **XSS:** saída HTML escapada; URLs validadas; sem `innerHTML` com conteúdo de usuário no painel.
+- **Cabeçalhos e indexação:** respostas HTML levam CSP restritiva (`default-src 'none'`, scripts só do próprio domínio), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` e `Permissions-Policy`; `/setup`, login e painel enviam `X-Robots-Tag: noindex, nofollow` e `robots.txt` bloqueia `/admin`, `/api`, `/setup` e `/auth`.
 - **Segredos no banco:** AES-GCM 256 bits; chave derivada via SHA-256 de `FACTORY_MASTER_KEY`; IV aleatório de 12 bytes por valor; nunca devolvidos pela API. Inclui chave de IA e Client Secret do Google.
 - **IA:** apenas o briefing, nome/modelo e instruções são enviados ao provedor; nenhuma chave de Cloudflare ou dado de administrador é enviada.
 - **Analytics:** sem cookies, sem IP armazenado, sem scripts de terceiros; guarda site, caminho, dia, país, dispositivo e domínio referenciador; retenção de 365 dias com limpeza por cron.

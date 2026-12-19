@@ -5,6 +5,7 @@ function layout(options: {
   description?: string;
   body: string;
   script?: string;
+  noindex?: boolean;
 }) {
   return `<!doctype html>
 <html lang="pt-BR">
@@ -12,6 +13,7 @@ function layout(options: {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="${escapeAttr(options.description ?? "Site Factory — fábrica de sites dinâmica na Cloudflare.")}">
+  ${options.noindex ? `<meta name="robots" content="noindex, nofollow">` : ""}
   <title>${escapeHtml(options.title)}</title>
   <link rel="stylesheet" href="/assets/factory.css">
 </head>
@@ -71,6 +73,7 @@ export function renderSetupPage(options: {
   return layout({
     title: "Configuração inicial — Site Factory",
     script: "setup.js",
+    noindex: true,
     body: `
 <header class="topbar">
   <div class="brand">Site Factory</div>
@@ -163,6 +166,7 @@ export function renderLoginPage(options: {
   return layout({
     title: `Entrar — ${options.siteName}`,
     script: "login.js",
+    noindex: true,
     body: `
 <header class="topbar">
   <div class="brand">${escapeHtml(options.siteName)}</div>
@@ -199,6 +203,7 @@ export function renderAdminPage(options: { siteName: string }): string {
   return layout({
     title: `Painel — ${options.siteName}`,
     script: "admin.js",
+    noindex: true,
     body: `
 <div class="admin-shell">
   <header class="admin-top">
@@ -206,8 +211,10 @@ export function renderAdminPage(options: { siteName: string }): string {
     <nav class="admin-tabs" aria-label="Seções do painel">
       <button type="button" class="tab active" data-tab="overview">Início</button>
       <button type="button" class="tab" data-tab="sites">Sites</button>
+      <button type="button" class="tab" data-tab="analytics">Analytics</button>
       <button type="button" class="tab" data-tab="admins">Administradores</button>
       <button type="button" class="tab" data-tab="account">Conta e login</button>
+      <button type="button" class="tab" data-tab="domains">Domínios</button>
       <button type="button" class="tab" data-tab="ai">IA e contexto</button>
     </nav>
     <div class="admin-user">

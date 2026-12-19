@@ -53,21 +53,29 @@ The detailed flow is in [Repositories, versions and updates](06-repositories-and
 
 ## 4. Worker components
 
-| Planned module in `sandbox/` | Responsibility |
+| Module in `sandbox/` | Responsibility |
 |---|---|
-| `main.ts` | Entry point; registers routes and cron |
-| `db.ts` | Opens the `factory` database with migrations |
+| `main.ts` | Entry point; registers routes, cron and security headers |
+| `db.ts` | Opens the `factory` database with migrations and indexes |
 | `crypto.ts` | Password hashing, tokens, constant-time comparison, AES-GCM |
 | `settings.ts` | Settings keys with defaults; read/write; never returns secrets |
 | `auth.ts` | Initial setup, password login, logout, session, throttling, password change, Google OAuth |
-| `sites.ts` | Content validation/normalization, themes, templates, slugs and CRUD |
+| `onboarding.ts` | Initial setup state and `FACTORY_SETUP_TOKEN` requirement |
+| `api.ts` | `/api/setup*`, `/api/auth/*`, `/auth/google/*` and `/api/admin/*` routes (overview, analytics, AI usage, administrators, settings) |
+| `sites.ts` | Content validation/normalization, themes, templates and slugs |
+| `site-store.ts` | Site CRUD, publishing, preview and primary site |
+| `site-api.ts` | Protected site routes under `/api/admin/sites*` and public `/s/:slug` pages |
 | `render.ts` | Safe HTML rendering of sections and theme |
 | `agent.ts` | AI provider call, response validation, context budget and usage logging |
-| `analytics.ts` | View recording and aggregate queries |
-| `site-api.ts` | `/api/admin/*` routes protected by session + CSRF, including sites and administrators |
+| `analytics.ts` | View recording and aggregate queries (sites, pages, countries, devices and AI usage) |
 | `pages.ts` | HTML for `/setup`, login and admin shell (pt-BR copy) |
-| `setup.ts` (Node) | Local wizard at `localhost:4321` — **not** imported by the Worker |
-| `public/assets/admin.js`, `admin.css` | Backoffice interface |
+| `utils.ts` | HTTP helpers, escaping, cookies, URL validation and security/CSP headers |
+| `setup-core.ts` (Node) | Pure local wizard helpers: Cloudflare API, DNS, address, secrets, domain attach and deploy |
+| `setup.ts` (Node) | Local server at `127.0.0.1:4321`; **not** imported by the Worker |
+| `setup-wizard.{html,js,css}` (Node) | Wizard screens 1–4, served by `setup.ts` |
+| `deploy-target.ts`, `deploy-sandbox.ts` (Node) | Sandbox Worker naming/target and separate deploy |
+| `public/assets/admin.js`, `factory.css`, `setup.js`, `login.js` | Backoffice, `/setup` wizard and login UI |
+| `public/robots.txt` | Blocks private areas from search engines |
 | `scripts/bootstrap.mjs` (root, Node) | Downloads `redoma/` and `deps/` on demand during `preinstall`; not part of the Worker |
 
 Redoma rules respected: the app only reaches the outside world through `deps` (`server`, `databases`, `http`, `secrets`, `cron`, `files`); `redoma/` and `deps/` are downloaded from the official repository, stay out of Git and are never edited by hand.
@@ -202,6 +210,7 @@ Isolation in the MVP is logical: same Worker and database, records separated by 
 - Database secrets: AES-GCM 256-bit with a key derived from `FACTORY_MASTER_KEY` (Worker secret); never returned to the browser.
 - AI: key never reaches the frontend or logs; provider errors translated without exposing credentials.
 - Setup: locked once an administrator exists; can require a one-time `FACTORY_SETUP_TOKEN` secret during setup.
+- Headers: strict CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` and `Permissions-Policy`; `/setup`, login and `/admin` carry `X-Robots-Tag: noindex` and `robots.txt` blocks private areas.
 
 ## 10. Delivery phases
 
@@ -210,9 +219,9 @@ Isolation in the MVP is logical: same Worker and database, records separated by 
 | 0 | Documentation, concept, diagrams and private repository | **Done** |
 | 1 | Database/migrations, own authentication (password and Google), `/setup`, login, `/admin` shell, additional administrators, tests | **Done** |
 | 2 | Site CRUD, templates, renderer, preview, `/s/<slug>` publishing and primary site | **Done** |
-| 3 | Settings, encrypted AI key, builder agent, context and analytics | In progress |
-| 4 | Local wizard `localhost:4321` with screens 1–4, Cloudflare validation and deploy | Planned |
-| 5 | Domains, GitHub Actions, hardening and polish | Planned |
+| 3 | Settings, encrypted AI key, builder agent, context, AI usage and analytics | **Done** |
+| 4 | Local wizard `127.0.0.1:4321` with screens 1-4, Cloudflare validation, secrets, domain and deploy | **Done** |
+| 5 | Domains, GitHub Actions, hardening (CSP/headers/robots/noindex) and polish | **Done** |
 
 > **Out of scope:** virtual store, checkout, payments, products, coupons, shipping, orders and customer accounts are not part of this Factory. In the future, commerce will be handled by a separate unified broker.
 

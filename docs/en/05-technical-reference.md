@@ -293,26 +293,30 @@ briefing_max = max(200, input_chars - length(system_prompt) - length(schema_guid
 - Panel queries: period totals and today, daily series padded with zeros, per site, top pages, countries and devices.
 - Retention: 365 days; daily cron deletes older rows.
 
-## 9. Local wizard (Phase 4) — contract
+## 9. Local wizard
 
-Standalone Node program, independent from the Worker, run with `node sandbox/setup.ts` (or a `.cmd` shortcut), listening only on `127.0.0.1:4321`:
+Standalone Node program, independent from the Worker, run with `node sandbox/setup.ts` (or `npm run setup`), listening only on `127.0.0.1:4321`:
 
 | Local route | Purpose |
 |---|---|
-| `GET /` | Wizard page (screens 1–4) with the **Setup environment** radio: `Local (localhost)` or `Cloudflare (Create Application)` |
-| `POST /api/validate-cloudflare` | Validates token, discovers Account ID, `workers.dev` subdomain and zones |
-| `POST /api/apply` | Generates secrets, deploys, stores Worker secrets, creates admin via `POST /api/setup`, tries custom domain |
-| `GET /api/job/:id` | Deploy state (optional, for progress) |
+| `GET /` | Wizard page (screens 1-4) with the **Setup environment** radio: `Local (localhost)` selected by default or `Cloudflare (Create Application)` (instructions only) |
+| `POST /api/validate-cloudflare` | Validates token (`GET /user/tokens/verify`), lists accounts (`GET /accounts`), discovers the `workers.dev` subdomain (`GET /accounts/{id}/workers/subdomain`) and zones (`GET /zones`) |
+| `POST /api/check-address` | Resolves the address (`workers`, `subdomain` or `apex`) and lists conflicting DNS records (`A`, `AAAA`, `CNAME`) |
+| `POST /api/apply` | Confirms screen 4, generates secrets in memory, deploys (`npm run deploy` or sandbox script), stores Worker secrets, creates the admin via `POST /api/setup` with `X-Setup-Token`, tries to attach a custom domain and checks `/healthz` |
+| `GET /api/job/:id` | Publishing steps and state (friendly pt-BR errors, no stack traces) |
+| `POST /api/close` | Shuts down the local server at the end |
 
 Rules: credentials stay in memory; nothing written into repository files; exits at the end; never acts without confirmation on screen 4. The environment radio does not change the set of configurable options; it only explains where setup runs and how secrets/deploy are handled. On the published Worker (`/setup`), the same component appears with the **Cloudflare (Create Application)** radio selected.
 
-In addition to the environment radio, the wizard may offer a **deployment target** (`Production` or `Sandbox/staging`), reusing the helpers in `sandbox/deploy-target.ts` (name `<production>-sandbox`, never equal to production) and the same Worker code; deploying to Sandbox never changes the production Worker. The sandbox target has its own secrets, address and `/setup`. Until the wizard exists, use `npm run deploy:sandbox` / `npm run secret:sandbox`. Details in [Deployment and operations](04-deployment-and-operations.md#d-separate-sandboxstaging-worker-optional-recommended).
+In addition to the environment radio, the wizard offers a **deployment target** (`Production` or `Sandbox/staging`), reusing the helpers in `sandbox/deploy-target.ts` (name `<production>-sandbox`, never equal to production) and the same Worker code; deploying to Sandbox never changes the production Worker. The sandbox target has its own secrets, address and `/setup`; the manual path `npm run deploy:sandbox` / `npm run secret:sandbox` remains available. Details in [Deployment and operations](04-deployment-and-operations.md#d-separate-sandboxstaging-worker-optional-recommended).
 
-## 10. Planned tests (`sandbox/*.test.ts`)
+## 10. Tests (`sandbox/*.test.ts`)
 
 - **auth:** single setup, creation with password and/or Google, correct/wrong login, lock after 8 failures, cookie/attributes, logout, password change, CSRF, blocked access to `/api/admin/*`, multiple administrators, removal respecting the last admin, Google linking for admin.
 - **sites:** template creation, duplicate/reserved slug, content/theme/URL validation, update, publish/unpublish/primary, delete, preview and render with HTML escaping.
 - **agent:** no key, encrypted key never returned, success with mocked `http.fetch`, invalid response, provider error, briefing trimmed by budget, usage logging.
-- **analytics:** view recorded only on published site, aggregations by period/site, cron cleanup.
+- **analytics:** view recorded only on published sites and bots ignored, aggregations by period/site/page/country/device, day filters with fallback, AI usage (requests, failures, tokens, models), cron cleanup with 365-day retention.
 - **render:** every section renders, invalid colors rejected, no script injection, data escaped.
+- **headers:** CSP, `X-Frame-Options`, `nosniff`, `X-Robots-Tag`/`noindex` meta on `/setup`, login and `/admin`, and static `robots.txt`.
 - **deploy-target:** `<production>-sandbox` name derivation, 50-character limit, rejection of production-equal or invalid names, deploy/secret options and Wrangler arguments targeting the sandbox Worker without changing production.
+- **setup-core:** token/accounts/zones validation, address resolution and DNS conflicts, screen-4 payload validation, secret storage, admin creation, domain attach with confirmation, `/healthz` and deploy error translation.

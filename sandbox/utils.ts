@@ -6,6 +6,7 @@ export function json(data: unknown, status = 200, headers: Record<string, string
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
       ...headers,
     },
   });
@@ -74,8 +75,12 @@ export function html(body: string, status = 200, headers: Record<string, string>
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
+      "Content-Security-Policy":
+        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' http: https: data:; font-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
       "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
       "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
       ...headers,
     },
   });
@@ -95,12 +100,6 @@ export function cleanSlug(input: unknown): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
-}
-
-export function money(cents: number, currency = "BRL"): string {
-  const symbol = currency === "BRL" ? "R$" : currency === "USD" ? "$" : `${currency} `;
-  const value = (cents / 100).toFixed(2).replace(".", ",");
-  return `${symbol} ${value}`;
 }
 
 export function isoDay(date = new Date()): string {

@@ -50,7 +50,7 @@ In the repository, under **Settings → Secrets and variables → Actions**, cre
 | `CLOUDFLARE_API_TOKEN` | Token created in section 2 |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
 
-Add `.github/workflows/deploy.yml` (file planned for Phase 5; until then use manual/Cloudflare Git deploy):
+The repository already includes `.github/workflows/deploy.yml` with the flow below (also available under **Actions → deploy → Run workflow**):
 
 ```yaml
 name: deploy
@@ -87,7 +87,7 @@ After the first deploy, open `https://<address>/` and click **Configure** (`/set
 ```bash
 npm install   # downloads Redoma (redoma/ and deps/) via preinstall and installs dependencies
 npm run test
-node sandbox/setup.ts   # opens the wizard at http://127.0.0.1:4321
+npm run setup   # same as node sandbox/setup.ts; opens the wizard at http://127.0.0.1:4321
 ```
 
 The wizard starts with the **Local (localhost)** radio selected and asks for: Cloudflare token/Account ID, how to sign in to the backoffice (email and password or Google), panel address and a summary before deploying. For unattended deploy (used by the wizard from the selected environment):
@@ -139,7 +139,7 @@ After the first sandbox deploy, add its own secrets (its own `FACTORY_MASTER_KEY
 - In Google Cloud, also register `https://<sandbox-address>/auth/google/callback`.
 - The script refuses to deploy if `wrangler.jsonc` declares R2 (`r2_buckets`), because the same bucket would be shared with production; the MVP does not use R2. If the app starts using files, the sandbox will need its own bucket.
 - Sandbox secrets are independent: rotating or revoking one in the sandbox does not affect production (and vice versa). For full isolation, use a sandbox-only `FACTORY_MASTER_KEY`; it only needs to stay stable inside the sandbox.
-- The local wizard (Phase 4), once implemented, will reuse the same naming/target functions and may offer a Sandbox option; until then, use the commands above.
+- The local wizard reuses the same naming/target functions and offers a **Sandbox / staging** option on screen 1; the commands above remain available, and the wizard never uses the production name.
 
 ## 4. Worker secrets
 
@@ -209,6 +209,7 @@ Save the key, click **Test connection** and tune prompt/model/context. `FACTORY_
 - **Brute force:** 8 failures per email trigger a temporary lock; messages do not reveal whether the email exists.
 - **CSRF:** `X-Factory-CSRF: 1` required on mutations; `Origin` checked when present.
 - **XSS:** HTML output escaped; URLs validated; no user content through `innerHTML` in the backoffice.
+- **Headers and indexing:** HTML responses carry a strict CSP (`default-src 'none'`, scripts only from the same origin), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` and `Permissions-Policy`; `/setup`, login and the backoffice send `X-Robots-Tag: noindex, nofollow`, and `robots.txt` blocks `/admin`, `/api`, `/setup` and `/auth`.
 - **Database secrets:** AES-GCM 256-bit; key derived via SHA-256 from `FACTORY_MASTER_KEY`; random 12-byte IV per value; never returned by the API. Covers AI key and Google Client Secret.
 - **AI:** only briefing, name/model and instructions are sent to the provider; no Cloudflare keys or administrator data are sent.
 - **Analytics:** no cookies, no stored IP, no third-party scripts; stores site, path, day, country, device and referrer hostname; 365-day retention cleaned by cron.

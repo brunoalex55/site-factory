@@ -51,9 +51,14 @@ export default function ({ test, assert }: Tests) {
 
     const home = await app.fetch("/");
     assert.equal(home.status, 200);
+    assert(home.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'none'") === true);
+    assert.equal(home.headers.get("X-Frame-Options"), "DENY");
+    assert.equal(home.headers.get("X-Content-Type-Options"), "nosniff");
+    assert.equal(home.headers.get("X-Robots-Tag"), null);
     const homeHtml = await home.text();
     assert(homeHtml.includes("Site Factory"));
     assert(homeHtml.includes("/setup"));
+    assert.equal(homeHtml.includes("noindex"), false);
 
     const admin = await app.fetch("/admin");
     assert.equal(admin.status, 302);
@@ -70,7 +75,10 @@ export default function ({ test, assert }: Tests) {
   test("configuração inicial: página com radio de ambiente, validação e bloqueio após o primeiro admin", async (app) => {
     const setupPage = await app.fetch("/setup");
     assert.equal(setupPage.status, 200);
+    assert.equal(setupPage.headers.get("X-Robots-Tag"), "noindex, nofollow");
+    assert(setupPage.headers.get("Content-Security-Policy")?.includes("base-uri 'none'") === true);
     const setupHtml = await setupPage.text();
+    assert(setupHtml.includes('<meta name="robots" content="noindex, nofollow">'));
     assert(/value="cloudflare"[^>]*checked/.test(setupHtml));
     assert(setupHtml.includes("Local (localhost)"));
     assert(setupHtml.includes("Ambiente de configuração"));
@@ -147,6 +155,11 @@ export default function ({ test, assert }: Tests) {
     assert(setCookie.includes("SameSite=Lax"));
     assert(setCookie.includes("Path=/"));
     assert(setCookie.includes("Max-Age=604800"));
+
+    const adminPage = await app.fetch("/admin", { headers: { Cookie: firstCookie } });
+    assert.equal(adminPage.status, 200);
+    assert.equal(adminPage.headers.get("X-Robots-Tag"), "noindex, nofollow");
+    assert((await adminPage.text()).includes('<meta name="robots" content="noindex, nofollow">'));
 
     const me = await app.fetch("/api/auth/me", { headers: { Cookie: firstCookie } });
     assert.equal(me.status, 200);
@@ -898,6 +911,28 @@ export default function ({ test, assert }: Tests) {
       body: JSON.stringify({ briefing: "x" }),
     });
     assert.equal(unauthorized.status, 401);
+
+    const usageRes = await app.fetch("/api/admin/ai/usage", { headers: { Cookie: cookie } });
+    assert.equal(usageRes.status, 200);
+    const usage = ((await usageRes.json()) as {
+      usage: {
+        requests: number;
+        failed: number;
+        promptTokens: number;
+        completionTokens: number;
+        totalTokens: number;
+        models: { model: string; requests: number; tokens: number }[];
+      };
+    }).usage;
+    assert.equal(usage.requests, 2);
+    assert.equal(usage.failed, 1);
+    assert.equal(usage.promptTokens, 120);
+    assert.equal(usage.completionTokens, 80);
+    assert.equal(usage.totalTokens, 200);
+    assert.equal(usage.models[0].model, "gpt-4o-mini");
+    assert.equal(usage.models[0].requests, 2);
+    assert.equal(usage.models[0].tokens, 200);
+    assert.equal((await app.fetch("/api/admin/ai/usage")).status, 401);
   });
 }
 

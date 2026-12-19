@@ -53,21 +53,29 @@ O fluxo detalhado está em [Repositórios, versões e atualizações](06-reposit
 
 ## 4. Componentes do Worker
 
-| Módulo planejado em `sandbox/` | Responsabilidade |
+| Módulo em `sandbox/` | Responsabilidade |
 |---|---|
-| `main.ts` | Ponto de entrada; registra rotas e cron |
-| `db.ts` | Abre o banco `factory` com as migrações |
+| `main.ts` | Ponto de entrada; registra rotas, cron e headers de segurança |
+| `db.ts` | Abre o banco `factory` com as migrações e índices |
 | `crypto.ts` | Hash de senha, tokens, comparação em tempo constante, AES-GCM |
 | `settings.ts` | Chaves de configuração com padrões; leitura/gravação; nunca devolve segredo |
 | `auth.ts` | Setup inicial, login por senha, logout, sessão, limite de tentativas, troca de senha, Google OAuth |
-| `sites.ts` | Validação/normalização de conteúdo, temas, modelos, slugs e CRUD |
+| `onboarding.ts` | Estado da configuração inicial e exigência de `FACTORY_SETUP_TOKEN` |
+| `api.ts` | Rotas `/api/setup*`, `/api/auth/*`, `/auth/google/*` e `/api/admin/*` (visão geral, analytics, uso de IA, administradores, configurações) |
+| `sites.ts` | Validação/normalização de conteúdo, temas, modelos e slugs |
+| `site-store.ts` | CRUD de sites, publicação, prévia e site principal |
+| `site-api.ts` | Rotas protegidas de sites sob `/api/admin/sites*` e páginas públicas `/s/:slug` |
 | `render.ts` | Renderização HTML segura das seções e tema |
 | `agent.ts` | Chamada ao provedor de IA, validação da resposta, orçamento de contexto e registro de uso |
-| `analytics.ts` | Registro de visualização e consultas agregadas |
-| `site-api.ts` | Rotas `/api/admin/*` protegidas por sessão + CSRF, incluindo sites e administradores |
+| `analytics.ts` | Registro de visualização e consultas agregadas (sites, páginas, países, dispositivos e uso de IA) |
 | `pages.ts` | HTML do assistente `/setup`, login e casca do painel (textos em pt-BR) |
-| `setup.ts` (Node) | Assistente local em `localhost:4321` — **não** é importado pelo Worker |
-| `public/assets/admin.js`, `admin.css` | Interface do backoffice |
+| `utils.ts` | Helpers HTTP, escaping, cookies, validação de URLs e headers de segurança/CSP |
+| `setup-core.ts` (Node) | Funções puras do assistente local: API Cloudflare, DNS, endereço, segredos, vínculo de domínio e deploy |
+| `setup.ts` (Node) | Servidor local em `127.0.0.1:4321`; **não** é importado pelo Worker |
+| `setup-wizard.{html,js,css}` (Node) | Telas 1–4 do assistente local, servidas por `setup.ts` |
+| `deploy-target.ts`, `deploy-sandbox.ts` (Node) | Nome/destino do Worker de sandbox e deploy separado |
+| `public/assets/admin.js`, `factory.css`, `setup.js`, `login.js` | Interface do backoffice, assistente `/setup` e login |
+| `public/robots.txt` | Bloqueia áreas privadas para buscadores |
 | `scripts/bootstrap.mjs` (raiz, Node) | Baixa `redoma/` e `deps/` sob demanda no `preinstall`; não faz parte do Worker |
 
 Regras do Redoma respeitadas: o app só acessa o mundo externo por `deps` (`server`, `databases`, `http`, `secrets`, `cron`, `files`); `redoma/` e `deps/` são baixados do repositório oficial, ficam fora do Git e nunca são editados manualmente.
@@ -202,6 +210,7 @@ Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados po
 - Segredos no banco: AES-GCM 256 bits com chave derivada de `FACTORY_MASTER_KEY` (Worker secret); nunca retornam ao navegador.
 - IA: chave nunca vai para o frontend nem para logs; erros do provedor são traduzidos sem expor credenciais.
 - Setup: bloqueado após existir um administrador; pode exigir token único `FACTORY_SETUP_TOKEN` durante a configuração.
+- Cabeçalhos: CSP restritiva, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` e `Permissions-Policy`; `/setup`, login e `/admin` levam `X-Robots-Tag: noindex` e `robots.txt` bloqueia áreas privadas.
 
 ## 10. Fases de entrega
 
@@ -210,9 +219,9 @@ Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados po
 | 0 | Documentação, conceito, diagramas e repositório privado | **Concluída** |
 | 1 | Banco/migrações, autenticação própria (senha e Google), `/setup`, login, shell do `/admin`, administradores adicionais, testes | **Concluída** |
 | 2 | CRUD de sites, modelos, renderizador, prévia, publicação `/s/<slug>` e site principal | **Concluída** |
-| 3 | Configurações, chave de IA criptografada, agente construtor, contexto e analytics | Em andamento |
-| 4 | Assistente local `localhost:4321` com telas 1–4, validação Cloudflare e deploy | Planejada |
-| 5 | Domínios, GitHub Actions, endurecimento e polimento | Planejada |
+| 3 | Configurações, chave de IA criptografada, agente construtor, contexto, uso de IA e analytics | **Concluída** |
+| 4 | Assistente local `127.0.0.1:4321` com telas 1-4, validação Cloudflare, secrets, domínio e deploy | **Concluída** |
+| 5 | Domínios, GitHub Actions, endurecimento (CSP/headers/robots/noindex) e polimento | **Concluída** |
 
 > **Fora do escopo:** loja virtual, checkout, pagamentos, produtos, cupons, frete, pedidos e contas de cliente não fazem parte deste Factory. No futuro, comércio será tratado por um broker unificado separado.
 

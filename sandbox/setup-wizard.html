@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Assistente local — Site Factory</title>
+  <link rel="stylesheet" href="/assets/factory.css">
+  <link rel="stylesheet" href="/wizard.css">
+  <script src="/wizard.js" defer></script>
+</head>
+<body class="wizard-body">
+<header class="topbar">
+  <div class="brand">Site Factory · Assistente local</div>
+  <span class="wizard-badge">127.0.0.1:4321</span>
+</header>
+<main class="wizard-wrap">
+  <div class="wizard-intro">
+    <span class="eyebrow">Configuração inicial</span>
+    <h1>Publique o seu Site Factory na Cloudflare</h1>
+    <p class="muted">Quatro passos curtos. O token e as senhas ficam apenas na memória deste assistente e nunca são gravados em arquivos do repositório.</p>
+  </div>
+
+  <fieldset class="env-box">
+    <legend>Ambiente de configuração</legend>
+    <div class="radio-row">
+      <label class="radio-pill"><input type="radio" name="environment" value="local" id="envLocal" checked> Local (localhost)</label>
+      <label class="radio-pill"><input type="radio" name="environment" value="cloudflare" id="envCloudflare"> Cloudflare (Create Application)</label>
+    </div>
+    <p id="envText" class="env-text"></p>
+    <p class="hint">Em qualquer modo, os dados ficam em SQLite no Durable Object e as credenciais do banco são cifradas. O modo Cloudflare não pede token da Cloudflare no navegador; o modo Local nunca grava token ou chave no repositório.</p>
+  </fieldset>
+  <div id="cloudflareNote" class="alert alert-warn" hidden>
+    Você selecionou o modo Cloudflare (Create Application) apenas para ler as instruções: publique o Worker conectando o repositório no painel da Cloudflare e crie o administrador em <code>/setup</code> no endereço publicado. Este assistente local continua publicando pelo caminho Local (localhost); as opções desta tela não mudam.
+  </div>
+
+  <ol class="wizard-steps" id="wizardSteps" aria-label="Etapas da configuração">
+    <li data-step="1" class="active"><span>1</span> Cloudflare</li>
+    <li data-step="2"><span>2</span> Login</li>
+    <li data-step="3"><span>3</span> Endereço</li>
+    <li data-step="4"><span>4</span> Publicar</li>
+  </ol>
+
+  <section class="card wizard-card wizard-screen" id="screen1" data-screen="1">
+    <span class="eyebrow">Tela 1 de 4</span>
+    <h2>Conecte sua conta Cloudflare</h2>
+    <p class="muted">Informe um token de API com permissão para publicar o Worker. O Account ID é opcional: se ficar vazio, o assistente descobre pela API.</p>
+
+    <div class="form">
+      <label class="field" for="cfToken">
+        <span>Token de API da Cloudflare</span>
+        <div class="input-with-button">
+          <input type="password" id="cfToken" name="token" autocomplete="off" spellcheck="false" placeholder="Cole o token aqui">
+          <button type="button" class="btn btn-small btn-ghost" data-toggle-target="cfToken">Mostrar</button>
+        </div>
+        <small>O token precisa de Account → Workers Scripts: Edit e Account → Account Settings: Read. Para domínio próprio, também Zone → Workers Routes: Edit e Zone → Zone: Read.</small>
+      </label>
+
+      <label class="field" for="cfAccountId">
+        <span>Account ID (opcional)</span>
+        <input type="text" id="cfAccountId" name="accountId" autocomplete="off" spellcheck="false" placeholder="Deixe vazio para descobrir automaticamente">
+        <small>Aparece na URL do painel da Cloudflare (dash.cloudflare.com/&lt;account-id&gt;/...).</small>
+      </label>
+
+      <details class="token-help">
+        <summary>Como obter meu token</summary>
+        <ol>
+          <li>Abra <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener">dash.cloudflare.com/profile/api-tokens</a>.</li>
+          <li>Clique em <strong>Create Token</strong> e use o modelo <strong>Edit Cloudflare Workers</strong> ou monte um token com as permissões abaixo.</li>
+          <li>Account → <strong>Workers Scripts: Edit</strong> (obrigatório para publicar e gravar secrets).</li>
+          <li>Account → <strong>Account Settings: Read</strong> (obrigatório para confirmar a conta).</li>
+          <li>Zone → <strong>Workers Routes: Edit</strong> e Zone → <strong>Zone: Read</strong> (opcionais, para domínio próprio).</li>
+        </ol>
+      </details>
+
+      <div id="error1" class="alert alert-error" role="alert" hidden></div>
+
+      <div id="accountChoice" class="account-choice" hidden>
+        <label class="field" for="accountSelect">
+          <span>Escolha a conta Cloudflare</span>
+          <select id="accountSelect"></select>
+        </label>
+        <button type="button" class="btn btn-primary" id="useAccountBtn">Usar esta conta</button>
+      </div>
+
+      <div id="validationSummary" class="alert alert-ok" hidden></div>
+
+      <fieldset id="targetBox" class="choice-box" hidden>
+        <legend>Destino do deploy</legend>
+        <div class="radio-row">
+          <label class="radio-pill"><input type="radio" name="target" value="production" id="targetProduction" checked> Produção</label>
+          <label class="radio-pill"><input type="radio" name="target" value="sandbox" id="targetSandbox"> Sandbox / homologação</label>
+        </div>
+        <p id="targetHint" class="hint"></p>
+      </fieldset>
+
+      <div class="form-actions form-actions-end">
+        <button type="button" class="btn btn-primary" id="validateBtn">Validar token e continuar</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card wizard-card wizard-screen" id="screen2" data-screen="2" hidden>
+    <span class="eyebrow">Tela 2 de 4</span>
+    <h2>Como você quer entrar no painel?</h2>
+    <p class="muted">Este será o administrador principal. Depois você poderá adicionar outros administradores e configurar o acesso pelo Google no painel.</p>
+
+    <fieldset class="choice-box">
+      <legend>Forma de login</legend>
+      <div class="radio-row">
+        <label class="radio-pill"><input type="radio" name="mode" value="password" id="modePassword" checked> E-mail e senha</label>
+        <label class="radio-pill"><input type="radio" name="mode" value="google" id="modeGoogle"> Login com Google</label>
+      </div>
+    </fieldset>
+
+    <div class="form">
+      <label class="field" for="adminEmail">
+        <span>E-mail do administrador</span>
+        <input type="email" id="adminEmail" name="email" autocomplete="email" placeholder="admin@exemplo.com">
+        <small>Este será o administrador principal.</small>
+      </label>
+
+      <div id="passwordFields" class="grid-2">
+        <label class="field" for="adminPassword">
+          <span>Senha</span>
+          <div class="input-with-button">
+            <input type="password" id="adminPassword" autocomplete="new-password" minlength="8" placeholder="Pelo menos 8 caracteres">
+            <button type="button" class="btn btn-small btn-ghost" data-toggle-target="adminPassword">Mostrar</button>
+          </div>
+          <small>Mínimo de 8 caracteres. Uma frase fácil de lembrar é uma boa escolha.</small>
+        </label>
+        <label class="field" for="adminPasswordConfirm">
+          <span>Confirmar senha</span>
+          <div class="input-with-button">
+            <input type="password" id="adminPasswordConfirm" autocomplete="new-password" minlength="8" placeholder="Repita a senha">
+            <button type="button" class="btn btn-small btn-ghost" data-toggle-target="adminPasswordConfirm">Mostrar</button>
+          </div>
+        </label>
+      </div>
+
+      <div id="googleFields" class="google-box" hidden>
+        <h3>Credenciais do Google OAuth</h3>
+        <p class="muted">No Google Cloud, crie um OAuth Client ID do tipo Web application e cadastre exatamente este endereço de retorno:</p>
+        <div class="copy-row">
+          <code id="googleRedirect">https://&lt;endereço-escolhido&gt;/auth/google/callback</code>
+          <button type="button" class="btn btn-small" id="copyGoogleRedirect">Copiar</button>
+        </div>
+        <div class="grid-2">
+          <label class="field" for="googleClientId">
+            <span>Client ID</span>
+            <input type="text" id="googleClientId" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field" for="googleClientSecret">
+            <span>Client Secret</span>
+            <div class="input-with-button">
+              <input type="password" id="googleClientSecret" autocomplete="off" spellcheck="false">
+              <button type="button" class="btn btn-small btn-ghost" data-toggle-target="googleClientSecret">Mostrar</button>
+            </div>
+          </label>
+        </div>
+        <div class="form-actions">
+          <a class="btn btn-small btn-ghost" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Abrir Google Cloud Console</a>
+          <button type="button" class="btn btn-small btn-ghost" id="preferPasswordBtn">Prefiro usar senha por enquanto</button>
+        </div>
+      </div>
+
+      <div id="error2" class="alert alert-error" role="alert" hidden></div>
+
+      <div class="form-actions form-actions-between">
+        <button type="button" class="btn btn-ghost" id="backTo1">Voltar</button>
+        <button type="button" class="btn btn-primary" id="to3Btn">Continuar</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card wizard-card wizard-screen" id="screen3" data-screen="3" hidden>
+    <span class="eyebrow">Tela 3 de 4</span>
+    <h2>Onde o painel vai ficar?</h2>
+    <p class="muted">Escolha o endereço do painel. Você pode mudar depois no painel da Cloudflare ou na aba Domínios do Site Factory, sem novo deploy.</p>
+
+    <div class="address-grid">
+      <label class="choice-card selected" id="cardWorkers">
+        <input type="radio" name="addressKind" value="workers" id="addressWorkers" checked>
+        <span class="choice-title">Endereço temporário da Cloudflare</span>
+        <code id="workersUrl">https://site-factory.&lt;subdomínio&gt;.workers.dev</code>
+        <span class="choice-desc">Funciona assim que o deploy termina, com HTTPS automático e sem expirar. Recomendado para começar.</span>
+      </label>
+      <label class="choice-card" id="cardSubdomain">
+        <input type="radio" name="addressKind" value="subdomain" id="addressSubdomain">
+        <span class="choice-title">Subdomínio do meu domínio</span>
+        <input type="text" id="subdomainHostname" autocomplete="off" spellcheck="false" placeholder="factory.exemplo.com" aria-label="Subdomínio do meu domínio">
+        <span class="choice-desc">O assistente vincula o domínio personalizado do Worker na zona detectada. Precisa do domínio na Cloudflare e de permissão de rotas/DNS.</span>
+      </label>
+      <label class="choice-card" id="cardApex">
+        <input type="radio" name="addressKind" value="apex" id="addressApex">
+        <span class="choice-title">Meu domínio principal</span>
+        <input type="text" id="apexHostname" autocomplete="off" spellcheck="false" placeholder="exemplo.com" aria-label="Meu domínio principal">
+        <span class="choice-desc">Vincula a raiz do domínio ao Worker. Se existir um site antigo, o assistente lista os registros conflitantes e pede confirmação antes de substituir.</span>
+      </label>
+    </div>
+    <p id="zonesHint" class="hint"></p>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" id="testAddressBtn">Testar endereço</button>
+    </div>
+
+    <div id="addressResult" class="alert alert-ok" hidden role="status"></div>
+    <div id="dnsConflicts" class="dns-conflicts" hidden></div>
+    <label id="confirmReplaceBox" class="confirm-check" hidden>
+      <input type="checkbox" id="confirmReplace">
+      <span>Confirmo remover/substituir esses registros DNS ao publicar.</span>
+    </label>
+    <p class="hint">Apontar um domínio que não está na Cloudflare exige incluir o domínio na Cloudflare e trocar os nameservers no registrador. Até lá, o endereço workers.dev continua funcionando.</p>
+
+    <div id="error3" class="alert alert-error" role="alert" hidden></div>
+
+    <div class="form-actions form-actions-between">
+      <button type="button" class="btn btn-ghost" id="backTo2">Voltar</button>
+      <button type="button" class="btn btn-primary" id="to4Btn">Continuar</button>
+    </div>
+  </section>
+
+  <section class="card wizard-card wizard-screen" id="screen4" data-screen="4" hidden>
+    <div id="summaryPane">
+      <span class="eyebrow">Tela 4 de 4</span>
+      <h2>Resumo e publicação</h2>
+      <p class="muted">Confira os dados antes de publicar. Nada foi publicado ainda.</p>
+
+      <dl class="summary-list">
+        <div><dt>Ambiente</dt><dd id="sumEnvironment">Local (localhost)</dd></div>
+        <div><dt>Conta Cloudflare</dt><dd id="sumAccount"></dd></div>
+        <div><dt>Destino</dt><dd id="sumTarget"></dd></div>
+        <div><dt>Endereço escolhido</dt><dd id="sumAddress"></dd></div>
+        <div><dt>Ajuste de domínio</dt><dd id="sumAdjustment"></dd></div>
+        <div><dt>Administrador</dt><dd id="sumAdmin"></dd></div>
+        <div><dt>Forma de login</dt><dd id="sumLogin"></dd></div>
+      </dl>
+
+      <div class="alert alert-warn">Os segredos do Worker (FACTORY_MASTER_KEY e FACTORY_SETUP_TOKEN) serão gerados na memória deste assistente e gravados direto no Worker. Eles não serão salvos em arquivos do repositório.</div>
+
+      <div id="error4" class="alert alert-error" role="alert" hidden></div>
+
+      <div class="form-actions form-actions-between">
+        <button type="button" class="btn btn-ghost" id="backTo3">Voltar</button>
+        <button type="button" class="btn btn-primary" id="publishBtn">Publicar meu site</button>
+      </div>
+    </div>
+
+    <div id="progressPane" hidden>
+      <span class="eyebrow">Publicação</span>
+      <h2 id="progressTitle">Publicando…</h2>
+      <p id="progressHint" class="muted">Não feche esta janela enquanto o assistente publica e configura o Worker.</p>
+      <ul class="job-steps" id="jobSteps"></ul>
+      <div id="jobError" class="alert alert-error" hidden role="alert"></div>
+      <div id="finalBox" class="final-box" hidden>
+        <h2>Publicação concluída</h2>
+        <p id="finalMessage" class="muted"></p>
+        <div id="finalNotice" class="alert alert-warn" hidden></div>
+        <div class="form-actions">
+          <a id="openAdminLink" class="btn btn-primary" target="_blank" rel="noopener">Abrir painel</a>
+          <a id="openSiteLink" class="btn btn-ghost" target="_blank" rel="noopener">Ver site</a>
+          <button type="button" class="btn btn-ghost" id="closeWizardBtn">Fechar assistente</button>
+        </div>
+      </div>
+      <div class="form-actions" id="retryActions" hidden>
+        <button type="button" class="btn btn-primary" id="retryPublishBtn">Voltar ao resumo</button>
+      </div>
+      <div id="closeMessage" class="alert alert-ok" hidden role="status">Assistente encerrado. Você já pode fechar esta aba.</div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

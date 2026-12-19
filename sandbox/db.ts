@@ -83,6 +83,7 @@ export const MIGRATIONS: string[] = [
     error TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL
   )`,
+  `CREATE INDEX idx_agent_usage_created ON agent_usage (created_at)`,
 ];
 
 export function openDb(databases: Deps["databases"]) {
