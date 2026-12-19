@@ -146,7 +146,7 @@ export function renderSetupPage(options: {
             <input type="password" name="googleClientSecret" id="googleClientSecret" autocomplete="off">
           </label>
         </div>
-        <p class="hint">O Client Secret é cifrado com FACTORY_MASTER_KEY antes de ir para o banco. Se a chave mestra ainda não estiver cadastrada no Worker, cadastre-a primeiro.</p>
+        <p class="hint">O Client Secret é cifrado automaticamente pelo Worker antes de ir para o banco.</p>
       </div>
 
       <div id="formError" class="alert alert-error" role="alert" hidden></div>

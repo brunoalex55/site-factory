@@ -84,6 +84,12 @@ export const MIGRATIONS: string[] = [
     created_at INTEGER NOT NULL
   )`,
   `CREATE INDEX idx_agent_usage_created ON agent_usage (created_at)`,
+
+  `CREATE TABLE internal_keys (
+    name TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
 ];
 
 export function openDb(databases: Deps["databases"]) {

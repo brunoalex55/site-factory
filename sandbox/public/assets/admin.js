@@ -141,10 +141,6 @@
       checkItem(Boolean(overview.checklist.hasPublishedSite), "Publicar um site"),
     );
 
-    const warning = !settings.masterKeySet
-      ? el("div", { class: "alert alert-warn", text: "A chave mestra (FACTORY_MASTER_KEY) não está cadastrada neste Worker. Ela é necessária para guardar com segurança a chave de IA e o segredo do Google." })
-      : null;
-
     mount(el("div", {},
       el("div", { class: "page-head" },
         el("div", {},
@@ -152,7 +148,6 @@
           el("p", { text: "Visão geral do seu painel " + (overview.siteName || "Site Factory") + "." })
         )
       ),
-      warning,
       cards,
       el("section", { class: "section" },
         el("h2", { text: "Primeiros passos" }),
@@ -1005,9 +1000,6 @@
           el("p", { text: "Seus dados de acesso: " + me.email + (me.googleLinked ? " · Google vinculado" : "") })
         )
       ),
-      !settings.masterKeySet
-        ? el("div", { class: "alert alert-warn", text: "A chave mestra (FACTORY_MASTER_KEY) não está cadastrada neste Worker; sem ela não é possível salvar o segredo do Google nem chaves de IA." })
-        : null,
       el("section", { class: "section" }, el("h2", { text: "Nome do painel" }), nameForm),
       el("section", { class: "section" }, el("h2", { text: "Minha senha" }), passForm),
       el("section", { class: "section" }, el("h2", { text: "Login com Google" }), googleForm)
@@ -1325,9 +1317,6 @@
     },
       el("h2", { text: "Conexão com IA" }),
       el("p", { class: "muted", text: "A chave é cifrada com AES-GCM antes de ir para o banco e nunca volta para esta tela." }),
-      !settings.masterKeySet
-        ? el("div", { class: "alert alert-warn", text: "Cadastre o secret FACTORY_MASTER_KEY no Worker antes de salvar a chave de IA." })
-        : null,
       el("label", { class: "field" },
         el("span", { text: "Provedor (preenche a URL base)" }),
         (function () {

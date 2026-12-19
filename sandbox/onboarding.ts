@@ -82,7 +82,7 @@ export async function handleSetup(request: Request, deps: Deps, db: Db): Promise
   let encryptedGoogleSecret: string | null = null;
   if (google) {
     try {
-      encryptedGoogleSecret = await encryptJson(google.clientSecret, deps.secrets);
+      encryptedGoogleSecret = await encryptJson(google.clientSecret, deps.secrets, db);
     } catch (e) {
       return error(e instanceof Error ? e.message : "Não foi possível cifrar o segredo do Google.", 400);
     }

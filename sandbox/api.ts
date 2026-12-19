@@ -144,7 +144,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
         aiKeySet: Boolean(settings.ai_api_key_enc),
         aiModel: settings.ai_model,
         aiBaseUrl: settings.ai_base_url,
-        aiKeyError: Boolean(settings.ai_api_key_enc) && !publicSettings(settings, deps.secrets).masterKeySet,
+        aiKeyError: false,
       },
     });
   });
@@ -250,7 +250,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     const guard = await requireAdmin(request, db);
     if (!guard.ok) return guard.response;
     const settings = await readSettings(db);
-    return json({ settings: publicSettings(settings, deps.secrets) });
+    return json({ settings: publicSettings(settings) });
   });
 
   server.route("PUT", "/api/admin/settings", async (request) => {
@@ -314,7 +314,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     if (aiApiKey) {
       if (aiApiKey.length > 2000) return error("A chave de IA é longa demais.", 400);
       try {
-        updates.ai_api_key_enc = await encryptJson(aiApiKey, deps.secrets);
+        updates.ai_api_key_enc = await encryptJson(aiApiKey, deps.secrets, db);
       } catch (e) {
         return error(e instanceof Error ? e.message : "Não foi possível cifrar a chave de IA.", 400);
       }
@@ -325,7 +325,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     if (googleClientSecret) {
       if (googleClientSecret.length > 2000) return error("O Client Secret do Google é longo demais.", 400);
       try {
-        updates.google_client_secret_enc = await encryptJson(googleClientSecret, deps.secrets);
+        updates.google_client_secret_enc = await encryptJson(googleClientSecret, deps.secrets, db);
         updates.google_enabled = "1";
       } catch (e) {
         return error(e instanceof Error ? e.message : "Não foi possível cifrar o segredo do Google.", 400);
@@ -356,7 +356,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
 
     if (Object.keys(updates).length > 0) await setSettings(db, updates);
     const updated = await readSettings(db);
-    return json({ settings: publicSettings(updated, deps.secrets) });
+    return json({ settings: publicSettings(updated) });
   });
 
   server.route("POST", "/api/admin/settings/test-ai", async (request) => {
@@ -365,7 +365,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     const settings = await readSettings(db);
     if (!settings.ai_api_key_enc) return error("Salve uma chave de IA antes de testar a conexão.", 400);
     const apiKey = await readEncryptedKey(db, deps);
-    if (!apiKey) return error("Não foi possível ler a chave de IA. Confira o FACTORY_MASTER_KEY.", 400);
+    if (!apiKey) return error("Não foi possível ler a chave de IA. Salve a chave novamente no painel.", 400);
     const base = settings.ai_base_url.replace(/\/+$/, "");
     let response: Response;
     try {
@@ -393,7 +393,7 @@ async function readEncryptedKey(db: Db, deps: Deps): Promise<string | null> {
   try {
     const settings = await readSettings(db);
     if (!settings.ai_api_key_enc) return null;
-    return await decryptJson<string>(settings.ai_api_key_enc, deps.secrets);
+    return await decryptJson<string>(settings.ai_api_key_enc, deps.secrets, db);
   } catch {
     return null;
   }

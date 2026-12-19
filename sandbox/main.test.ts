@@ -348,46 +348,57 @@ export default function ({ test, assert }: Tests) {
     assert.equal(newLogin.status, 200);
   });
 
-  test("sem FACTORY_MASTER_KEY, configuração Google e chaves falham com instrução clara", async (app) => {
+  test("sem FACTORY_MASTER_KEY, Worker gera a chave interna e salva credenciais sem configuração manual", {
+    http: async (request) => {
+      const url = new URL(request.url);
+      if (url.href === "https://api.openai.com/v1/models") {
+        if (request.headers.get("Authorization") === "Bearer sk-teste-sem-mestra") {
+          return Response.json({ data: [{ id: "gpt-4o-mini" }] });
+        }
+        return new Response("unauthorized", { status: 401 });
+      }
+      return new Response("not mocked", { status: 500 });
+    },
+  }, async (app) => {
     const googleSetup = await app.fetch("/api/setup", {
       method: "POST",
       headers: JSON_HEADERS,
       body: JSON.stringify({
-        mode: "google",
+        mode: "both",
         email: "google@example.com",
+        password: "senha-forte-123",
         google: { clientId: "cid", clientSecret: "segredo-google" },
       }),
     });
-    assert.equal(googleSetup.status, 400);
-    assert(((await googleSetup.json()) as { error: string }).error.includes("FACTORY_MASTER_KEY"));
+    assert.equal(googleSetup.status, 201);
+    assert(!(await googleSetup.clone().text()).includes("segredo-google"));
 
-    const stillNeedsSetup = (await (await app.fetch("/api/setup/status")).json()) as { needsSetup: boolean };
-    assert.equal(stillNeedsSetup.needsSetup, true);
-
-    await setupPassword(app);
-    const { cookie } = await loginCookie(app);
+    const { cookie } = await loginCookie(app, "google@example.com", "senha-forte-123");
     const settings = (await (await app.fetch("/api/admin/settings", { headers: { Cookie: cookie } })).json()) as {
-      settings: { masterKeySet: boolean; aiKeySet: boolean; googleSecretSet: boolean };
+      settings: { masterKeySet: boolean; aiKeySet: boolean; googleSecretSet: boolean; googleEnabled: boolean };
     };
-    assert.equal(settings.settings.masterKeySet, false);
+    assert.equal(settings.settings.masterKeySet, true);
     assert.equal(settings.settings.aiKeySet, false);
-    assert.equal(settings.settings.googleSecretSet, false);
+    assert.equal(settings.settings.googleSecretSet, true);
+    assert.equal(settings.settings.googleEnabled, true);
 
     const saveKey = await app.fetch("/api/admin/settings", {
       method: "PUT",
       headers: adminHeaders(cookie),
       body: JSON.stringify({ aiApiKey: "sk-teste-sem-mestra" }),
     });
-    assert.equal(saveKey.status, 400);
-    assert(((await saveKey.json()) as { error: string }).error.includes("FACTORY_MASTER_KEY"));
+    assert.equal(saveKey.status, 200);
+    assert(!(await saveKey.clone().text()).includes("sk-teste-sem-mestra"));
+    const saveKeyBody = (await saveKey.json()) as { settings: { aiKeySet: boolean } };
+    assert.equal(saveKeyBody.settings.aiKeySet, true);
 
-    const saveGoogle = await app.fetch("/api/admin/settings", {
-      method: "PUT",
+    const tested = await app.fetch("/api/admin/settings/test-ai", {
+      method: "POST",
       headers: adminHeaders(cookie),
-      body: JSON.stringify({ googleClientId: "cid", googleClientSecret: "segredo-google", googleEnabled: true }),
+      body: "{}",
     });
-    assert.equal(saveGoogle.status, 400);
-    assert(((await saveGoogle.json()) as { error: string }).error.includes("FACTORY_MASTER_KEY"));
+    assert.equal(tested.status, 200);
+    assert.equal(await tested.json(), { ok: true, models: 1 });
   });
 
   test("configurações de IA cifradas, teste de conexão e remoção da chave", {

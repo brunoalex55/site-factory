@@ -54,9 +54,7 @@ export function inputBudgetChars(settings: SettingsRow): number {
   return inputTokens * 4;
 }
 
-import { masterKeyAvailable } from "./crypto.ts";
-
-export function publicSettings(settings: SettingsRow, secrets?: Deps["secrets"]) {
+export function publicSettings(settings: SettingsRow) {
   return {
     siteName: settings.site_name,
     aiBaseUrl: settings.ai_base_url,
@@ -70,7 +68,7 @@ export function publicSettings(settings: SettingsRow, secrets?: Deps["secrets"])
     googleSecretSet: Boolean(settings.google_client_secret_enc),
     googleEnabled: settings.google_enabled === "1",
     inputBudgetChars: inputBudgetChars(settings),
-    masterKeySet: secrets ? masterKeyAvailable(secrets) : false,
+    masterKeySet: true,
   };
 }
 
@@ -81,7 +79,7 @@ export async function saveSecretSetting(
   value: unknown,
 ): Promise<void> {
   if (typeof value !== "string" || !value.trim()) return;
-  const encrypted = await encryptJson(value.trim(), secrets);
+  const encrypted = await encryptJson(value.trim(), secrets, db);
   await setSettings(db, { [key]: encrypted });
 }
 
@@ -90,7 +88,7 @@ export async function readEncryptedSetting<T>(db: Db, secrets: Deps["secrets"], 
   const payload = settings[key];
   if (!payload) return null;
   try {
-    return await decryptJson<T>(payload, secrets);
+    return await decryptJson<T>(payload, secrets, db);
   } catch {
     return null;
   }

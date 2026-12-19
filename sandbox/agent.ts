@@ -95,7 +95,7 @@ export async function generateSiteContent(
     apiKey = null;
   }
   if (!apiKey) {
-    throw new AgentError("Não foi possível ler a chave de IA. Confira o FACTORY_MASTER_KEY do Worker.", 400);
+    throw new AgentError("Não foi possível ler a chave de IA. Salve a chave novamente no painel.", 400);
   }
 
   const briefing = prepareBriefing(briefingInput, settings);

@@ -389,7 +389,7 @@ export async function saveGoogleCredentials(
   clientSecret: string,
 ): Promise<void> {
   if (!clientId || !clientSecret) throw new Error("Informe o Client ID e o Client Secret do Google.");
-  const encrypted = await encryptJson(clientSecret, secrets);
+  const encrypted = await encryptJson(clientSecret, secrets, db);
   await setSettings(db, { google_client_id: clientId.trim(), google_client_secret_enc: encrypted, google_enabled: "1" });
 }
 
