@@ -97,7 +97,7 @@ sequenceDiagram
     W-->>V: Site HTML
 ```
 
-If the slug does not exist or is a draft: friendly 404. If no primary site is published, `/` shows the Factory landing page with a link to `/admin`.
+If the slug does not exist or is a draft: friendly 404. With no published primary site, `/` redirects to `/setup` while no administrator exists; after the first administrator is created, it shows the Factory landing page with a link to `/admin`.
 
 ### 5.2 Administrator signs in and manages
 
@@ -180,7 +180,7 @@ Migrations are a SQL list executed once, in order; to evolve the schema, append 
 
 ## 7. Routing and multi-site isolation
 
-- `/` → published primary site, if any; otherwise the Factory landing page.
+- `/` → published primary site, if any; with no primary site, redirects to `/setup` while no administrator exists; afterwards, the Factory landing page.
 - `/s/:slug` → published site with that slug.
 - `/admin`, `/setup`, `/admin/login` → backoffice and initial setup.
 - `/api/*` → public setup/login APIs and admin APIs.

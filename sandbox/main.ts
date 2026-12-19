@@ -25,8 +25,9 @@ export default function main(deps: Deps) {
   server.route("GET", "/", async (request) => {
     const primary = await renderRootSite(db, request);
     if (primary) return primary;
-    const settings = await readSettings(db);
     const needsSetup = (await adminCount(db)) === 0;
+    if (needsSetup) return redirect("/setup");
+    const settings = await readSettings(db);
     return html(renderLanding({ siteName: settings.site_name, needsSetup }));
   });
 

@@ -80,7 +80,7 @@ Every push to `main` runs the Redoma tests and only then deploys. `npm ci` runs 
 
 In the Cloudflare dashboard, under **Workers & Pages → Create → Connect to Git** (Create Application), pick the private `site-factory` repository and keep the suggested deploy command (`npm run deploy`). Cloudflare runs `npm ci` — the `preinstall` (`scripts/bootstrap.mjs`) downloads `redoma/` and `deps/` from the public Redoma repository — and then runs checks/tests before publishing. Nothing needs to run on your computer.
 
-After the first deploy, open `https://<address>/` and click **Configure** (`/setup`) to create the first administrator. The `/setup` page has the **Cloudflare (Create Application)** radio selected and explains where to set Worker secrets in the Cloudflare dashboard. If you prefer the local wizard later, the terminal path still works.
+After the first deploy, open `https://<address>/` (or `/setup`) to create the first administrator. The `/setup` page has the **Cloudflare (Create Application)** radio selected and explains where to set Worker secrets in the Cloudflare dashboard. It writes the configuration to the already deployed Worker's own SQLite database, without asking for a Cloudflare token in the browser. If you prefer the local wizard later, the terminal path still works.
 
 ### C. Deploy and configure with the local wizard (Local environment)
 

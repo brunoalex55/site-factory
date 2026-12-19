@@ -119,7 +119,7 @@ API error format: `{ "error": "message" }` with an appropriate status (400 valid
 
 | Method | Route | Description |
 |---|---|---|
-| GET | `/` | Published primary site or Factory landing page |
+| GET | `/` | Published primary site; with no primary site, redirects to `/setup` if no administrator exists; afterwards, the Factory landing page |
 | GET | `/s/:slug` | Published site (friendly 404 if not published/missing); records a view |
 | GET | `/healthz` | `{ "ok": true, "name": "site-factory" }` |
 | GET | `/setup` | Initial setup page (redirects if an admin exists) |

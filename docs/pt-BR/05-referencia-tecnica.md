@@ -119,7 +119,7 @@ Formato de erro das APIs: `{ "error": "mensagem em português" }` com status ade
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/` | Site principal publicado ou página institucional do Factory |
+| GET | `/` | Site principal publicado; sem site principal, redireciona para `/setup` se não houver administrador; depois, página institucional do Factory |
 | GET | `/s/:slug` | Site publicado (404 amigável se não publicado/inexistente); registra visualização |
 | GET | `/healthz` | `{ "ok": true, "name": "site-factory" }` |
 | GET | `/setup` | Página de configuração inicial (redireciona se já houver admin) |

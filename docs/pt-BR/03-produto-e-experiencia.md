@@ -135,7 +135,7 @@ Falhas mostram mensagem em português com causa provável e próximo passo (ex.:
 
 Na Cloudflare, em **Workers & Pages → Create Application → Connect to Git** (ou equivalente “Create Application” do painel), você conecta este repositório privado e publica o Worker. O Cloudflare executa o build com `npm install`/`npm ci` (o `preinstall` baixa `redoma/` e `deps/` do Redoma) e `npm run deploy`; não é preciso rodar nada no computador.
 
-Depois de publicado, ao abrir `https://<endereço>/` aparece um link **“Configurar”** para `/setup`. Essa página é o próprio instalador servido pelo Worker e usa o mesmo componente de configuração com o radio **Cloudflare (Create Application)** marcado. Ela só funciona enquanto não existir administrador; se `FACTORY_SETUP_TOKEN` estiver definido, exige o token; depois do primeiro administrador criado, `/setup` redireciona para `/admin/login`.
+Depois de publicado, abrir `https://<endereço>/` leva direto para `/setup` enquanto não existir administrador (depois, `/` mostra a página institucional com link para `/admin`). Essa página é o próprio instalador servido pelo Worker e usa o mesmo componente de configuração com o radio **Cloudflare (Create Application)** marcado. Ela só funciona enquanto não existir administrador; se `FACTORY_SETUP_TOKEN` estiver definido, exige o token; depois do primeiro administrador criado, `/setup` redireciona para `/admin/login`. Nenhum token da Cloudflare é colado no navegador: a configuração é gravada no banco SQLite do próprio Worker.
 
 No modo Cloudflare, a página:
 

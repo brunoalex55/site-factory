@@ -97,7 +97,7 @@ sequenceDiagram
     W-->>V: HTML do site
 ```
 
-Se o slug não existe ou é rascunho: 404 amigável. Se não há site principal publicado, `/` mostra a página institucional do Factory com link para `/admin`.
+Se o slug não existe ou é rascunho: 404 amigável. Sem site principal publicado, `/` redireciona para `/setup` enquanto não existir administrador; depois do primeiro administrador, mostra a página institucional do Factory com link para `/admin`.
 
 ### 5.2 Administrador entra e gerencia
 
@@ -180,7 +180,7 @@ Migrações são uma lista de SQL executada uma vez, em ordem; para evoluir o sc
 
 ## 7. Roteamento e isolamento multi-site
 
-- `/` → site principal publicado, se existir; senão, página institucional do Factory.
+- `/` → site principal publicado, se existir; sem site principal, redireciona para `/setup` enquanto não houver administrador; depois, página institucional do Factory.
 - `/s/:slug` → site publicado com aquele slug.
 - `/admin`, `/setup`, `/admin/login` → backoffice e configuração inicial.
 - `/api/*` → APIs públicas de setup/login e APIs administrativas.

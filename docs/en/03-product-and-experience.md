@@ -135,7 +135,7 @@ Failures show a plain message with probable cause and next step (e.g. “The tok
 
 In Cloudflare, under **Workers & Pages → Create Application → Connect to Git** (or the dashboard's equivalent “Create Application”), you connect this private repository and publish the Worker. Cloudflare runs the build with `npm install`/`npm ci` (the `preinstall` downloads `redoma/` and `deps/` from Redoma) and `npm run deploy`; nothing needs to run on your computer.
 
-Once published, opening `https://<address>/` shows a **“Configure”** link to `/setup`. That page is the installer served by the Worker itself and uses the same setup component with the **Cloudflare (Create Application)** radio selected. It only works while no administrator exists; if `FACTORY_SETUP_TOKEN` is set, it requires the token; after the first administrator is created, `/setup` redirects to `/admin/login`.
+Once published, opening `https://<address>/` takes you straight to `/setup` while no administrator exists (afterwards, `/` shows the landing page with a link to `/admin`). That page is the installer served by the Worker itself and uses the same setup component with the **Cloudflare (Create Application)** radio selected. It only works while no administrator exists; if `FACTORY_SETUP_TOKEN` is set, it requires the token; after the first administrator is created, `/setup` redirects to `/admin/login`. No Cloudflare token is pasted in the browser: the configuration is written to the Worker's own SQLite database.
 
 In Cloudflare mode, the page:
 

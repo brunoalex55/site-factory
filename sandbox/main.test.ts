@@ -50,15 +50,9 @@ export default function ({ test, assert }: Tests) {
     assert.equal(await health.json(), { ok: true, name: "site-factory" });
 
     const home = await app.fetch("/");
-    assert.equal(home.status, 200);
-    assert(home.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'none'") === true);
-    assert.equal(home.headers.get("X-Frame-Options"), "DENY");
-    assert.equal(home.headers.get("X-Content-Type-Options"), "nosniff");
-    assert.equal(home.headers.get("X-Robots-Tag"), null);
-    const homeHtml = await home.text();
-    assert(homeHtml.includes("Site Factory"));
-    assert(homeHtml.includes("/setup"));
-    assert.equal(homeHtml.includes("noindex"), false);
+    assert.equal(home.status, 302);
+    assert.equal(home.headers.get("Location"), "/setup");
+    assert.equal(home.headers.get("Cache-Control"), "no-store");
 
     const admin = await app.fetch("/admin");
     assert.equal(admin.status, 302);
@@ -99,6 +93,17 @@ export default function ({ test, assert }: Tests) {
     assert.equal(body.admin.email, "admin@example.com");
     assert.equal(body.admin.hasPassword, true);
     assert.equal(body.next, "/admin/login");
+
+    const landing = await app.fetch("/");
+    assert.equal(landing.status, 200);
+    assert(landing.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'none'") === true);
+    assert.equal(landing.headers.get("X-Frame-Options"), "DENY");
+    assert.equal(landing.headers.get("X-Content-Type-Options"), "nosniff");
+    assert.equal(landing.headers.get("X-Robots-Tag"), null);
+    const landingHtml = await landing.text();
+    assert(landingHtml.includes("Site Factory"));
+    assert(landingHtml.includes("/admin"));
+    assert.equal(landingHtml.includes("noindex"), false);
 
     const status = (await (await app.fetch("/api/setup/status")).json()) as { needsSetup: boolean };
     assert.equal(status.needsSetup, false);
