@@ -13,7 +13,7 @@
 // The source can be pinned in package.json:
 //   "redoma": { "updateFrom": "https://github.com/OWNER/REPO.git#main" }
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,6 +66,33 @@ function engineVersion() {
   }
 }
 
+// The engine currently generates `wrangler.jsonc` with `assets.not_found_handling`
+// and a 2026 compatibility date. Since 2025-04-01 Cloudflare serves the static
+// 404 page for browser navigation requests (Sec-Fetch-Mode: navigate) without
+// invoking the Worker, so every server-rendered route breaks in the browser.
+// This flag restores the old Worker-first behavior for navigation requests.
+// Remove this workaround once the Redoma engine includes the flag itself.
+function applyEnginePatch() {
+  const target = join(ENGINE, "tools", "config.ts");
+  if (!existsSync(target)) return;
+  const text = readFileSync(target, "utf8");
+  if (text.includes("assets_navigation_has_no_effect")) return;
+  const needle = "compatibility_date: COMPATIBILITY_DATE,";
+  if (!text.includes(needle)) {
+    fail(
+      "Não foi possível aplicar o ajuste de compatibilidade do Redoma.",
+      "Atualize o Redoma ou remova o ajuste em scripts/bootstrap.mjs.",
+    );
+  }
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const insert = [
+    needle,
+    "    // Navigation requests must reach the Worker even with a custom 404 page.",
+    '    compatibility_flags: ["assets_navigation_has_no_effect"],',
+  ].join(eol);
+  writeFileSync(target, text.replace(needle, insert));
+}
+
 function alreadyInstalled() {
   return existsSync(join(ENGINE, "cli.js")) && existsSync(join(DEPS, "index.ts"));
 }
@@ -112,6 +139,7 @@ function download(source) {
 }
 
 if (alreadyInstalled() && !FORCE) {
+  applyEnginePatch();
   say(`✓ Redoma ${engineVersion()} já está em redoma/ e deps/.`);
   process.exit(0);
 }
@@ -129,6 +157,8 @@ try {
 } finally {
   fetched.cleanUp();
 }
+
+applyEnginePatch();
 
 if (!alreadyInstalled()) {
   fail("O download terminou, mas redoma/ e deps/ não ficaram completos.", "Tente novamente com `node scripts/bootstrap.mjs --force`.");
