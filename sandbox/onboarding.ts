@@ -42,7 +42,9 @@ export async function handleSetup(request: Request, deps: Deps, db: Db): Promise
   }
 
   const body = (await readJson<SetupBody>(request)) ?? {};
-  const mode = body.mode === undefined || body.mode === null ? "password" : String(body.mode);
+  // O login do BackOffice é preferencialmente pelo Google; senha fica como opção.
+  const fallbackMode = body.google && typeof body.google === "object" ? "google" : "password";
+  const mode = body.mode === undefined || body.mode === null ? fallbackMode : String(body.mode);
   if (mode !== "password" && mode !== "google" && mode !== "both") {
     return error("Escolha como entrar no painel: e-mail e senha, Google ou ambos.", 400);
   }

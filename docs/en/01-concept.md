@@ -1,106 +1,74 @@
-# 01 — Concept
+# 01 - Concept
 
-[Index](../../README.md) · [Português](../pt-BR/01-conceito.md) · Next: [Architecture](02-architecture.md)
+**Site Factory** is a dynamic website factory that runs 100% on Cloudflare, built on top of the [Redoma](https://github.com/Moljud-Open-Source/Redoma) engine. A single Worker publishes multiple sites from configuration and content stored in the Durable Object SQLite database; the same code serves Mateus's real personal site, the BackOffice and the sites created in the panel.
 
-## 1. The problem
+## 1. Problem
 
-Launching a new website usually repeats the same steps for every project: create a repository, set up hosting, install a database, build authentication, integrate a content generator, configure analytics and deploy. For non-programmers, each step is a barrier; for programmers, it is repetitive work on every project.
+Building and maintaining websites usually requires a repository, a deploy and a developer for every copy change. Moljud needs sites published fast, editable by non-technical people and integrable with its Workers (Chancela, Task Manager, Finance Manager and Moljud Research), without a VPS and without spreading secrets across files.
 
-## 2. The idea in one sentence
+## 2. Idea in one sentence
 
-**A single Worker on Cloudflare that works as a site factory:** the administrator opens the backoffice, enters a briefing, an AI agent builds the structured content, the site is reviewed and published at its own address — with no new repository and no new deploy.
+One Worker with its own database, a visual BackOffice, Google-first sign-in and an optional AI agent publishes one-page sites and serves the real personal site; each Moljud environment remains a separate Worker, linked only by URL and an encrypted key.
 
 ## 3. What the product solves
 
-| Before (per site) | With Site Factory |
-|---|---|
-| New repository and new deploy | A new site is a database record; it is live in seconds |
-| Hosting, HTTPS and database configured by hand | Everything comes from Cloudflare and Redoma |
-| Login and permissions implemented from scratch | Built-in own administrator login; optional Google |
-| AI keys spread across files | Key entered in the backoffice and encrypted in the database |
-| Analytics with cookies and third-party scripts | Counted by the Worker itself, cookie-less |
-| Prompt and AI cost without control | Agent settings screen with context window and presets |
-| Every text change needs a programmer | Visual section editor in the backoffice; AI helps write |
+- Serves Mateus's real site (pages, styles, scripts and icons) at `/` while no other primary site is published.
+- Lets you create, edit, preview, publish and promote one-page sites at `/s/<slug>` or at the root.
+- Provides a Portuguese BackOffice with tabs **Home, Sites, Connections, Contacts, Analytics, Admins, Account and login, Domains and AI and context**.
+- Uses Google as the preferred login and lets you allow any Gmail in **Admins** without a password.
+- Connects other Moljud Workers (Chancela, Task Manager, Finance Manager, Moljud Research, Redoma, another Site Factory or a custom Worker) with `/healthz` testing.
+- Receives contacts from the real site form and any other site and manages them in the BackOffice.
+- Optionally accepts central Chancela sign-in through `CHANCELA_URL` and `CHANCELA_API_KEY` secrets.
+- Offers two setup modes: local wizard (`npm run setup`, `127.0.0.1:4321`) or `/setup` on the published Worker.
 
-### What it delivers in practice
+## 4. What it is — and what it is not
 
-1. **Briefing-driven site creation:** name, type, audience, services, tone and colors ⇒ validated JSON content.
-2. **Instant publishing:** `/s/<slug>` for each site; a published site can be marked as primary and serve the root `/`.
-3. **Complete, simple backoffice:** sites, API keys, agent/context window, analytics and account.
-4. **Security from day one:** password hashing, sessions, CSRF protection, login throttling, encryption of secrets and HTML escaping.
-5. **Low-cost operation:** Cloudflare's free plan is enough to start; the only variable cost is AI provider usage.
+**It is:** a multi-site Cloudflare factory; a full BackOffice; a visual editor + AI generation; a per-site public agent; cookie-less analytics; a configurator able to deploy the Factory alone or a Moljud component stack.
 
-## 4. What the product is — and what it is not
-
-### It is
-
-- A **section-based site factory** (hero, services, features, about, testimonials, FAQ, call to action, contact), combined into templates such as Editorial consultancy (dark/serif visual with indicators, topics/technologies, table of contents, career/experience, projects/open source and now/in progress), Consultancy, Landing page, Portfolio and Service Catalog.
-- An **administrative panel** in Brazilian Portuguese, designed for a non-technical person, with safe defaults and advanced options hidden away.
-- **One production environment** (logical multi-site): every site lives in the same Worker and database, isolated by record, slug and domain.
-
-### It is not (MVP)
-
-- A drag-and-drop visual builder with unlimited layouts.
-- A physically separate environment per client (another Worker/repository per site). That is left for future enterprise needs.
-- A system with VPS, Docker, external database or a Node process in production. **Node runs only on the user's computer** to install dependencies, run tests and run the setup wizard.
-- A public chat widget on every site (the MVP agent is the builder in the backoffice; the public chat is a natural evolution reusing the same base).
+**It is not (MVP):** a store, payments, customer accounts, a packer that merges every repository into one Worker, or a secrets repository. Tokens and keys stay in memory in the local wizard, in Worker/Cloudflare secrets or encrypted in the database.
 
 ## 5. Core concepts
 
-| Concept | Definition |
+| Concept | Meaning |
 |---|---|
-| **Factory** | The `site-factory` Worker deployed on Cloudflare; holds the backoffice, sites, database and APIs. |
-| **Redoma** | The TypeScript engine/template the Factory is built on. It is not a separate environment; it is the base code. |
-| **Site** | Record with `slug`, name, template, theme, JSON content, briefing and status (`draft` or `published`). |
-| **Section** | Typed content block (e.g. `hero`, `services`, `faq`) with validated fields. |
-| **Template** | Starting set of sections and colors for a site type (Editorial consultancy, Consultancy, Landing, Portfolio, Catalog). |
-| **Theme** | Site colors (primary, background, surface, text and accent), validated as hex values. |
-| **Briefing** | Short text describing the business, used by the AI agent to generate or regenerate content. |
-| **Builder agent** | Backoffice module that calls an OpenAI-compatible provider and returns JSON validated against the allowed sections. |
-| **Context window** | The agent's token budget: room for instructions + briefing, bounded by the model window minus the response reserve. |
-| **Primary site** | Published site marked to answer at the Factory root `/`. |
-| **Preview** | Rendering of the saved site, visible only to authenticated administrators. |
-| **Published / draft** | `published` is visible to visitors; `draft` only appears in backoffice preview. |
-| **Cookie-less analytics** | View records in the database: site, path, day, country, device and referrer; no stored IP address. |
-| **Master key** | Worker secret `FACTORY_MASTER_KEY`, used to encrypt/decrypt secrets stored in the database (AI key, Google secret). |
-| **Local wizard** | Node program run on the computer that opens `http://localhost:4321`, guides setup and deploys. Optionally acts as a **Moljud component orchestrator**, deploying Chancela, task-manager, finance-manager and moljud-research as separate Workers. |
-| **Environment** | Where a part of the system runs: local computer (wizard/development), GitHub (code and deploy) and Cloudflare (production). |
+| **Site Factory** | This Worker and its BackOffice (`/admin`). |
+| **Site** | Database record (name, slug, template, theme, SEO, agent, content, status, primary). |
+| **Primary site** | Published site with `is_primary`; when present it is served at `/`. Otherwise `/` serves Mateus's real site. |
+| **Real site** | Faithful Mateus Moutinho HTML/CSS/JS embedded in `sandbox/mateus-home.ts` and `sandbox/public/{style,scripts,versions}`. |
+| **BackOffice** | Authenticated interface at `/admin` (formerly called “Painel” in Mateus's repository). |
+| **Connection** | Record of another Moljud Worker: name, kind, URL and encrypted `chk_...`/service key, with last `/healthz` status and latency. |
+| **Contact** | Request received on `POST /api/contact-requests` and shown in the Contacts tab. |
+| **Chancela** | Optional Moljud central login/SSO Worker. Here it is an alternative sign-in entry when configured. |
+| **Master key** | Worker secret `FACTORY_MASTER_KEY`, used to encrypt/decrypt secrets in the database. |
+| **Configurator** | Local wizard (4 screens) or `/setup`; it guides, validates Cloudflare, generates secrets and deploys components. |
 
 ## 6. People and use cases
 
-- **Delivery owner (you):** creates accounts, generates the Cloudflare token, answers the wizard screens, approves the demo site and follows the backoffice.
-- **Backoffice administrator:** creates and edits sites, enters the AI key, tunes the agent context, publishes and checks analytics.
-- **Visitor:** opens the public site at `/s/<slug>` or a custom domain; no login and no cookie tracking.
-- **Developer/coding agent:** implements and maintains code in `sandbox/`, follows Redoma rules and runs tests before every push.
-
-Example uses: consultancy website, product launch landing page, professional portfolio, service catalog, product/service page with FAQ and contact.
+- **Mateus / site owner:** views the real site at `/`, signs in with Google and uses the BackOffice.
+- **Moljud administrator:** adds allowed Gmails, connects Workers, follows contacts and analytics.
+- **Non-technical team:** creates and edits sites in the visual editor, without deploys.
+- **Operator/developer:** runs `npm run setup`, picks components and address, deploys production or sandbox.
 
 ## 7. Environments
 
-The system has **one production environment containing every site** plus supporting environments that do not host the site:
-
-![Environments diagram](../diagrams/environments.svg)
-
-1. **Local computer:** graphical wizard (`localhost:4321`) used once to configure and deploy; `npm run dev` for development with separate local data.
-2. **GitHub (private):** source code, history, Secrets and GitHub Actions; every push to `main` tests and deploys.
-3. **Cloudflare (production):** the `site-factory` Worker, Durable Object SQLite database, `/admin` backoffice and every site; optionally, other Moljud Workers (Chancela and apps) deployed through the wizard orchestrator, each with its own URL, database and secrets.
-4. **External services:** AI provider (OpenAI, OpenRouter, Groq etc.) and Google (optional login). They keep no Factory data beyond what is sent in each call.
-
-Access details and addresses are in [Product and experience](03-product-and-experience.md) and [Deployment](04-deployment-and-operations.md).
+- **Local (localhost):** wizard at `http://127.0.0.1:4321`; Cloudflare token and secrets live in memory only; publishes through the Cloudflare API. Never writes secrets to repository files.
+- **Cloudflare (Create Application):** repository connected in the Cloudflare dashboard; the Worker is published by the build and initial setup happens at `/setup`.
+- **Moljud (optional):** the wizard can also publish `chancela`, `task-manager`, `finance-manager` and `moljud-research`, each as a separate Worker with its own URL, database and secrets; Redoma is the engine and Chancela is the apps' SSO.
+- **Sandbox/staging:** `npm run deploy:sandbox` publishes a separate Worker (`site-factory-sandbox`) without touching production.
 
 ## 8. Product principles
 
-1. **Simple by default:** three screens to configure; forms instead of JSON for beginners; presets instead of technical numbers whenever possible.
-2. **No VPS:** everything on Cloudflare Workers; Node only on the computer as a tool.
-3. **One deploy, many sites:** creating a site is a database operation, not infrastructure work.
-4. **Secure by default:** secrets never in the repository; hashed passwords; secure sessions; AI keys encrypted and always masked when returned to the screen.
-5. **Human language:** every message and error is actionable and written for a non-technical audience (the UI ships in Brazilian Portuguese first).
-6. **Transparency:** optional items (Google, AI) can be skipped and configured later.
+1. **Simple for editors**, powerful for operators.
+2. **Google first**, password available when needed.
+3. **No secrets in Git**; keys encrypted or stored as secrets.
+4. **Portuguese UI**; docs kept in sync in pt-BR/en.
+5. **Independent environments:** separate Workers linked by URL + credential.
+6. **Faithful to the real site:** original icons, styles, pages and scripts preserved.
 
 ## 9. Success criteria
 
-- A non-technical person can configure and publish in a few minutes following the wizard.
-- Creating a second site needs no terminal, no new repository and no deploy.
-- The agent generates a valid site from a briefing; without an AI key, sites can still be created and edited manually.
-- No key ever appears in the repository, logs or back in the UI after saving.
-- Site visits show up in the backoffice without cookies or third-party scripts.
+- The real site appears at `/` with working visual/links, preserved icons and working chatbot/contact.
+- A Gmail added in the BackOffice signs in with Google without a password; an unauthorized Gmail gets a clear message.
+- `npm run test` passes (68 tests) and no secret is versioned.
+- Connections, contacts, sites, admins, domains and AI are manageable from the BackOffice.
+- The configurator deploys from the isolated Site Factory up to the full Moljud stack with a manual-steps checklist.

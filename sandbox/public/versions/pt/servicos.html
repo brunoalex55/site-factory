@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Serviços — Mateus Moutinho</title>
+    <meta name="description" content="Serviços de Mateus Moutinho: suporte de implementação do Emissário, aplicações backoffice e POCs e MVPs.">
+    <meta name="theme-color" content="#0a0a0b">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='36' fill='%23f4f2ee' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="../../style/base.css">
+    <link rel="stylesheet" href="../../style/servicos.css">
+    <script src="../../scripts/main.js"></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="brand" href="index.html">Mateus Moutinho</a>
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+            <nav class="site-nav" id="site-nav" aria-label="Principal">
+                <ul>
+                    <li><a href="carreira.html">Carreira</a></li>
+                    <li><a href="projetos_open_source.html">Open Source</a></li>
+                    <li><a href="projetos_que_estou_trabalhando.html">Em andamento</a></li>
+                    <li><a href="servicos.html" aria-current="page">Serviços</a></li>
+                    <li><a href="contato.html">Contato</a></li>
+                    <li><a class="site-nav__cta" href="chatbot.html">Falar com a Iris</a></li>
+                    <li><a class="lang-switch" href="../en/servicos.html" hreflang="en" lang="en"><span class="lang-switch__code">EN</span><span class="lang-switch__name">English</span></a></li>
+                </ul>
+            </nav>
+            <button class="theme-toggle" type="button" aria-label="Tema claro" aria-pressed="false">
+                <svg class="theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <svg class="theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main id="conteudo">
+        <section class="page-head container">
+            <div class="page-head__grid">
+                <div>
+                    <p class="eyebrow reveal" data-scramble>04 — Serviços</p>
+                    <h1 class="display reveal" style="--d: 0.1s">Serviços</h1>
+                </div>
+                <p class="lead reveal" style="--d: 0.2s">Três formatos de trabalho, da implementação do Emissário ao SaaS construído do zero.</p>
+            </div>
+        </section>
+
+        <section class="section container" aria-labelledby="servicos-titulo">
+            <h2 class="sr-only" id="servicos-titulo">Lista de serviços</h2>
+
+            <div class="services">
+                <article class="service" id="chatbot" aria-labelledby="chatbot-titulo">
+                    <div class="service__intro reveal">
+                        <p class="eyebrow">Serviço 01</p>
+                        <h3 class="title service__title" id="chatbot-titulo">Chatbots com o <span class="italic">Emissário</span></h3>
+                        <p class="lead service__summary">Suporte de implementação do Emissário: um agente de IA público no seu site, controlado por você.</p>
+                    </div>
+
+                    <div class="service__details reveal" style="--d: 0.05s">
+                        <div class="includes">
+                            <h4 class="eyebrow">Site</h4>
+                            <p>Um site completo, com formulário de contato e as páginas que você escolher.</p>
+                        </div>
+                        <div class="includes">
+                            <h4 class="eyebrow">Agente de IA</h4>
+                            <p>Um agente de IA público, no estilo GPT, controlado pelo backoffice.</p>
+                        </div>
+                        <div class="includes">
+                            <h4 class="eyebrow">Backoffice</h4>
+                            <ul>
+                                <li>Controle sobre os agentes</li>
+                                <li>Custo máximo por IP</li>
+                                <li>Custo máximo diário</li>
+                                <li>Controle de tokens de LLM</li>
+                                <li>Vínculo com o repositório git do front-end</li>
+                                <li>Vínculo com o repositório git das sources do agente</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <aside class="price-tag spotlight reveal" style="--d: 0.1s" aria-label="Disponibilidade do serviço de chatbots">
+                        <div class="price-tag__row">
+                            <p class="price-tag__value"><small>Status</small>Alpha</p>
+                            <p class="price-tag__label">O Emissário ainda está em fase alpha.</p>
+                        </div>
+                        <p class="price-tag__note">Suporte de implementação a partir de outubro.</p>
+                        <a class="btn btn--solid" href="contato.html?servico=chatbot">Tenho interesse</a>
+                    </aside>
+                </article>
+
+                <article class="service" id="backoffice" aria-labelledby="backoffice-titulo">
+                    <div class="service__intro reveal">
+                        <p class="eyebrow">Serviço 02</p>
+                        <h3 class="title service__title" id="backoffice-titulo">Aplicações <span class="italic">Backoffice</span></h3>
+                        <p class="lead service__summary">Sistemas internos que automatizam a operação do seu negócio.</p>
+                    </div>
+
+                    <div class="service__details reveal" style="--d: 0.05s">
+                        <div class="includes">
+                            <h4 class="eyebrow">Ideal para</h4>
+                            <ul>
+                                <li>Automação de processos internos</li>
+                                <li>Painéis administrativos e controle de operações</li>
+                                <li>Integrações entre sistemas</li>
+                            </ul>
+                        </div>
+                        <div class="includes">
+                            <h4 class="eyebrow">Experiência</h4>
+                            <p>Construída automatizando backoffice para bancos na OUI.</p>
+                        </div>
+                    </div>
+
+                    <aside class="price-tag spotlight reveal" style="--d: 0.1s" aria-label="Valor do serviço de aplicações backoffice">
+                        <div class="price-tag__row">
+                            <p class="price-tag__value"><small>A partir de</small>R$ 2.000</p>
+                        </div>
+                        <p class="price-tag__note">Valor base — pode mudar dependendo da complexidade.</p>
+                        <a class="btn btn--solid" href="contato.html?servico=backoffice">Solicitar</a>
+                    </aside>
+                </article>
+
+                <article class="service" id="saas" aria-labelledby="saas-titulo">
+                    <div class="service__intro reveal">
+                        <p class="eyebrow">Serviço 03</p>
+                        <h3 class="title service__title" id="saas-titulo">POCs e <span class="italic">MVPs</span></h3>
+                        <p class="lead service__summary">Tire a ideia do papel com uma prova de conceito ou um produto mínimo viável.</p>
+                    </div>
+
+                    <div class="service__details reveal" style="--d: 0.05s">
+                        <div class="includes">
+                            <h4 class="eyebrow">Ideal para</h4>
+                            <ul>
+                                <li>Validar uma ideia com usuários reais</li>
+                                <li>Provar a viabilidade técnica de uma solução</li>
+                                <li>Ter uma primeira versão pronta para evoluir</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <aside class="price-tag spotlight reveal" style="--d: 0.1s" aria-label="Valores do serviço de POCs e MVPs">
+                        <div class="price-tag__row">
+                            <p class="price-tag__value"><small>A partir de</small>R$ 1.500</p>
+                            <p class="price-tag__label">POCs e MVPs</p>
+                        </div>
+                        <div class="price-tag__row">
+                            <p class="price-tag__value"><small>A partir de</small>R$ 15.000</p>
+                            <p class="price-tag__label">SaaS completo, sob demanda</p>
+                        </div>
+                        <p class="price-tag__note">Valor base — pode mudar dependendo da complexidade.</p>
+                        <a class="btn btn--solid" href="contato.html?servico=saas">Solicitar</a>
+                    </aside>
+                </article>
+            </div>
+        </section>
+
+        <section class="cta-band">
+            <div class="container">
+                <p class="eyebrow reveal">Dúvidas</p>
+                <h2 class="title reveal">Pergunte direto à Iris, minha agente de IA.</h2>
+                <div class="cta-band__actions reveal">
+                    <a class="btn btn--solid" href="chatbot.html">Falar com a Iris</a>
+                    <a class="btn" href="contato.html">Entrar em contato</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <div>
+                <a class="brand" href="index.html">Mateus Moutinho</a>
+                <p class="site-footer__tagline small muted">Backend · Sandboxes · Agentes de IA</p>
+            </div>
+            <ul class="site-footer__links">
+                <li><a href="mailto:mateusmoutinho01@gmail.com">E-mail</a></li>
+                <li><a href="https://wa.me/5511983331701" target="_blank" rel="noopener">WhatsApp</a></li>
+                <li><a href="https://github.com/mateusmoutinho" target="_blank" rel="noopener">GitHub</a></li>
+                <li><a href="https://github.com/MateusMoutinhoOrg" target="_blank" rel="noopener">GitHub Org</a></li>
+            </ul>
+            <p class="site-footer__wordmark" aria-hidden="true">Mateus <span class="italic">Moutinho</span></p>
+            <div class="site-footer__bottom">
+                <p>© <span data-year>2026</span> Mateus Moutinho</p>
+                <p>HTML, CSS e JavaScript</p>
+            </div>
+        </div>
+    </footer></body>
+
+</html>

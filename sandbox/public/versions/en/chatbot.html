@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris — Mateus Moutinho</title>
+    <meta name="description" content="Chat with Iris, Mateus Moutinho's AI agent, about services, projects and career.">
+    <meta name="theme-color" content="#0a0a0b">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='36' fill='%23f4f2ee' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="../../style/base.css">
+    <link rel="stylesheet" href="../../style/chatbot.css">
+    <script src="../../scripts/main.js"></script>
+    <script src="../../scripts/chatbot.js" defer></script>
+</head>
+
+<body class="page-chat">
+    <a class="skip-link" href="#chat-input">Skip to the conversation</a>
+
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="brand" href="../../index.html">Mateus Moutinho</a>
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+            <nav class="site-nav" id="site-nav" aria-label="Main">
+                <ul>
+                    <li><a href="carreira.html">Career</a></li>
+                    <li><a href="projetos_open_source.html">Open Source</a></li>
+                    <li><a href="projetos_que_estou_trabalhando.html">In progress</a></li>
+                    <li><a href="servicos.html">Services</a></li>
+                    <li><a href="contato.html">Contact</a></li>
+                    <li><a class="site-nav__cta" href="chatbot.html" aria-current="page">Talk to Iris</a></li>
+                    <li><a class="lang-switch" href="../pt/chatbot.html" hreflang="pt-BR" lang="pt-BR"><span class="lang-switch__code">PT</span><span class="lang-switch__name">Português</span></a></li>
+                </ul>
+            </nav>
+            <button class="theme-toggle" type="button" aria-label="Light theme" aria-pressed="false">
+                <svg class="theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <svg class="theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main id="conteudo">
+        <section class="chat" aria-labelledby="chat-titulo">
+            <div class="chat__head">
+                <div class="chat__agent">
+                    <span class="agent-orb" aria-hidden="true"></span>
+                    <div>
+                        <p class="eyebrow">06 — AI Agent</p>
+                        <h1 class="chat__title" id="chat-titulo">Talk to Iris</h1>
+                    </div>
+                </div>
+                <div class="chat__meta">
+                    <span class="pill status">Online</span>
+                    <button class="chat__reset" type="button" id="chat-finish" hidden>End conversation</button>
+                </div>
+            </div>
+
+            <div class="chat__log" id="chat-log" role="log" aria-label="Conversation" aria-busy="false">
+                <div class="msg msg--agent msg--welcome">
+                    <span class="msg__label">Iris</span>
+                    <p class="msg__text">Hi, I'm Iris, Mateus's AI agent — ask me about his services, projects or career.</p>
+                </div>
+            </div>
+
+            <div class="chat__bottom">
+                <div class="chat__suggestions" id="chat-suggestions" aria-label="Suggested questions">
+                    <button class="chip" type="button" data-prompt="What services does Mateus offer?">What services does Mateus offer?</button>
+                    <button class="chip" type="button" data-prompt="What is Agnos?">What is Agnos?</button>
+                    <button class="chip" type="button" data-prompt="Tell me about Mateus's career">Tell me about Mateus's career</button>
+                    <button class="chip" type="button" data-prompt="How do I get in touch with Mateus?">How do I get in touch with Mateus?</button>
+                </div>
+
+                <form class="chat__composer" id="chat-form">
+                    <label class="sr-only" for="chat-input">Message to Iris</label>
+                    <textarea class="chat__input" id="chat-input" name="mensagem" rows="1" placeholder="Write your message…" autocomplete="off"></textarea>
+                    <button class="btn btn--solid" type="submit">Send <span aria-hidden="true">↑</span></button>
+                </form>
+
+                <p class="chat__hint">Enter to send · Shift + Enter for a new line</p>
+            </div>
+        </section>
+    </main>
+
+    <dialog class="summary-dialog" id="summary-dialog" aria-labelledby="summary-dialog-text" aria-describedby="summary-dialog-desc">
+        <div class="summary-dialog__box">
+            <p class="eyebrow">Conversation summary</p>
+            <h2 class="summary-dialog__title" id="summary-dialog-text">May I keep an anonymous summary of this conversation?</h2>
+            <p class="summary-dialog__desc" id="summary-dialog-desc">The summary is anonymous: names, contacts and other personal data are removed, and the conversation itself is not stored.</p>
+            <p class="summary-dialog__status" id="summary-dialog-status" role="status" aria-live="polite"></p>
+            <div class="summary-dialog__actions">
+                <button class="btn" type="button" id="summary-decline">No, thanks</button>
+                <button class="btn btn--solid" type="button" id="summary-accept">Yes, summarize it</button>
+            </div>
+        </div>
+    </dialog>
+</body>
+
+</html>

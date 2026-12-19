@@ -24,7 +24,9 @@ import {
   type AdminSession,
 } from "./auth.ts";
 import { agentUsageSummary, analyticsSummary } from "./analytics.ts";
-import { decryptJson, encryptJson, verifyPassword } from "./crypto.ts";
+import { connectionPresets, createConnection, deleteConnection, listConnections, publicConnection, testConnection, updateConnection } from "./connections.ts";
+import { createContactRequest, deleteContactRequest, listContactRequests, publicContact, updateContactStatus } from "./contacts.ts";
+import { decryptJson, encryptJson, randomId, verifyPassword } from "./crypto.ts";
 import { handleSetup, setupStatus } from "./onboarding.ts";
 import { readSettings, publicSettings, setSettings } from "./settings.ts";
 import { error, json, readJson } from "./utils.ts";
@@ -182,7 +184,8 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     const guard = await requireAdmin(request, db);
     if (!guard.ok) return guard.response;
     const admins = await listAdmins(db);
-    return json({ admins: admins.map(publicAdmin), currentAdminId: guard.session.admin.id });
+    const google = await googleConfigured(db);
+    return json({ admins: admins.map(publicAdmin), currentAdminId: guard.session.admin.id, googleEnabled: google.enabled });
   });
 
   server.route("POST", "/api/admin/admins", async (request) => {
@@ -272,6 +275,115 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     } catch (e) {
       const message = e instanceof Error ? e.message : "Não foi possível remover o administrador.";
       return error(message, message.includes("encontrado") ? 404 : 409);
+    }
+  });
+
+  // --- Connections (Moljud Workers) ---------------------------------------
+
+  server.route("GET", "/api/admin/connections", async (request) => {
+    const guard = await requireAdmin(request, db);
+    if (!guard.ok) return guard.response;
+    const rows = await listConnections(db);
+    return json({
+      connections: rows.map(publicConnection),
+      presets: connectionPresets(deps),
+    });
+  });
+
+  server.route("POST", "/api/admin/connections", async (request) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    const body = await readJson<Record<string, unknown>>(request);
+    if (!body) return error("Dados inválidos.", 400);
+    try {
+      const row = await createConnection(db, deps, body, randomId("conn_"));
+      return json({ connection: publicConnection(row) }, 201);
+    } catch (e) {
+      return error(e instanceof Error ? e.message : "Não foi possível salvar o ambiente.", 400);
+    }
+  });
+
+  server.route("PUT", "/api/admin/connections/:id", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    const body = await readJson<Record<string, unknown>>(request);
+    if (!body) return error("Dados inválidos.", 400);
+    try {
+      const row = await updateConnection(db, deps, params.id ?? "", body);
+      return json({ connection: publicConnection(row) });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Não foi possível atualizar o ambiente.";
+      return error(message, message.includes("encontrado") ? 404 : 400);
+    }
+  });
+
+  server.route("DELETE", "/api/admin/connections/:id", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    try {
+      await deleteConnection(db, params.id ?? "");
+      return json({ ok: true });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Não foi possível remover o ambiente.";
+      return error(message, message.includes("encontrado") ? 404 : 400);
+    }
+  });
+
+  server.route("POST", "/api/admin/connections/:id/test", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    try {
+      const result = await testConnection(db, deps, params.id ?? "");
+      return json({ connection: publicConnection(result.connection), ok: result.ok, status: result.status, latencyMs: result.latencyMs, detail: result.detail });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Não foi possível testar o ambiente.";
+      return error(message, message.includes("encontrado") ? 404 : 502);
+    }
+  });
+
+  // --- Contact requests ---------------------------------------------------
+
+  server.route("POST", "/api/contact-requests", async (request) => {
+    const body = await readJson<Record<string, unknown>>(request);
+    if (!body) return error("Dados inválidos.", 400);
+    try {
+      const row = await createContactRequest(db, body);
+      return json({ id: row.id, ok: true }, 201);
+    } catch (e) {
+      const err = e as Error & { field?: string; status?: number };
+      return json({ error: err.message || "Não foi possível enviar agora.", field: err.field ?? "" }, err.status ?? 400);
+    }
+  });
+
+  server.route("GET", "/api/admin/contact-requests", async (request) => {
+    const guard = await requireAdmin(request, db);
+    if (!guard.ok) return guard.response;
+    const rows = await listContactRequests(db);
+    return json({ contacts: rows.map(publicContact) });
+  });
+
+  server.route("PATCH", "/api/admin/contact-requests/:id", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    const body = (await readJson<Record<string, unknown>>(request)) ?? {};
+    try {
+      const row = await updateContactStatus(db, params.id ?? "", body.status);
+      return json({ contact: publicContact(row) });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Não foi possível atualizar o contato.";
+      return error(message, message.includes("encontrado") ? 404 : 400);
+    }
+  });
+
+  server.route("DELETE", "/api/admin/contact-requests/:id", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    try {
+      await deleteContactRequest(db, params.id ?? "");
+      return json({ ok: true });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Não foi possível remover o contato.";
+      return error(message, message.includes("encontrado") ? 404 : 400);
     }
   });
 

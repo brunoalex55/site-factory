@@ -1,0 +1,62 @@
+name: Bug report
+description: Report a problem with Site Factory, the BackOffice or the configurator
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por reportar. **Nunca** cole tokens, chaves (`chk_...`, `sk-...`), senhas ou segredos do Worker. / Never paste tokens, keys, passwords or Worker secrets.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / O que aconteceu?
+      description: Describe the unexpected behavior and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Passos para reproduzir
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Área
+      options:
+        - BackOffice
+        - Real site (/)
+        - Sites and templates
+        - Login / Google / Chancela
+        - Connections (Moljud Workers)
+        - Contacts
+        - AI agent
+        - Configurator (npm run setup / /setup)
+        - Deploy / sandbox
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      placeholder: e.g. 6fbbf60 or main @ abc1234
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (redacted) / Logs relevantes (sem segredos)
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks / Verificações
+      options:
+        - label: I removed all tokens, keys, passwords and secrets from this report.
+          required: true
+        - label: I ran `npm run test` and pasted relevant failures above.

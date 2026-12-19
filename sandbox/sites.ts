@@ -448,15 +448,113 @@ function emailField(value: unknown, name: string): string {
   return raw;
 }
 
-function normalizeList(value: unknown, schema: FieldSchema): Record<string, string>[] {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+const DYNAMIC_LIMITS = {
+  maxSections: 12,
+  maxDepth: 5,
+  maxKeys: 40,
+  maxList: 50,
+  maxString: 4000,
+  maxSectionChars: 30000,
+  maxContentChars: 120000,
+};
+
+const DYNAMIC_KEY_RE = /^[A-Za-z_][A-Za-z0-9_-]{0,47}$/;
+const DYNAMIC_TYPE_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/;
+const IMAGE_KEYS = new Set(["image", "imageurl", "img", "src", "photo", "avatar", "icon", "logo", "ogimage"]);
+const LINK_KEYS = new Set(["href", "link", "url", "action", "cta"]);
+
+function sanitizeDynamicString(value: string, label: string, key?: string): string {
+  const clean = value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim();
+  if (clean.length > DYNAMIC_LIMITS.maxString) {
+    throw new ValidationError(`O campo "${label}" passou do limite de ${DYNAMIC_LIMITS.maxString} caracteres.`);
+  }
+  const lower = String(key ?? "").toLowerCase();
+  if (!clean) return "";
+  if (IMAGE_KEYS.has(lower)) {
+    const safe = safeHttpUrl(clean);
+    if (!safe) throw new ValidationError(`O campo "${label}" deve ser uma URL http(s) válida.`);
+    return safe;
+  }
+  if (LINK_KEYS.has(lower)) {
+    const safe = safeHref(clean);
+    if (safe === "#" && clean !== "#" && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(clean)) {
+      throw new ValidationError(`O link do campo "${label}" não é permitido.`);
+    }
+    return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(clean) || clean.startsWith("/") || clean.startsWith("#") ? safe : clean;
+  }
+  return clean;
+}
+
+function sanitizeDynamicValue(value: unknown, label: string, depth = 0, key?: string): unknown {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "string") return sanitizeDynamicString(value, label, key);
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new ValidationError(`O campo "${label}" precisa ser um número válido.`);
+    return value;
+  }
+  if (typeof value === "boolean") return value;
+  if (Array.isArray(value)) {
+    if (value.length > DYNAMIC_LIMITS.maxList) {
+      throw new ValidationError(`A lista "${label}" pode ter no máximo ${DYNAMIC_LIMITS.maxList} itens.`);
+    }
+    if (depth >= DYNAMIC_LIMITS.maxDepth) {
+      throw new ValidationError(`O campo "${label}" passou do limite de aninhamento.`);
+    }
+    const out: unknown[] = [];
+    value.forEach((item, index) => {
+      const clean = sanitizeDynamicValue(item, `${label} (item ${index + 1})`, depth + 1);
+      if (clean !== undefined) out.push(clean);
+    });
+    return out;
+  }
+  if (isPlainObject(value)) {
+    if (depth >= DYNAMIC_LIMITS.maxDepth) {
+      throw new ValidationError(`O campo "${label}" passou do limite de aninhamento.`);
+    }
+    const keys = Object.keys(value).filter((name) => value[name] !== undefined && value[name] !== null);
+    if (keys.length > DYNAMIC_LIMITS.maxKeys) {
+      throw new ValidationError(`O campo "${label}" passou do limite de ${DYNAMIC_LIMITS.maxKeys} propriedades.`);
+    }
+    const out: Record<string, unknown> = {};
+    for (const name of keys) {
+      if (!DYNAMIC_KEY_RE.test(name)) {
+        throw new ValidationError(`O nome de campo "${name}" em "${label}" é inválido. Use letras, números, hífen e sublinhado.`);
+      }
+      const clean = sanitizeDynamicValue(value[name], `${label}.${name}`, depth + 1, name);
+      if (clean !== undefined) out[name] = clean;
+    }
+    return out;
+  }
+  throw new ValidationError(`O campo "${label}" tem um tipo de valor não suportado.`);
+}
+
+function sanitizeExtraFields(
+  raw: Record<string, unknown>,
+  target: Record<string, unknown>,
+  declared: Set<string>,
+  label: string,
+): void {
+  for (const key of Object.keys(raw)) {
+    if (key === "type" || declared.has(key)) continue;
+    const clean = sanitizeDynamicValue(raw[key], `${label}.${key}`, 0, key);
+    if (clean !== undefined) target[key] = clean;
+  }
+}
+
+function normalizeList(value: unknown, schema: FieldSchema): Record<string, unknown>[] {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value)) throw new ValidationError(`O campo "${schema.label}" precisa ser uma lista.`);
   if (value.length > 20) throw new ValidationError(`A lista "${schema.label}" pode ter no máximo 20 itens.`);
   const fields = schema.itemFields ?? [];
+  const declared = new Set(fields.map((field) => field.name));
   return value.map((item, index) => {
     if (!item || typeof item !== "object") throw new ValidationError(`O item ${index + 1} de "${schema.label}" é inválido.`);
     const raw = item as Record<string, unknown>;
-    const out: Record<string, string> = {};
+    const out: Record<string, unknown> = {};
     for (const field of fields) {
       const label = `${field.label} (item ${index + 1})`;
       const max = field.max ?? 1000;
@@ -467,24 +565,43 @@ function normalizeList(value: unknown, schema: FieldSchema): Record<string, stri
       else parsed = text(raw[field.name], label, max);
       out[field.name] = parsed;
     }
+    sanitizeExtraFields(raw, out, declared, `${schema.label} (item ${index + 1})`);
     return out;
   });
 }
 
 export function normalizeSections(input: unknown): Record<string, unknown>[] {
   if (!Array.isArray(input)) throw new ValidationError("O conteúdo do site precisa ter uma lista de seções.");
-  if (input.length > 12) throw new ValidationError("O site pode ter no máximo 12 seções.");
-  const seen = new Set<string>();
+  if (input.length > DYNAMIC_LIMITS.maxSections) {
+    throw new ValidationError(`O site pode ter no máximo ${DYNAMIC_LIMITS.maxSections} seções.`);
+  }
+  const seenKnown = new Set<string>();
   const sections: Record<string, unknown>[] = [];
   for (const item of input) {
-    if (!item || typeof item !== "object") throw new ValidationError("Seção inválida no conteúdo do site.");
-    const raw = item as Record<string, unknown>;
-    const type = String(raw.type ?? "");
+    if (!isPlainObject(item)) throw new ValidationError("Seção inválida no conteúdo do site.");
+    const raw = item;
+    const type = String(raw.type ?? "").trim().toLowerCase().replace(/\s+/g, "-");
+    if (!type || !DYNAMIC_TYPE_RE.test(type)) {
+      throw new ValidationError("Tipo de seção inválido. Use letras minúsculas, números, hífen ou sublinhado.");
+    }
     const schema = SCHEMA_BY_TYPE.get(type);
-    if (!schema) throw new ValidationError(`Tipo de seção desconhecido: "${type}".`);
-    if (seen.has(type)) throw new ValidationError(`A seção "${schema.label}" só pode aparecer uma vez no site.`);
-    seen.add(type);
     const out: Record<string, unknown> = { type };
+    if (!schema) {
+      // Seções personalizadas (inclusive geradas por IA) têm estrutura livre,
+      // mas todos os campos passam pelo saneamento com limites seguros.
+      const sanitized = sanitizeDynamicValue(raw, `Seção "${type}"`);
+      if (!isPlainObject(sanitized)) throw new ValidationError(`Seção "${type}" inválida.`);
+      delete sanitized.type;
+      Object.assign(out, sanitized);
+      if (JSON.stringify(out).length > DYNAMIC_LIMITS.maxSectionChars) {
+        throw new ValidationError(`A seção "${type}" passou do limite de ${DYNAMIC_LIMITS.maxSectionChars} caracteres.`);
+      }
+      sections.push(out);
+      continue;
+    }
+    if (seenKnown.has(type)) throw new ValidationError(`A seção "${schema.label}" só pode aparecer uma vez no site.`);
+    seenKnown.add(type);
+    const declared = new Set(schema.fields.map((field) => field.name));
     for (const field of schema.fields) {
       const value = raw[field.name];
       const max = field.max ?? 500;
@@ -495,6 +612,10 @@ export function normalizeSections(input: unknown): Record<string, unknown>[] {
       else if (field.required) out[field.name] = requiredText(value, field.label, max);
       else out[field.name] = text(value, field.label, max);
     }
+    sanitizeExtraFields(raw, out, declared, `Seção "${schema.label}"`);
+    if (JSON.stringify(out).length > DYNAMIC_LIMITS.maxSectionChars) {
+      throw new ValidationError(`A seção "${schema.label}" passou do limite de ${DYNAMIC_LIMITS.maxSectionChars} caracteres.`);
+    }
     sections.push(out);
   }
   return sections;
@@ -502,7 +623,11 @@ export function normalizeSections(input: unknown): Record<string, unknown>[] {
 
 export function normalizeContent(input: unknown): { sections: Record<string, unknown>[] } {
   const raw = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
-  return { sections: normalizeSections(raw.sections) };
+  const sections = normalizeSections(raw.sections);
+  if (JSON.stringify(sections).length > DYNAMIC_LIMITS.maxContentChars) {
+    throw new ValidationError(`O conteúdo do site passou do limite de ${DYNAMIC_LIMITS.maxContentChars} caracteres.`);
+  }
+  return { sections };
 }
 
 const CONTACT = {
@@ -521,6 +646,7 @@ export const TEMPLATES = [
   { id: "landing", label: "Landing page", onePage: true },
   { id: "portfolio", label: "Portfólio", onePage: true },
   { id: "catalogo", label: "Catálogo de serviços", onePage: true },
+  { id: "dinamico", label: "Site dinâmico (estrutura livre)", onePage: true },
 ];
 
 export function templateContent(template: string) {
@@ -564,6 +690,40 @@ export function templateContent(template: string) {
           { type: "contact", ...CONTACT },
         ],
       },
+    };
+  }
+  if (template === "dinamico") {
+    return {
+      theme: {
+        primary: "#f97316",
+        surface: "#141416",
+        background: "#050506",
+        text: "#f5f5f4",
+        accent: "#fbbf24",
+      },
+      content: normalizeContent({
+        sections: [
+          {
+            type: "hero",
+            eyebrow: "Site dinâmico",
+            title: "Um site feito do zero, do seu jeito",
+            subtitle: "Estrutura livre: peça à IA para criar ou reescrever qualquer bloco, campo ou visual.",
+            primaryCta: { label: "Falar com a IA", href: "#contato" },
+            secondaryCta: { label: "Ver o que é possível", href: "#recursos" },
+          },
+          {
+            type: "recursos",
+            title: "Estrutura livre",
+            subtitle: "Seções personalizadas podem ter qualquer combinação de textos, listas, links e imagens.",
+            items: [
+              { title: "Seções sob medida", description: "Crie tipos próprios de seção ou edite os blocos prontos." },
+              { title: "Edição completa", description: "Tudo o que a IA criar aparece no editor para ajustar." },
+              { title: "Publicação em um clique", description: "Prévia ao vivo antes de publicar o site." },
+            ],
+          },
+          { type: "contact", ...CONTACT },
+        ],
+      }),
     };
   }
   if (template === "mateus") {

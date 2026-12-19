@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact — Mateus Moutinho</title>
+    <meta name="description" content="Get in touch with Mateus Moutinho by form, e-mail or WhatsApp.">
+    <meta name="theme-color" content="#0a0a0b">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='36' fill='%23f4f2ee' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="../../style/base.css">
+    <link rel="stylesheet" href="../../style/contato.css">
+    <script src="../../scripts/main.js"></script>
+    <script src="../../scripts/contato.js" defer></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#conteudo">Skip to content</a>
+
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="brand" href="../../index.html">Mateus Moutinho</a>
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+            <nav class="site-nav" id="site-nav" aria-label="Main">
+                <ul>
+                    <li><a href="carreira.html">Career</a></li>
+                    <li><a href="projetos_open_source.html">Open Source</a></li>
+                    <li><a href="projetos_que_estou_trabalhando.html">In progress</a></li>
+                    <li><a href="servicos.html">Services</a></li>
+                    <li><a href="contato.html" aria-current="page">Contact</a></li>
+                    <li><a class="site-nav__cta" href="chatbot.html">Talk to Iris</a></li>
+                    <li><a class="lang-switch" href="../pt/contato.html" hreflang="pt-BR" lang="pt-BR"><span class="lang-switch__code">PT</span><span class="lang-switch__name">Português</span></a></li>
+                </ul>
+            </nav>
+            <button class="theme-toggle" type="button" aria-label="Light theme" aria-pressed="false">
+                <svg class="theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <svg class="theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main id="conteudo">
+        <section class="page-head container">
+            <div class="page-head__grid">
+                <div>
+                    <p class="eyebrow reveal" data-scramble>05 — Contact</p>
+                    <h1 class="display reveal" style="--d: 0.1s">Contact</h1>
+                </div>
+                <p class="lead reveal" style="--d: 0.2s">Tell me what you need. I'll reply on whichever channel you prefer.</p>
+            </div>
+        </section>
+
+        <section class="section container">
+            <div class="contact-grid">
+                <form class="form ticks reveal" id="contact-form" novalidate aria-labelledby="form-titulo">
+                    <h2 class="eyebrow form__title" id="form-titulo"><span class="dot" aria-hidden="true"></span>New message</h2>
+
+                    <div class="form__row form__row--2">
+                        <div class="field">
+                            <label for="nome">Name</label>
+                            <input id="nome" name="nome" type="text" autocomplete="name" required aria-describedby="erro-nome">
+                            <p class="field-error" id="erro-nome"></p>
+                        </div>
+                        <div class="field">
+                            <label for="email">E-mail</label>
+                            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="erro-email">
+                            <p class="field-error" id="erro-email"></p>
+                        </div>
+                    </div>
+
+                    <div class="form__row form__row--2">
+                        <div class="field">
+                            <label for="whatsapp">WhatsApp <span class="optional">(optional)</span></label>
+                            <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" placeholder="+1 555 000 0000" aria-describedby="erro-whatsapp">
+                            <p class="field-error" id="erro-whatsapp"></p>
+                        </div>
+                        <div class="field">
+                            <label for="servico">Service of interest</label>
+                            <select id="servico" name="servico">
+                                <option value="outro">Something else</option>
+                                <option value="chatbot">Chatbot with Emissário</option>
+                                <option value="backoffice">Back-office application</option>
+                                <option value="saas">SaaS — POC or MVP</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="mensagem">Message</label>
+                        <textarea id="mensagem" name="mensagem" rows="6" required placeholder="Tell me a bit about the project…" aria-describedby="erro-mensagem"></textarea>
+                        <p class="field-error" id="erro-mensagem"></p>
+                    </div>
+
+                    <div class="form__footer">
+                        <button class="btn btn--solid" type="submit">Send message</button>
+                        <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+                    </div>
+                </form>
+
+                <aside class="channels reveal" style="--d: 0.1s" aria-labelledby="canais-titulo">
+                    <h2 class="eyebrow channels__title" id="canais-titulo">Direct channels</h2>
+                    <ul>
+                        <li>
+                            <a href="mailto:mateusmoutinho01@gmail.com">
+                                <span class="channels__label eyebrow">E-mail</span>
+                                <span class="channels__value">mateusmoutinho01@gmail.com</span>
+                                <span class="channels__arrow" aria-hidden="true">↗</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://wa.me/5511983331701" target="_blank" rel="noopener">
+                                <span class="channels__label eyebrow">WhatsApp</span>
+                                <span class="channels__value">+55 11 98333-1701</span>
+                                <span class="channels__arrow" aria-hidden="true">↗</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://github.com/mateusmoutinho" target="_blank" rel="noopener">
+                                <span class="channels__label eyebrow">GitHub</span>
+                                <span class="channels__value">mateusmoutinho</span>
+                                <span class="channels__arrow" aria-hidden="true">↗</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://github.com/MateusMoutinhoOrg" target="_blank" rel="noopener">
+                                <span class="channels__label eyebrow">GitHub Org</span>
+                                <span class="channels__value">MateusMoutinhoOrg</span>
+                                <span class="channels__arrow" aria-hidden="true">↗</span>
+                            </a>
+                        </li>
+                    </ul>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <div>
+                <a class="brand" href="../../index.html">Mateus Moutinho</a>
+                <p class="site-footer__tagline small muted">Backend · Sandboxes · AI Agents</p>
+            </div>
+            <ul class="site-footer__links">
+                <li><a href="mailto:mateusmoutinho01@gmail.com">E-mail</a></li>
+                <li><a href="https://wa.me/5511983331701" target="_blank" rel="noopener">WhatsApp</a></li>
+                <li><a href="https://github.com/mateusmoutinho" target="_blank" rel="noopener">GitHub</a></li>
+                <li><a href="https://github.com/MateusMoutinhoOrg" target="_blank" rel="noopener">GitHub Org</a></li>
+            </ul>
+            <p class="site-footer__wordmark" aria-hidden="true">Mateus <span class="italic">Moutinho</span></p>
+            <div class="site-footer__bottom">
+                <p>© <span data-year>2026</span> Mateus Moutinho</p>
+                <p>HTML, CSS and JavaScript</p>
+            </div>
+        </div>
+    </footer></body>
+
+</html>

@@ -1,0 +1,46 @@
+name: Feature request
+description: Suggest an improvement for the Moljud-Open-Source site factory
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Problema
+      description: What need or limitation should be addressed?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal / Proposta
+      description: Describe the expected behavior and any UI/API changes.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Área
+      options:
+        - BackOffice
+        - Real site (/)
+        - Sites and templates
+        - Login / Google / Chancela
+        - Connections (Moljud Workers)
+        - Contacts
+        - AI agent
+        - Configurator (npm run setup / /setup)
+        - Deploy / sandbox
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check / Escopo
+      options:
+        - label: This keeps secrets out of the repository and does not require a deploy to be tested.
+          required: true
+        - label: This keeps Redoma as the engine and Moljud components as separate Workers.
+          required: true

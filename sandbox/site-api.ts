@@ -4,6 +4,7 @@ import { requireAdmin, requireAdminMutation } from "./api.ts";
 import { AgentError, answerPublicAgent, generateSiteContent, generateSiteDesign } from "./agent.ts";
 import { recordView } from "./analytics.ts";
 import { renderSite, renderSiteNotFound } from "./render.ts";
+import { requestSignature, saveAgentSummary } from "./public-api-helpers.ts";
 import {
   createSite,
   deleteSite,
@@ -194,23 +195,44 @@ export function registerPublicSites(server: Deps["server"], deps: Deps, db: Db):
       const guard = await requireAdmin(request, db);
       if (!guard.ok) return guard.response;
       site = await getSiteById(db, body.siteId.trim());
-    } else {
-      const slug = typeof body.slug === "string" ? body.slug.trim() : "";
-      if (!slug || slug.length > 80) return error("Informe um site válido.", 400);
+      if (!site) return error("Site não encontrado.", 404);
+    } else if (typeof body.slug === "string" && body.slug.trim()) {
+      const slug = body.slug.trim();
+      if (slug.length > 80) return error("Informe um site válido.", 400);
       site = await getSiteBySlug(db, slug);
       if (!site || site.status !== "published") return error("Site não encontrado ou não publicado.", 404);
+    } else {
+      // Compatibilidade com o site real: sem slug/siteId, usa o site principal publicado.
+      site = await getPrimaryPublishedSite(db);
+      if (!site) return error("Nenhum site principal publicado para responder agora.", 404);
     }
-    if (!site) return error("Site não encontrado.", 404);
     try {
       const result = await answerPublicAgent(deps, db, {
         site,
         messages: body.messages,
         message: body.message,
       });
-      return json(result);
+      const message = { role: "assistant", content: result.reply };
+      return json({
+        reply: result.reply,
+        message,
+        signature: requestSignature(body),
+      });
     } catch (e) {
       if (e instanceof AgentError) return error(e.message, e.status);
       return error("Não foi possível falar com o agente público agora.", 502);
+    }
+  });
+
+  server.route("POST", "/api/agent/summaries", async (request) => {
+    const body = await readJson<Record<string, unknown>>(request);
+    if (!body) return error("Dados inválidos.", 400);
+    try {
+      const saved = await saveAgentSummary(db, body);
+      return json({ ok: true, id: saved.id }, 201);
+    } catch (e) {
+      const err = e as Error & { status?: number };
+      return error(err.message || "Não foi possível guardar o resumo.", err.status ?? 400);
     }
   });
 

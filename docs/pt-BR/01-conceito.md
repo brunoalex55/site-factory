@@ -1,106 +1,74 @@
-# 01 — Conceito
+# 01 - Conceito
 
-[Índice](../../README.md) · [English](../en/01-concept.md) · Próximo: [Arquitetura](02-arquitetura.md)
+**Site Factory** é uma fábrica de sites dinâmica que roda 100% na Cloudflare, construída sobre o motor [Redoma](https://github.com/Moljud-Open-Source/Redoma). Um único Worker publica vários sites a partir de configuração e conteúdo guardados no SQLite do Durable Object; o mesmo código atende o site pessoal real do Mateus, o BackOffice e os sites criados no painel.
 
-## 1. O problema
+## 1. Problema
 
-Publicar um site novo normalmente exige repetir várias etapas para cada projeto: criar repositório, configurar hospedagem, instalar banco, montar autenticação, integrar um gerador de conteúdo, configurar analytics e implantar. Para quem não programa, cada uma dessas etapas é uma barreira; para quem programa, é trabalho repetido em todo projeto.
+Criar e manter sites costuma exigir um repositório, um deploy e um programador para cada alteração de texto. A Moljud precisa de sites publicados rápido, editáveis por pessoas não técnicas e integráveis aos seus Workers (Chancela, Task Manager, Finance Manager e Moljud Research), sem VPS e sem espalhar segredos por arquivos.
 
-## 2. A ideia em uma frase
+## 2. Ideia em uma frase
 
-**Um único Worker na Cloudflare que funciona como fábrica de sites:** o administrador entra no painel, informa um briefing, um agente de IA monta o conteúdo estruturado, o site é revisado e publicado em um endereço próprio — sem criar repositório novo e sem novo deploy.
+Um Worker com banco próprio, BackOffice visual, login preferencialmente pelo Google e agente de IA opcional publica sites one-page e serve o site pessoal real; cada ambiente Moljud continua sendo um Worker separado, apenas vinculado por endereço e chave cifrada.
 
 ## 3. O que o produto resolve
 
-| Antes (por site) | Com o Site Factory |
-|---|---|
-| Novo repositório e novo deploy | Um site novo é um registro no banco; fica no ar em segundos |
-| Hospedagem, HTTPS e banco configurados à mão | Tudo já vem da Cloudflare e do Redoma |
-| Login e permissões implementados do zero | Login de administrador próprio já incluído; Google opcional |
-| Chaves de IA espalhadas em arquivos | Chave cadastrada no painel e criptografada no banco |
-| Analytics com cookies e scripts de terceiros | Contagem feita pelo próprio Worker, sem cookies |
-| Prompt e custo de IA sem controle | Tela de configuração do agente com janela de contexto e presets |
-| Cada alteração de texto exige programador | Editor visual de seções no backoffice; a IA ajuda a escrever |
+- Publica o site real do Mateus (páginas, estilos, scripts e ícones) em `/` enquanto não houver outro site principal publicado.
+- Permite criar, editar, pré-visualizar, publicar e promover sites one-page em `/s/<slug>` ou na raiz.
+- Oferece BackOffice em português com abas **Início, Sites, Conexões, Contatos, Analytics, Administradores, Conta e login, Domínios e IA e contexto**.
+- Login preferencialmente pelo Google, com possibilidade de liberar qualquer Gmail em **Administradores** sem criar senha.
+- Conecta outros Workers Moljud (Chancela, Task Manager, Finance Manager, Moljud Research, Redoma, outro Site Factory ou Worker próprio) com teste de `/healthz`.
+- Recebe contatos do formulário do site real e de qualquer site e permite gerenciá-los no BackOffice.
+- Opcionalmente aceita login central pelo Chancela via secrets `CHANCELA_URL` e `CHANCELA_API_KEY`.
+- Configuração inicial em duas formas: assistente local (`npm run setup`, `127.0.0.1:4321`) ou `/setup` no Worker já publicado.
 
-### O que ele entrega, na prática
+## 4. O que é — e o que não é
 
-1. **Criação de sites por briefing:** nome, tipo, público, serviços, tom e cores ⇒ conteúdo em JSON validado.
-2. **Publicação imediata:** `/s/<slug>` para cada site; um site publicado pode ser marcado como principal e ocupar a raiz `/`.
-3. **Backoffice completo e simples:** sites, chaves de API, agente/janela de contexto, analytics e conta.
-4. **Segurança desde o início:** hash de senha, sessões, proteção CSRF, limite de tentativas, criptografia de segredos e escape de HTML.
-5. **Operação barata:** plano gratuito da Cloudflare é suficiente para começar; o único custo variável é o uso do provedor de IA.
+**É:** fábrica multi-site na Cloudflare; BackOffice completo; editor visual + geração por IA; agente público por site; analytics sem cookies; configurador capaz de publicar o Factory sozinho ou uma stack de componentes Moljud.
 
-## 4. O que o produto é — e o que não é
-
-### É
-
-- Uma **fábrica de sites baseada em seções** (hero, serviços, diferenciais, sobre, depoimentos, FAQ, chamada para ação, contato), combinadas em modelos como Consultoria editorial (visual escuro/serifado com indicadores, temas/tecnologias, índice, carreira/experiência, projetos/open source e agora/em andamento), Consultoria, Landing page, Portfólio e Catálogo de serviços.
-- Um **painel administrativo** em português, pensado para uma pessoa leiga, com modos padrão seguros e opções avançadas escondidas.
-- Um **ambiente único de produção** (multi-site lógico): todos os sites vivem no mesmo Worker e no mesmo banco, isolados por registro, slug e domínio.
-
-### Não é (no MVP)
-
-- Um construtor visual de arrastar e soltar com layouts ilimitados.
-- Um ambiente físico separado por cliente (outro Worker/repositório por site). Isso fica para necessidades enterprise futuras.
-- Um sistema com VPS, Docker, banco externo ou processo Node em produção. **Node roda apenas no computador do usuário** para instalar dependências, testar e executar o assistente de configuração.
-- Um chat público em cada site (o agente do MVP é o construtor no backoffice; o chat público é evolução natural reutilizando a mesma base).
+**Não é (MVP):** loja, pagamentos, conta de cliente, empacotador de todos os repositórios num só Worker, repositório de segredos. Tokens e chaves ficam em memória no assistente local, em secrets do Worker/Cloudflare ou cifrados no banco.
 
 ## 5. Conceitos fundamentais
 
-| Conceito | Definição |
+| Conceito | Significado |
 |---|---|
-| **Factory** | O Worker `site-factory` publicado na Cloudflare; contém painel, sites, banco e APIs. |
-| **Redoma** | Motor/template em TypeScript sobre o qual o Factory é construído. Não é um ambiente separado; é o código-base. |
-| **Site** | Registro com `slug`, nome, modelo, tema, conteúdo JSON, briefing e status (`draft` ou `published`). |
-| **Seção** | Bloco de conteúdo tipado (ex.: `hero`, `services`, `faq`) com campos validados. |
-| **Modelo (template)** | Conjunto inicial de seções e cores para um tipo de site (Consultoria editorial, Consultoria, Landing, Portfólio, Catálogo). |
-| **Tema** | Cores do site (primária, fundo, superfície, texto e destaque), validadas como hexadecimal. |
-| **Briefing** | Texto curto que descreve o negócio, usado pelo agente de IA para gerar ou regenerar o conteúdo. |
-| **Agente construtor** | Módulo do backoffice que chama um provedor compatível com OpenAI e devolve JSON validado nas seções permitidas. |
-| **Janela de contexto** | Orçamento de tokens do agente: espaço para instruções + briefing, limitado pelo tamanho da janela do modelo menos a reserva de resposta. |
-| **Site principal** | Site publicado marcado para responder na raiz `/` do endereço do Factory. |
-| **Prévia** | Renderização do site salvo, visível apenas para administradores autenticados. |
-| **Publicado / rascunho** | `published` aparece para visitantes; `draft` só aparece na prévia do backoffice. |
-| **Analytics sem cookies** | Registro de visualização no banco: site, caminho, dia, país, dispositivo e referenciador; sem IP armazenado. |
-| **Chave mestra** | Segredo `FACTORY_MASTER_KEY` do Worker, usado para criptografar/descriptografar segredos guardados no banco (chave de IA, segredo do Google). |
-| **Assistente local** | Programa em Node executado no computador que abre `http://localhost:4321`, guia a configuração e publica. Opcionalmente atua como **orquestrador de componentes Moljud**, publicando Chancela, task-manager, finance-manager e moljud-research como Workers separados. |
-| **Ambiente** | Onde uma parte do sistema roda: computador local (assistente/desenvolvimento), GitHub (código e deploy) e Cloudflare (produção). |
+| **Site Factory** | Este Worker e seu BackOffice (`/admin`). |
+| **Site** | Registro no banco (nome, slug, modelo, tema, SEO, agente, conteúdo, status, principal). |
+| **Site principal** | Site publicado com `is_primary`; quando existe, é servido em `/`. Sem ele, `/` serve o site real do Mateus. |
+| **Site real** | HTML/CSS/JS fiel de Mateus Moutinho embutido em `sandbox/mateus-home.ts` e `sandbox/public/{style,scripts,versions}`. |
+| **BackOffice** | Interface autenticada em `/admin` (antes chamada de “Painel” no repositório do Mateus). |
+| **Conexão** | Registro de outro Worker Moljud: nome, tipo, URL e chave `chk_...`/serviço cifrada, com último status e latência do `/healthz`. |
+| **Contato** | Solicitação recebida em `POST /api/contact-requests` e exibida na aba Contatos. |
+| **Chancela** | Worker opcional de login central/SSO da Moljud. Aqui é usado como porta alternativa de entrada quando configurado. |
+| **Chave mestra** | Secret `FACTORY_MASTER_KEY` do Worker, usado para cifrar/decifrar segredos no banco. |
+| **Configurador** | Assistente local (4 telas) ou `/setup`; orienta, valida Cloudflare, gera segredos e publica componentes. |
 
 ## 6. Pessoas e casos de uso
 
-- **Dono da entrega (você):** cria as contas, gera o token da Cloudflare, responde às telas do assistente, aprova o site de demonstração e acompanha o painel.
-- **Administrador do painel:** cria e edita sites, cadastra a chave de IA, ajusta o contexto do agente, publica e vê analytics.
-- **Visitante:** acessa o site público por `/s/<slug>` ou domínio próprio; não precisa de login e não é rastreado por cookies.
-- **Desenvolvedor/agente de código:** implementa e mantém o código em `sandbox/`, seguindo as regras do Redoma e rodando os testes antes de cada envio.
-
-Exemplos de uso: site de consultoria, landing page de lançamento, portfólio profissional, catálogo de serviços, página de produto/serviço com FAQ e contato.
+- **Mateus / dono do site:** visualiza o site real em `/`, entra pelo Google e usa o BackOffice.
+- **Administrador da Moljud:** adiciona Gmails autorizados, conecta Workers, acompanha contatos e analytics.
+- **Equipe não técnica:** cria e edita sites pelo editor visual, sem deploy.
+- **Operador/desenvolvedor:** roda `npm run setup`, escolhe componentes e endereço, publica produção ou sandbox.
 
 ## 7. Ambientes
 
-O sistema tem **um ambiente de produção com todos os sites** e ambientes de apoio que não hospedam o site:
-
-![Diagrama de ambientes](../diagrams/environments.svg)
-
-1. **Computador local:** assistente gráfico (`localhost:4321`) usado uma vez para configurar e publicar; `npm run dev` para desenvolvimento com dados locais separados.
-2. **GitHub (privado):** código-fonte, histórico, Secrets e GitHub Actions; cada push na `main` testa e publica.
-3. **Cloudflare (produção):** Worker `site-factory`, banco SQLite do Durable Object, painel `/admin` e todos os sites; opcionalmente, outros Workers Moljud (Chancela e apps) publicados pelo orquestrador do assistente, cada um com URL, banco e secrets próprios.
-4. **Serviços externos:** provedor de IA (OpenAI, OpenRouter, Groq etc.) e Google (login opcional). Não guardam os dados do Factory além do que é enviado nas chamadas.
-
-Detalhes de acesso e endereços estão em [Produto e experiência](03-produto-e-experiencia.md) e [Implantação](04-implantacao-e-operacao.md).
+- **Local (localhost):** assistente em `http://127.0.0.1:4321`; token Cloudflare e segredos só em memória; publica via API Cloudflare. Não grava segredos em arquivos do repositório.
+- **Cloudflare (Create Application):** repositório conectado no painel da Cloudflare; o Worker é publicado pelo build e a configuração inicial é feita em `/setup`.
+- **Moljud (opcional):** o assistente pode publicar também `chancela`, `task-manager`, `finance-manager` e `moljud-research`, cada um como Worker separado com URL, banco e secrets próprios; dependências: Redoma como motor e Chancela como SSO dos apps.
+- **Sandbox/homologação:** `npm run deploy:sandbox` publica um Worker separado (`site-factory-sandbox`) sem afetar produção.
 
 ## 8. Princípios de produto
 
-1. **Simples por padrão:** três telas para configurar; formulários em vez de JSON para quem está começando; presets em vez de números técnicos quando possível.
-2. **Sem VPS:** tudo em Cloudflare Workers; Node só no computador como ferramenta.
-3. **Um deploy, muitos sites:** criar site é operação de banco, não de infraestrutura.
-4. **Segurança por padrão:** segredos nunca no repositório; senha com hash; sessão segura; chaves de IA criptografadas e sempre mascaradas ao voltar para a tela.
-5. **Português do Brasil:** toda a interface e mensagens de erro são humanas e acionáveis.
-6. **Transparência:** o que for opcional (Google, IA) pode ser pulado e configurado depois.
+1. **Simples para quem edita**, poderoso para quem opera.
+2. **Google primeiro**, senha disponível quando necessária.
+3. **Sem segredos no Git**; chaves cifradas ou em secrets.
+4. **Textos em pt-BR**; documentação sincronizada em pt-BR/en.
+5. **Independente por ambiente:** Workers separados, conectados por URL + credencial.
+6. **Fiel ao site real:** ícones, estilos, páginas e scripts originais preservados.
 
 ## 9. Critérios de sucesso
 
-- Uma pessoa leiga consegue configurar e publicar em poucos minutos seguindo o assistente.
-- Criar um segundo site não exige terminal, repositório novo nem deploy.
-- O agente gera um site válido a partir de um briefing; sem chave de IA, o site ainda pode ser criado e editado manualmente.
-- Nenhuma chave aparece no repositório, em logs ou de volta na interface depois de salva.
-- Visitas aos sites aparecem no painel sem cookies e sem scripts de terceiros.
+- O site real aparece em `/` com visual e links funcionando, ícones preservados e chatbot/contato operando.
+- Um Gmail adicionado no BackOffice entra pelo Google sem senha; um Gmail não autorizado recebe mensagem clara.
+- `npm run test` passa (68 testes) e nenhum segredo fica versionado.
+- Conexões, contatos, sites, administradores, domínios e IA são gerenciáveis pelo BackOffice.
+- O configurador publica desde o Site Factory isolado até a stack completa da Moljud, com checklist de passos manuais.

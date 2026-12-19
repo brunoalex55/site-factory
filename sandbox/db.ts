@@ -96,6 +96,41 @@ export const MIGRATIONS: string[] = [
 
   `ALTER TABLE admins ADD COLUMN auth_method TEXT NOT NULL DEFAULT 'password'`,
   `UPDATE admins SET auth_method = 'google' WHERE pass_hash IS NULL`,
+
+  `CREATE TABLE connections (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'custom',
+    url TEXT NOT NULL,
+    api_key_enc TEXT NOT NULL DEFAULT '',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    last_status TEXT NOT NULL DEFAULT '',
+    last_latency_ms INTEGER NOT NULL DEFAULT 0,
+    last_detail TEXT NOT NULL DEFAULT '',
+    last_checked_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+
+  `CREATE TABLE contact_requests (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    whatsapp TEXT NOT NULL DEFAULT '',
+    service TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX idx_contact_requests_created ON contact_requests (created_at)`,
+
+  `CREATE TABLE agent_summaries (
+    id TEXT PRIMARY KEY,
+    site_id TEXT NOT NULL DEFAULT '',
+    summary TEXT NOT NULL,
+    message_count INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`,
 ];
 
 export function openDb(databases: Deps["databases"]) {

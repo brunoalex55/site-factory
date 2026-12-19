@@ -145,7 +145,7 @@
       el("div", { class: "page-head" },
         el("div", {},
           el("h1", { text: "Início" }),
-          el("p", { text: "Visão geral do seu painel " + (overview.siteName || "Site Factory") + "." })
+          el("p", { text: "Visão geral do seu BackOffice " + (overview.siteName || "Site Factory") + "." })
         )
       ),
       cards,
@@ -156,7 +156,7 @@
       ),
       el("section", { class: "section" },
         el("h2", { text: "Recursos" }),
-        el("p", { class: "muted", text: "Gerencie sites, conteúdo, administradores, login com Google, agente de IA e analytics sem sair do painel." })
+        el("p", { class: "muted", text: "Gerencie sites, conteúdo, administradores, login com Google, agente de IA e analytics sem sair do BackOffice." })
       )
     ));
   }
@@ -895,13 +895,14 @@
     const currentId = data.currentAdminId;
 
     const addAlert = makeAlert();
-    const addEmail = el("input", { type: "email", placeholder: "pessoa@exemplo.com", required: true, autocomplete: "off" });
+    const addEmail = el("input", { type: "email", placeholder: "gmail@gmail.com", required: true, autocomplete: "off" });
     const addName = el("input", { type: "text", placeholder: "Nome (opcional)", maxLength: 120 });
     const addAuthMethod = el("select", { "aria-label": "Método de login do administrador" },
-      el("option", { value: "password", text: "Senha (e-mail e senha)" }),
-      el("option", { value: "google", text: "Somente Google" }),
-      el("option", { value: "both", text: "Google e senha" })
+      el("option", { value: "google", text: "Google (recomendado — sem senha)" }),
+      el("option", { value: "both", text: "Google e senha" }),
+      el("option", { value: "password", text: "Senha (e-mail e senha)" })
     );
+    addAuthMethod.value = "google";
     const addPassword = el("input", { type: "password", placeholder: "Senha inicial (mín. 8)", autocomplete: "new-password" });
     const addPasswordField = el("label", { class: "field" }, el("span", { text: "Senha inicial" }), addPassword);
     function syncAddMethod() {
@@ -945,9 +946,10 @@
       },
     },
       el("h2", { text: "Adicionar administrador" }),
-      el("p", { class: "muted", text: "Escolha como esta pessoa vai entrar: só com senha, só com Google ou com os dois. No modo somente Google ela vincula a conta no primeiro login." }),
+      el("p", { class: "muted", text: "Para liberar alguém pelo Google, basta adicionar o Gmail. A pessoa entra com a própria conta Google e o vínculo é feito no primeiro login. O acesso padrão é pelo Google, sem senha." }),
+      data.googleEnabled ? null : el("div", { class: "alert alert-warn", text: "O login com Google ainda não está ativo. Configure o Client ID e o Client Secret em Conta e login para que os administradores consigam entrar pelo Google." }),
       el("div", { class: "grid-2" },
-        el("label", { class: "field" }, el("span", { text: "E-mail" }), addEmail),
+        el("label", { class: "field" }, el("span", { text: "E-mail (Gmail)" }), addEmail),
         el("label", { class: "field" }, el("span", { text: "Nome" }), addName)
       ),
       el("label", { class: "field" }, el("span", { text: "Método de login" }), addAuthMethod),
@@ -969,7 +971,7 @@
       el("div", { class: "page-head" },
         el("div", {},
           el("h1", { text: "Administradores" }),
-          el("p", { text: "Quem pode entrar no painel e administrar os sites." })
+          el("p", { text: "Quem pode entrar no BackOffice e administrar os sites." })
         )
       ),
       el("section", { class: "section" }, addForm),
@@ -1126,14 +1128,14 @@
           try {
             const res = await api("/api/admin/settings", { method: "PUT", body: { siteName: siteNameInput.value.trim() } });
             state.settings = res.settings;
-            showToast("Nome do painel salvo.");
+            showToast("Nome do BackOffice salvo.");
           } catch (err) {
             setAlert(panelAlert, err.message);
           }
         });
       },
     },
-      el("label", { class: "field" }, el("span", { text: "Nome exibido no painel" }), siteNameInput),
+      el("label", { class: "field" }, el("span", { text: "Nome exibido no BackOffice" }), siteNameInput),
       panelAlert,
       el("div", { class: "form-actions" }, saveNameBtn)
     );
@@ -1185,12 +1187,12 @@
       autocomplete: "off",
       placeholder: settings.googleSecretSet ? "Segredo salvo — deixe em branco para manter" : "Client Secret do OAuth",
     });
-    const authMode = el("select", { "aria-label": "Método de login do painel" },
-      el("option", { value: "password", text: "Somente e-mail e senha" }),
-      el("option", { value: "google", text: "Somente Google" }),
-      el("option", { value: "both", text: "Google e senha" })
+    const authMode = el("select", { "aria-label": "Método de login do BackOffice" },
+      el("option", { value: "google", text: "Google (preferencial)" }),
+      el("option", { value: "both", text: "Google e senha" }),
+      el("option", { value: "password", text: "Somente e-mail e senha" })
     );
-    authMode.value = settings.authMode || "password";
+    authMode.value = settings.authMode || "google";
     const saveGoogleBtn = el("button", { class: "btn btn-primary", type: "submit", text: "Salvar login" });
     const clearGoogleBtn = el("button", { class: "btn btn-danger", type: "button", text: "Remover segredo do Google" });
     clearGoogleBtn.hidden = !settings.googleSecretSet;
@@ -1229,16 +1231,17 @@
         });
       },
     },
-      el("p", { class: "muted", text: "Escolha como os administradores entram no painel. O Client ID e o Client Secret são usados quando o login com Google está ativo." }),
+      el("p", { class: "muted", text: "Escolha como os administradores entram no BackOffice. O Client ID e o Client Secret são usados quando o login com Google está ativo." }),
       el("div", { class: "copy-row" },
         el("code", { text: redirectUri }),
         copyBtn
       ),
-      el("label", { class: "field" }, el("span", { text: "Método de login do painel" }), authMode),
+      el("label", { class: "field" }, el("span", { text: "Método de login do BackOffice" }), authMode),
       el("div", { class: "grid-2" },
         el("label", { class: "field" }, el("span", { text: "Client ID" }), googleClientId),
         el("label", { class: "field" }, el("span", { text: "Client Secret" }), googleSecret)
       ),
+      el("p", { class: "hint", text: "No Google Cloud, cadastre o endereço de retorno acima. Se o app OAuth estiver em modo de teste, adicione cada Gmail autorizado como usuário de teste (ou publique o app) para novos usuários conseguirem entrar." }),
       googleAlert,
       el("div", { class: "form-actions" }, saveGoogleBtn, clearGoogleBtn)
     );
@@ -1265,7 +1268,7 @@
           el("p", { text: "Seus dados de acesso: " + me.email + (me.googleLinked ? " · Google vinculado" : "") })
         )
       ),
-      el("section", { class: "section" }, el("h2", { text: "Nome do painel" }), nameForm),
+      el("section", { class: "section" }, el("h2", { text: "Nome do BackOffice" }), nameForm),
       el("section", { class: "section" }, el("h2", { text: "Minha senha" }), passForm),
       el("section", { class: "section" }, el("h2", { text: "Login com Google" }), googleForm)
     ));
@@ -1316,7 +1319,7 @@
       el("div", { class: "page-head" },
         el("div", {},
           el("h1", { text: "Domínios" }),
-          el("p", { text: "Endereços do painel, dos sites e como vincular um domínio próprio pela Cloudflare." })
+          el("p", { text: "Endereços do BackOffice, dos sites e como vincular um domínio próprio pela Cloudflare." })
         )
       ),
       el("section", { class: "section" },
@@ -1325,7 +1328,7 @@
           el("code", { text: origin }),
           el("a", { class: "btn btn-small btn-ghost", href: "/healthz", target: "_blank", rel: "noopener", text: "Testar endereço" })
         ),
-        el("p", { class: "muted", text: "O mesmo endereço atende o painel (/admin), os sites (/s/<slug>) e o site principal (/). No futuro, cada site poderá ter um domínio exclusivo associado no banco." })
+        el("p", { class: "muted", text: "O mesmo endereço atende o BackOffice (/admin), os sites (/s/<slug>) e o site principal (/). No futuro, cada site poderá ter um domínio exclusivo associado no banco." })
       ),
       el("section", { class: "section" },
         el("h2", { text: "Vincular um domínio próprio" }),
@@ -1688,6 +1691,314 @@
     ));
   }
 
+  // --- Connections (Moljud Workers) --------------------------------------
+
+  function connectionKindLabel(kinds, kind) {
+    const found = (kinds || []).find(function (item) { return item.kind === kind; });
+    return found ? found.label : "Outro Worker";
+  }
+
+  function connectionBadge(status) {
+    if (status === "online") return el("span", { class: "badge ok", text: "Online" });
+    if (status === "offline") return el("span", { class: "badge err", text: "Offline" });
+    return el("span", { class: "badge", text: "Não testado" });
+  }
+
+  async function renderConnections() {
+    loading();
+    const data = await api("/api/admin/connections");
+    state.connections = data.connections;
+    state.connectionPresets = data.presets;
+    const kinds = data.presets.kinds || [];
+    const chancela = data.presets.chancela || {};
+
+    const addAlert = makeAlert();
+    const nameInput = el("input", { type: "text", maxLength: 80, required: true, placeholder: "Ex.: Task Manager" });
+    const kindSelect = el("select", { "aria-label": "Tipo de ambiente" },
+      kinds.map(function (item) { return el("option", { value: item.kind, text: item.label }); })
+    );
+    if (kinds.some(function (item) { return item.kind === "task-manager"; })) kindSelect.value = "task-manager";
+    const urlInput = el("input", { type: "url", required: true, placeholder: "https://meu-worker.workers.dev" });
+    const keyInput = el("input", { type: "password", autocomplete: "off", placeholder: "Opcional: chave de serviço (fica cifrada)" });
+    const addBtn = el("button", { class: "btn btn-primary", type: "submit", text: "Adicionar ambiente" });
+
+    const addForm = el("form", {
+      class: "form",
+      onSubmit: async function (event) {
+        event.preventDefault();
+        setAlert(addAlert, "");
+        await withBusy(addBtn, async function () {
+          try {
+            await api("/api/admin/connections", {
+              method: "POST",
+              body: {
+                name: nameInput.value.trim(),
+                kind: kindSelect.value,
+                url: urlInput.value.trim(),
+                apiKey: keyInput.value.trim(),
+              },
+            });
+            showToast("Ambiente adicionado.");
+            await renderConnections();
+          } catch (err) {
+            setAlert(addAlert, err.message);
+          }
+        });
+      },
+    },
+      el("h2", { text: "Adicionar ambiente Moljud" }),
+      el("p", { class: "muted", text: "Cada ambiente continua sendo um Worker separado. Aqui você guarda o endereço e, se precisar, a chave de serviço para testar o /healthz. Nenhuma chave volta para o navegador." }),
+      el("div", { class: "grid-2" },
+        el("label", { class: "field" }, el("span", { text: "Nome" }), nameInput),
+        el("label", { class: "field" }, el("span", { text: "Tipo" }), kindSelect)
+      ),
+      el("div", { class: "grid-2" },
+        el("label", { class: "field" }, el("span", { text: "URL do Worker" }), urlInput),
+        el("label", { class: "field" }, el("span", { text: "Chave de serviço (opcional)" }), keyInput)
+      ),
+      addAlert,
+      el("div", { class: "form-actions" }, addBtn)
+    );
+
+    const chancelaSection = el("section", { class: "section" },
+      el("h2", { text: "Chancela (login central)" }),
+      el("p", { class: "muted", text: "Integração opcional com o Chancela, o diretório de apps da Moljud. Quando configurada, aparece um botão extra de entrada na tela de login; o login próprio pelo Google continua funcionando." }),
+      el("div", { class: "badges" },
+        el("span", { class: "badge " + (chancela.configured ? "ok" : ""), text: chancela.configured ? "Chancela configurado" : "Chancela não configurado" }),
+        chancela.apiKeySet ? el("span", { class: "badge ok", text: "CHANCELA_API_KEY salva" }) : null
+      ),
+      chancela.configured ? el("div", { class: "copy-row" },
+        el("code", { text: chancela.url || "" }),
+        el("a", { class: "btn btn-small btn-ghost", href: "/auth/chancela", target: "_blank", rel: "noopener", text: "Testar entrada" })
+      ) : el("p", { class: "hint", text: "Para ativar, cadastre os secrets CHANCELA_URL e CHANCELA_API_KEY no Worker e cadastre o endereço deste Worker como site do app no Chancela." })
+    );
+
+    const list = el("div", { class: "data-list" });
+    if (!state.connections.length) {
+      list.append(el("p", { class: "muted", text: "Nenhum ambiente vinculado ainda. Adicione o Task Manager, Finance Manager, Research ou outro Worker Moljud." }));
+    }
+    state.connections.forEach(function (conn) {
+      list.append(connectionCard(conn, kinds));
+    });
+
+    mount(el("div", {},
+      el("div", { class: "page-head" },
+        el("div", {},
+          el("h1", { text: "Conexões" }),
+          el("p", { text: "Ambientes Moljud vinculados a este BackOffice, com teste de saúde e acesso rápido." })
+        )
+      ),
+      chancelaSection,
+      el("section", { class: "section" }, addForm),
+      el("section", { class: "section" },
+        el("h2", { text: "Ambientes vinculados" }),
+        list
+      )
+    ));
+  }
+
+  function connectionCard(conn, kinds) {
+    const alert = makeAlert();
+    const editBox = el("div", { class: "edit-box", hidden: true });
+    const editName = el("input", { type: "text", maxLength: 80, value: conn.name || "" });
+    const editKind = el("select", {},
+      kinds.map(function (item) { return el("option", { value: item.kind, text: item.label }); })
+    );
+    editKind.value = kinds.some(function (item) { return item.kind === conn.kind; }) ? conn.kind : "custom";
+    const editUrl = el("input", { type: "url", value: conn.url || "" });
+    const editKey = el("input", { type: "password", autocomplete: "off", placeholder: conn.apiKeySet ? "Chave salva — deixe em branco para manter" : "Chave de serviço (opcional)" });
+    const clearKey = el("input", { type: "checkbox" });
+    const enabled = el("input", { type: "checkbox" });
+    enabled.checked = Boolean(conn.enabled);
+    const saveBtn = el("button", { class: "btn btn-primary btn-small", type: "button", text: "Salvar alterações" });
+
+    saveBtn.addEventListener("click", async function () {
+      setAlert(alert, "");
+      await withBusy(saveBtn, async function () {
+        try {
+          const body = {
+            name: editName.value.trim(),
+            kind: editKind.value,
+            url: editUrl.value.trim(),
+            enabled: enabled.checked,
+            clearApiKey: clearKey.checked,
+          };
+          if (editKey.value.trim()) body.apiKey = editKey.value.trim();
+          await api("/api/admin/connections/" + encodeURIComponent(conn.id), { method: "PUT", body: body });
+          showToast("Ambiente atualizado.");
+          await renderConnections();
+        } catch (err) {
+          setAlert(alert, err.message);
+        }
+      });
+    });
+
+    editBox.append(
+      el("div", { class: "grid-2" },
+        el("label", { class: "field" }, el("span", { text: "Nome" }), editName),
+        el("label", { class: "field" }, el("span", { text: "Tipo" }), editKind)
+      ),
+      el("div", { class: "grid-2" },
+        el("label", { class: "field" }, el("span", { text: "URL do Worker" }), editUrl),
+        el("label", { class: "field" }, el("span", { text: "Nova chave de serviço" }), editKey)
+      ),
+      el("div", { class: "check-row" },
+        el("label", { class: "check-opt" }, enabled, el("span", { text: "Ambiente ativo" })),
+        conn.apiKeySet ? el("label", { class: "check-opt" }, clearKey, el("span", { text: "Remover chave salva" })) : null
+      ),
+      el("div", { class: "form-actions" }, saveBtn)
+    );
+
+    const testBtn = el("button", { class: "btn btn-small", type: "button", text: "Testar /healthz" });
+    const editBtn = el("button", { class: "btn btn-small", type: "button", text: "Editar" });
+    const removeBtn = el("button", { class: "btn btn-danger btn-small", type: "button", text: "Remover" });
+    editBtn.addEventListener("click", function () { editBox.hidden = !editBox.hidden; });
+
+    testBtn.addEventListener("click", async function () {
+      setAlert(alert, "");
+      await withBusy(testBtn, async function () {
+        try {
+          const res = await api("/api/admin/connections/" + encodeURIComponent(conn.id) + "/test", { method: "POST", body: {} });
+          if (res.ok) {
+            setAlert(alert, "Online em " + res.latencyMs + " ms.", "ok");
+            showToast("Ambiente online.");
+          } else {
+            setAlert(alert, res.detail || "O ambiente não respondeu.");
+          }
+          await renderConnections();
+        } catch (err) {
+          setAlert(alert, err.message);
+        }
+      });
+    });
+
+    removeBtn.addEventListener("click", async function () {
+      if (!window.confirm("Remover o ambiente \"" + conn.name + "\" deste BackOffice? Nada muda no Worker de destino.")) return;
+      setAlert(alert, "");
+      await withBusy(removeBtn, async function () {
+        try {
+          await api("/api/admin/connections/" + encodeURIComponent(conn.id), { method: "DELETE" });
+          showToast("Ambiente removido.");
+          await renderConnections();
+        } catch (err) {
+          setAlert(alert, err.message);
+        }
+      });
+    });
+
+    const lastChecked = conn.lastCheckedAt ? new Date(conn.lastCheckedAt).toLocaleString("pt-BR") : "nunca testado";
+    return el("div", { class: "row-card" },
+      el("div", { class: "row-head" },
+        el("div", {},
+          el("strong", { text: conn.name }),
+          el("p", { class: "hint", text: connectionKindLabel(kinds, conn.kind) + " · " + conn.url })
+        ),
+        el("div", { class: "badges" },
+          connectionBadge(conn.lastStatus),
+          el("span", { class: "badge " + (conn.enabled ? "ok" : ""), text: conn.enabled ? "Ativo" : "Desativado" }),
+          el("span", { class: "badge " + (conn.apiKeySet ? "ok" : ""), text: conn.apiKeySet ? "Chave salva" : "Sem chave" })
+        )
+      ),
+      el("p", { class: "hint", text: "Último teste: " + lastChecked + (conn.lastLatencyMs ? " · " + conn.lastLatencyMs + " ms" : "") + (conn.lastDetail ? " · " + conn.lastDetail : "") }),
+      el("div", { class: "inline-actions" },
+        testBtn,
+        editBtn,
+        el("a", { class: "btn btn-small btn-ghost", href: conn.url, target: "_blank", rel: "noopener", text: "Abrir ambiente" }),
+        removeBtn
+      ),
+      editBox,
+      alert
+    );
+  }
+
+  // --- Contacts ------------------------------------------------------------
+
+  async function renderContacts() {
+    loading();
+    const data = await api("/api/admin/contact-requests");
+    const contacts = data.contacts || [];
+    const newCount = contacts.filter(function (item) { return item.status === "new"; }).length;
+
+    const list = el("div", { class: "data-list" });
+    if (!contacts.length) {
+      list.append(el("p", { class: "muted", text: "Nenhum contato recebido ainda. As mensagens enviadas pelo formulário do site aparecem aqui." }));
+    }
+    contacts.forEach(function (item) {
+      const alert = makeAlert();
+      const statusSelect = el("select", { "aria-label": "Status do contato" },
+        el("option", { value: "new", text: "Novo" }),
+        el("option", { value: "read", text: "Lido" }),
+        el("option", { value: "archived", text: "Arquivado" })
+      );
+      statusSelect.value = item.status || "new";
+      statusSelect.addEventListener("change", async function () {
+        setAlert(alert, "");
+        try {
+          await api("/api/admin/contact-requests/" + encodeURIComponent(item.id), {
+            method: "PATCH",
+            body: { status: statusSelect.value },
+          });
+          showToast("Status atualizado.");
+          await renderContacts();
+        } catch (err) {
+          setAlert(alert, err.message);
+        }
+      });
+      const removeBtn = el("button", { class: "btn btn-danger btn-small", type: "button", text: "Remover" });
+      removeBtn.addEventListener("click", async function () {
+        if (!window.confirm("Remover esta mensagem de contato?")) return;
+        await withBusy(removeBtn, async function () {
+          try {
+            await api("/api/admin/contact-requests/" + encodeURIComponent(item.id), { method: "DELETE" });
+            showToast("Contato removido.");
+            await renderContacts();
+          } catch (err) {
+            setAlert(alert, err.message);
+          }
+        });
+      });
+      const digits = String(item.whatsapp || "").replace(/\D/g, "");
+      list.append(el("div", { class: "row-card" },
+        el("div", { class: "row-head" },
+          el("div", {},
+            el("strong", { text: item.nome || "Sem nome" }),
+            el("p", { class: "hint", text: new Date(item.createdAt).toLocaleString("pt-BR") + (item.servico ? " · " + item.servico : "") })
+          ),
+          el("div", { class: "badges" },
+            el("span", { class: "badge " + (item.status === "new" ? "warn" : item.status === "read" ? "ok" : ""), text: item.status === "new" ? "Novo" : item.status === "read" ? "Lido" : "Arquivado" })
+          )
+        ),
+        el("div", { class: "badges" },
+          el("a", { class: "badge", href: "mailto:" + item.email, text: item.email }),
+          digits ? el("a", { class: "badge", href: "https://wa.me/" + (digits.length <= 11 ? "55" + digits : digits), target: "_blank", rel: "noopener", text: "WhatsApp: " + item.whatsapp }) : null
+        ),
+        el("p", { class: "contact-message", text: item.mensagem }),
+        el("div", { class: "inline-actions" },
+          el("label", { class: "inline-field" }, el("span", { text: "Status" }), statusSelect),
+          removeBtn
+        ),
+        alert
+      ));
+    });
+
+    mount(el("div", {},
+      el("div", { class: "page-head" },
+        el("div", {},
+          el("h1", { text: "Contatos" }),
+          el("p", { text: "Mensagens recebidas pelo formulário do site, com e-mail, WhatsApp e status de atendimento." })
+        )
+      ),
+      el("div", { class: "grid-cards" },
+        statCard("Total de contatos", formatNumber(contacts.length), "Últimas 300 mensagens"),
+        statCard("Novos", formatNumber(newCount), "Ainda não lidos")
+      ),
+      el("section", { class: "section" },
+        el("h2", { text: "Mensagens" }),
+        list
+      )
+    ));
+  }
+
   // --- Navigation ---------------------------------------------------------
 
   async function renderTab(tab) {
@@ -1700,6 +2011,8 @@
     try {
       if (tab === "overview") await renderOverview();
       else if (tab === "sites") await renderSites();
+      else if (tab === "connections") await renderConnections();
+      else if (tab === "contacts") await renderContacts();
       else if (tab === "analytics") await renderAnalytics();
       else if (tab === "admins") await renderAdmins();
       else if (tab === "account") await renderAccount();

@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="680" viewBox="0 0 1080 680" role="img" aria-labelledby="title desc">
+  <title id="title">Configurador e BackOffice do Site Factory</title>
+  <desc id="desc">Fluxo do assistente local e do /setup ate o Worker Site Factory, suas rotas publicas, BackOffice com abas e integracoes com Workers Moljud separados.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f97316"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+    <style>
+      .bg { fill: #0b0d12; }
+      .card { fill: #121722; stroke: #243044; stroke-width: 1.5; rx: 12; }
+      .card-accent { fill: #16110b; stroke: #f97316; stroke-width: 1.5; rx: 12; }
+      .title { font: 700 22px 'Segoe UI', Arial, sans-serif; fill: #f8fafc; }
+      .h { font: 700 14px 'Segoe UI', Arial, sans-serif; fill: #f8fafc; }
+      .h-orange { font: 700 14px 'Segoe UI', Arial, sans-serif; fill: #fb923c; }
+      .t { font: 400 12px 'Segoe UI', Arial, sans-serif; fill: #cbd5e1; }
+      .muted { font: 400 11px 'Segoe UI', Arial, sans-serif; fill: #94a3b8; }
+      .chip { fill: #1b2333; stroke: #334155; stroke-width: 1; rx: 7; }
+      .chip-o { fill: #2a1a0c; stroke: #b45309; stroke-width: 1; rx: 7; }
+      .flow { stroke: #f97316; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .flow-muted { stroke: #94a3b8; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; marker-end: url(#arrow-muted); }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1080" height="680"/>
+  <text x="36" y="42" class="title">Site Factory — Configurador, Worker e BackOffice</text>
+  <text x="36" y="64" class="muted">Tudo na Cloudflare (Worker + Durable Object SQLite). Ambientes Moljud continuam em Workers separados.</text>
+
+  <!-- Configurator column -->
+  <rect x="36" y="92" width="270" height="256" class="card-accent"/>
+  <text x="54" y="120" class="h-orange">Configurador</text>
+  <text x="54" y="140" class="muted">npm run setup · 127.0.0.1:4321</text>
+
+  <rect x="54" y="154" width="234" height="36" class="chip-o"/>
+  <text x="66" y="177" class="t">1. Cloudflare · token, conta, destino</text>
+  <rect x="54" y="198" width="234" height="36" class="chip-o"/>
+  <text x="66" y="221" class="t">2. Login · Google (recomendado)</text>
+  <rect x="54" y="242" width="234" height="36" class="chip-o"/>
+  <text x="66" y="265" class="t">3. Endereço · workers.dev / domínio</text>
+  <rect x="54" y="286" width="234" height="36" class="chip-o"/>
+  <text x="66" y="309" class="t">4. Resumo · publicar + checklist</text>
+  <text x="54" y="338" class="muted">Presets: minimal · consultancy · full</text>
+
+  <rect x="36" y="366" width="270" height="142" class="card"/>
+  <text x="54" y="394" class="h">Alternativa: /setup</text>
+  <text x="54" y="414" class="t">Worker já publicado (Cloudflare / deploy)</text>
+  <text x="54" y="434" class="t">Cria o 1º admin e salva credenciais</text>
+  <text x="54" y="452" class="t">Google cifradas; bloqueia após 1º admin.</text>
+  <text x="54" y="476" class="muted">Redirect: /auth/google/callback</text>
+  <text x="54" y="494" class="muted">Segredos só em memória / secrets / banco</text>
+
+  <!-- Worker center -->
+  <rect x="356" y="122" width="330" height="440" class="card"/>
+  <rect x="356" y="122" width="330" height="46" class="chip"/>
+  <text x="374" y="150" class="h">Worker site-factory (Redoma + Durable Object)</text>
+
+  <rect x="376" y="184" width="290" height="60" class="chip-o"/>
+  <text x="390" y="207" class="h-orange">/ · /index.html</text>
+  <text x="390" y="226" class="t">Site principal publicado ou site real do Mateus</text>
+
+  <rect x="376" y="254" width="290" height="50" class="chip"/>
+  <text x="390" y="274" class="h">/s/&lt;slug&gt; · /factory · /pt</text>
+  <text x="390" y="292" class="muted">Sites publicados · landing · versão PT do site real</text>
+
+  <rect x="376" y="314" width="290" height="58" class="chip"/>
+  <text x="390" y="334" class="h">/api/agent/messages · summaries</text>
+  <text x="390" y="352" class="muted">Contrato do chatbot real (Iris) e resumos</text>
+
+  <rect x="376" y="382" width="290" height="50" class="chip"/>
+  <text x="390" y="402" class="h">/api/contact-requests</text>
+  <text x="390" y="420" class="muted">Formulário do site real → aba Contatos</text>
+
+  <rect x="376" y="442" width="290" height="50" class="chip"/>
+  <text x="390" y="462" class="h">/auth/google/* · /auth/chancela</text>
+  <text x="390" y="480" class="muted">Google preferencial + Chancela opcional</text>
+
+  <rect x="376" y="502" width="290" height="44" class="chip"/>
+  <text x="390" y="529" class="muted">/admin · /setup · /healthz · /api/admin/*</text>
+
+  <!-- BackOffice right -->
+  <rect x="736" y="122" width="308" height="296" class="card"/>
+  <text x="756" y="150" class="h">BackOffice /admin (9 abas)</text>
+  <rect x="756" y="166" width="268" height="30" class="chip"/>
+  <text x="768" y="186" class="t">Início · Sites · Conexões · Contatos</text>
+  <rect x="756" y="204" width="268" height="30" class="chip"/>
+  <text x="768" y="224" class="t">Analytics · Administradores · Conta</text>
+  <rect x="756" y="242" width="268" height="30" class="chip"/>
+  <text x="768" y="262" class="t">Domínios · IA e contexto</text>
+  <rect x="756" y="286" width="268" height="52" class="chip-o"/>
+  <text x="768" y="307" class="h-orange">Administradores · Gmail sem senha</text>
+  <text x="768" y="325" class="muted">Método google → 1º login vincula google_sub</text>
+  <rect x="756" y="348" width="268" height="52" class="chip"/>
+  <text x="768" y="369" class="h">Conexões · chave AES-GCM</text>
+  <text x="768" y="387" class="muted">Testar /healthz (Bearer, timeout 6 s)</text>
+
+  <!-- External Moljud -->
+  <rect x="736" y="438" width="308" height="128" class="card"/>
+  <text x="756" y="464" class="h">Workers Moljud separados</text>
+  <text x="756" y="486" class="t">Chancela · Task Manager · Finance Manager</text>
+  <text x="756" y="506" class="t">Moljud Research · Redoma · outro Worker</text>
+  <text x="756" y="530" class="muted">Cada um com URL, banco e secrets próprios.</text>
+  <text x="756" y="548" class="muted">Vínculo por URL + credencial cifrada.</text>
+
+  <!-- Flows -->
+  <path class="flow" d="M306 220 C334 220 334 240 356 240"/>
+  <path class="flow" d="M306 432 C332 432 332 520 374 520"/>
+  <path class="flow" d="M686 214 C712 214 710 240 736 240"/>
+  <path class="flow-muted" d="M686 396 C716 396 708 420 736 440"/>
+  <path class="flow-muted" d="M890 438 C890 430 860 428 860 420" transform="translate(0,0)"/>
+  <text x="692" y="208" class="muted">sessão</text>
+  <text x="700" y="378" class="muted">/healthz</text>
+
+  <!-- Footer -->
+  <text x="36" y="612" class="muted">Segredos nunca vão para o Git: memória do assistente local, Secrets do Worker/Cloudflare ou banco cifrado (AES-GCM).</text>
+  <text x="36" y="634" class="muted">Site real: sandbox/mateus-home.ts + sandbox/public/{style,scripts,versions} · BackOffice: sandbox/pages.ts + sandbox/public/assets/admin.js</text>
+  <text x="36" y="656" class="muted">Docs sincronizadas: docs/pt-BR/03-produto-e-experiencia.md · docs/en/03-product-and-experience.md</text>
+</svg>

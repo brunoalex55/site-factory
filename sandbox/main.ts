@@ -1,7 +1,9 @@
 import type { Deps } from "../deps/index.ts";
 import { adminCount, getAdminSession } from "./auth.ts";
 import { registerApi } from "./api.ts";
+import { chancelaConfigured, handleChancelaLogin } from "./chancela.ts";
 import { openDb } from "./db.ts";
+import { MATEUS_HOME_HTML } from "./mateus-home.ts";
 import { renderAdminPage, renderLanding, renderLoginPage, renderSetupPage } from "./pages.ts";
 import { setupStatus } from "./onboarding.ts";
 import { registerPublicSites, registerSiteApi, renderRootSite } from "./site-api.ts";
@@ -25,11 +27,23 @@ export default function main(deps: Deps) {
   server.route("GET", "/", async (request) => {
     const primary = await renderRootSite(db, request);
     if (primary) return primary;
-    const needsSetup = (await adminCount(db)) === 0;
-    if (needsSetup) return redirect("/setup");
+    // Sem site principal publicado, a raiz exibe o site real do Mateus.
+    return html(MATEUS_HOME_HTML);
+  });
+
+  server.route("GET", "/index.html", async (request) => {
+    const primary = await renderRootSite(db, request);
+    if (primary) return primary;
+    return html(MATEUS_HOME_HTML);
+  });
+
+  server.route("GET", "/factory", async () => {
     const settings = await readSettings(db);
+    const needsSetup = (await adminCount(db)) === 0;
     return html(renderLanding({ siteName: settings.site_name, needsSetup }));
   });
+
+  server.route("GET", "/pt", async () => redirect("/versions/pt/index.html"));
 
   server.route("GET", "/setup", async (request) => {
     if ((await adminCount(db)) > 0) return redirect("/admin/login");
@@ -42,8 +56,18 @@ export default function main(deps: Deps) {
     if ((await adminCount(db)) === 0) return redirect("/setup");
     if (await getAdminSession(request, db)) return redirect("/admin");
     const settings = await readSettings(db);
-    return html(renderLoginPage({ siteName: settings.site_name, authMode: effectiveAuthMode(settings) }), 200, NOINDEX);
+    return html(
+      renderLoginPage({
+        siteName: settings.site_name,
+        authMode: effectiveAuthMode(settings),
+        chancelaEnabled: chancelaConfigured(deps),
+      }),
+      200,
+      NOINDEX,
+    );
   });
+
+  server.route("GET", "/auth/chancela", async (request) => handleChancelaLogin(request, deps, db));
 
   server.route("GET", "/admin", async (request) => {
     if ((await adminCount(db)) === 0) return redirect("/setup");
@@ -61,6 +85,7 @@ export default function main(deps: Deps) {
       ["DELETE FROM oauth_states WHERE expires_at <= ?", now],
       ["DELETE FROM login_attempts WHERE first_at <= ? AND locked_until <= ?", now - 86_400_000, now],
       ["DELETE FROM views WHERE day < ?", cutoff],
+      ["DELETE FROM agent_summaries WHERE created_at <= ?", now - 180 * 86_400_000],
     ]);
   });
 }

@@ -27,7 +27,7 @@
   function updateVisibility() {
     const env = selected("environment") || "cloudflare";
     envText.textContent = ENV_TEXT[env] || ENV_TEXT.cloudflare;
-    const mode = selected("mode") || "password";
+    const mode = selected("mode") || "google";
     const needPassword = mode === "password" || mode === "both";
     const needGoogle = mode === "google" || mode === "both";
     passwordFields.hidden = !needPassword;
@@ -65,7 +65,7 @@
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
     showError("");
-    const mode = selected("mode") || "password";
+    const mode = selected("mode") || "google";
     const email = document.getElementById("email").value.trim();
     const name = document.getElementById("name").value.trim();
     const tokenInput = document.getElementById("setupToken");

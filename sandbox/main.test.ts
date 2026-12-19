@@ -51,9 +51,17 @@ export default function ({ test, assert }: Tests) {
     assert.equal(await health.json(), { ok: true, name: "site-factory" });
 
     const home = await app.fetch("/");
-    assert.equal(home.status, 302);
-    assert.equal(home.headers.get("Location"), "/setup");
-    assert.equal(home.headers.get("Cache-Control"), "no-store");
+    assert.equal(home.status, 200);
+    const homeHtml = await home.text();
+    assert(homeHtml.includes("Mateus Moutinho"));
+    assert(homeHtml.includes("theme-toggle__icon--sun"));
+    assert(homeHtml.includes("versions/pt/index.html"));
+
+    const factory = await app.fetch("/factory");
+    assert.equal(factory.status, 200);
+    const factoryHtml = await factory.text();
+    assert(factoryHtml.includes("Site Factory"));
+    assert(factoryHtml.includes("/setup"));
 
     const admin = await app.fetch("/admin");
     assert.equal(admin.status, 302);
@@ -95,7 +103,11 @@ export default function ({ test, assert }: Tests) {
     assert.equal(body.admin.hasPassword, true);
     assert.equal(body.next, "/admin/login");
 
-    const landing = await app.fetch("/");
+    const root = await app.fetch("/");
+    assert.equal(root.status, 200);
+    assert((await root.text()).includes("Mateus Moutinho"));
+
+    const landing = await app.fetch("/factory");
     assert.equal(landing.status, 200);
     assert(landing.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'none'") === true);
     assert.equal(landing.headers.get("X-Frame-Options"), "DENY");
@@ -835,7 +847,10 @@ export default function ({ test, assert }: Tests) {
     assert.equal(afterDelete.status, 404);
     const home = await app.fetch("/");
     assert.equal(home.status, 200);
-    assert((await home.text()).includes("Uma fábrica de sites dinâmica"));
+    assert((await home.text()).includes("Mateus Moutinho"));
+    const factory = await app.fetch("/factory");
+    assert.equal(factory.status, 200);
+    assert((await factory.text()).includes("Uma fábrica de sites dinâmica"));
   });
 
   test("agente de IA: exige chave, gera seções válidas e rejeita resposta inválida", {

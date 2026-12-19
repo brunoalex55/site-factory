@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career — Mateus Moutinho</title>
+    <meta name="description" content="Mateus Moutinho's career: Omnijus, OUI and the current projects Agnos and Emissário.">
+    <meta name="theme-color" content="#0a0a0b">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='36' fill='%23f4f2ee' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="../../style/base.css">
+    <link rel="stylesheet" href="../../style/carreira.css">
+    <script src="../../scripts/main.js"></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#conteudo">Skip to content</a>
+
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="brand" href="../../index.html">Mateus Moutinho</a>
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+            <nav class="site-nav" id="site-nav" aria-label="Main">
+                <ul>
+                    <li><a href="carreira.html" aria-current="page">Career</a></li>
+                    <li><a href="projetos_open_source.html">Open Source</a></li>
+                    <li><a href="projetos_que_estou_trabalhando.html">In progress</a></li>
+                    <li><a href="servicos.html">Services</a></li>
+                    <li><a href="contato.html">Contact</a></li>
+                    <li><a class="site-nav__cta" href="chatbot.html">Talk to Iris</a></li>
+                    <li><a class="lang-switch" href="../pt/carreira.html" hreflang="pt-BR" lang="pt-BR"><span class="lang-switch__code">PT</span><span class="lang-switch__name">Português</span></a></li>
+                </ul>
+            </nav>
+            <button class="theme-toggle" type="button" aria-label="Light theme" aria-pressed="false">
+                <svg class="theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <svg class="theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main id="conteudo">
+        <section class="page-head container">
+            <div class="page-head__grid">
+                <div>
+                    <p class="eyebrow reveal" data-scramble>01 — Career</p>
+                    <h1 class="display reveal" style="--d: 0.1s">Career</h1>
+                </div>
+                <p class="lead reveal" style="--d: 0.2s">From serverless engines in Python to high-performance libraries in C and Lua — and now, tooling for sandboxes and AI agents.</p>
+            </div>
+        </section>
+
+        <section class="section container" aria-labelledby="trajetoria-titulo">
+            <h2 class="sr-only" id="trajetoria-titulo">Path</h2>
+
+            <ol class="timeline">
+                <li class="timeline__item timeline__item--current reveal">
+                    <div class="timeline__period">
+                        <p class="timeline__years">2026 — Today</p>
+                        <p class="eyebrow">Current</p>
+                    </div>
+                    <div class="timeline__main">
+                        <h3 class="title">Agnos &amp; Emissário</h3>
+                        <p class="timeline__role caps">Own projects</p>
+                        <p>Working on stabilizing Agnos, a harness factory for building Go projects, and on Emissário, a control system for public AI agents inside a website.</p>
+                    </div>
+                    <div class="timeline__aside">
+                        <ul class="tags" aria-label="Technologies">
+                            <li class="tag">Go</li>
+                            <li class="tag">AI Agents</li>
+                            <li class="tag">Sandboxes</li>
+                        </ul>
+                        <div class="timeline__links">
+                            <a class="arrow-link" href="projetos_que_estou_trabalhando.html">See projects <span class="arrow" aria-hidden="true">→</span></a>
+                        </div>
+                    </div>
+                </li>
+
+                <li class="timeline__item reveal">
+                    <div class="timeline__period">
+                        <p class="timeline__years">2024 — 2026</p>
+                        <p class="eyebrow">Founding member</p>
+                    </div>
+                    <div class="timeline__main">
+                        <h3 class="title">OUI</h3>
+                        <p class="timeline__role caps">Founding member</p>
+                        <p>I was one of the founding members of OUI, where I built several open source programs and libraries focused on high performance and back-office automation.</p>
+                        <p>We built automations for banks.</p>
+                    </div>
+                    <div class="timeline__aside">
+                        <div>
+                            <p class="eyebrow">Built at OUI</p>
+                            <ul class="built">
+                                <li><span>CWebStudio</span><span>Web framework in C</span></li>
+                                <li><span>DoTheWorld</span><span>Cold database with encryption</span></li>
+                                <li><span>Darwin</span><span>Lua runtime for builds</span></li>
+                                <li><span>LuaCEmbed</span><span>Lua ↔ C interoperability</span></li>
+                                <li><span>VibeScript</span><span>Batteries-included Lua runtime</span></li>
+                                <li><span>BearHttpsClient</span><span>HTTPS client in C</span></li>
+                                <li class="built__more">among many others</li>
+                            </ul>
+                        </div>
+                        <div class="timeline__links">
+                            <a class="arrow-link" href="projetos_open_source.html">Projects <span class="arrow" aria-hidden="true">→</span></a>
+                            <a class="arrow-link" href="https://github.com/OUIsolutions" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+                            <a class="arrow-link" href="https://www.linkedin.com/company/oui-tecnologia/posts/" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
+                        </div>
+                    </div>
+                </li>
+
+                <li class="timeline__item reveal">
+                    <div class="timeline__period">
+                        <p class="timeline__years">2021 — 2022</p>
+                        <p class="eyebrow">Backend</p>
+                    </div>
+                    <div class="timeline__main">
+                        <h3 class="title">Omnijus</h3>
+                        <p class="timeline__role caps">Forms and PDF engine</p>
+                        <p>Built a form and PDF generation engine using AWS Lambda, PostgreSQL and Python.</p>
+                    </div>
+                    <div class="timeline__aside">
+                        <ul class="tags" aria-label="Technologies">
+                            <li class="tag">Python</li>
+                            <li class="tag">AWS Lambda</li>
+                            <li class="tag">PostgreSQL</li>
+                        </ul>
+                        <div class="timeline__links">
+                            <a class="arrow-link" href="https://www.linkedin.com/company/omnijus/posts/" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
+                        </div>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <section class="section skills-section container" aria-labelledby="competencias-titulo">
+            <div class="section-head reveal">
+                <h2 class="title" id="competencias-titulo">Skills</h2>
+                <p class="eyebrow">Focus and scope</p>
+            </div>
+
+            <ul class="skills">
+                <li class="skill spotlight ticks reveal">
+                    <span class="skill__icon" aria-hidden="true">{ }</span>
+                    <p class="eyebrow">Focus</p>
+                    <h3 class="subtitle">Backend</h3>
+                    <p class="small muted">APIs, libraries and runtimes built for performance.</p>
+                </li>
+                <li class="skill spotlight ticks reveal" style="--d: 0.05s">
+                    <span class="skill__icon" aria-hidden="true">[ ]</span>
+                    <p class="eyebrow">Focus</p>
+                    <h3 class="subtitle">Sandboxes</h3>
+                    <p class="small muted">Closed cores, isolated from the system, with injected dependencies.</p>
+                </li>
+                <li class="skill spotlight ticks reveal" style="--d: 0.1s">
+                    <span class="skill__icon" aria-hidden="true">&gt;_</span>
+                    <p class="eyebrow">Focus</p>
+                    <h3 class="subtitle">AI Agents</h3>
+                    <p class="small muted">Agents, LLM runtimes and systems to control them.</p>
+                </li>
+                <li class="skill spotlight ticks reveal" style="--d: 0.15s">
+                    <span class="skill__icon" aria-hidden="true">$</span>
+                    <p class="eyebrow">Also</p>
+                    <h3 class="subtitle">Infra</h3>
+                    <p class="small muted">Deployment, serverless and running services.</p>
+                </li>
+                <li class="skill spotlight ticks reveal" style="--d: 0.2s">
+                    <span class="skill__icon" aria-hidden="true">&lt;/&gt;</span>
+                    <p class="eyebrow">Also</p>
+                    <h3 class="subtitle">Front-end</h3>
+                    <p class="small muted">Lightweight web interfaces, from HTML to product.</p>
+                </li>
+            </ul>
+        </section>
+
+        <section class="cta-band">
+            <div class="container">
+                <p class="eyebrow reveal">Next step</p>
+                <h2 class="title reveal">Have a project in mind?</h2>
+                <div class="cta-band__actions reveal">
+                    <a class="btn btn--solid" href="servicos.html">See services</a>
+                    <a class="btn" href="contato.html">Get in touch</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <div>
+                <a class="brand" href="../../index.html">Mateus Moutinho</a>
+                <p class="site-footer__tagline small muted">Backend · Sandboxes · AI Agents</p>
+            </div>
+            <ul class="site-footer__links">
+                <li><a href="mailto:mateusmoutinho01@gmail.com">E-mail</a></li>
+                <li><a href="https://wa.me/5511983331701" target="_blank" rel="noopener">WhatsApp</a></li>
+                <li><a href="https://github.com/mateusmoutinho" target="_blank" rel="noopener">GitHub</a></li>
+                <li><a href="https://github.com/MateusMoutinhoOrg" target="_blank" rel="noopener">GitHub Org</a></li>
+            </ul>
+            <p class="site-footer__wordmark" aria-hidden="true">Mateus <span class="italic">Moutinho</span></p>
+            <div class="site-footer__bottom">
+                <p>© <span data-year>2026</span> Mateus Moutinho</p>
+                <p>HTML, CSS and JavaScript</p>
+            </div>
+        </div>
+    </footer></body>
+
+</html>

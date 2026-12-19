@@ -368,6 +368,16 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
 
 export async function finishGoogleOAuth(request: Request, deps: Deps, db: Db): Promise<Response> {
   const url = new URL(request.url);
+  const oauthError = url.searchParams.get("error");
+  if (oauthError) {
+    if (oauthError === "access_denied") {
+      return error(
+        "O Google recusou o acesso. Confira se o e-mail está autorizado no Google Cloud (em modo de teste, adicione o Gmail como usuário de teste ou publique o app) e tente novamente.",
+        403,
+      );
+    }
+    return error("O Google não concluiu o login. Tente novamente.", 400);
+  }
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   if (!code || !state) return error("Resposta inválida do Google.", 400);
@@ -419,7 +429,12 @@ export async function finishGoogleOAuth(request: Request, deps: Deps, db: Db): P
   if (!email || !sub) return error("A conta Google não retornou um e-mail válido.", 401);
 
   const admin = await findAdminByEmail(db, email);
-  if (!admin) return error("Não existe administrador com este e-mail. Peça a um administrador para cadastrar seu acesso.", 403);
+  if (!admin) {
+    return error(
+      "Não existe administrador com este e-mail. Peça a um administrador para adicionar seu Gmail na aba Administradores do BackOffice.",
+      403,
+    );
+  }
   if (!adminCanUseGoogle(admin)) {
     return error("Este administrador não tem acesso por Google. Entre com e-mail e senha.", 403);
   }

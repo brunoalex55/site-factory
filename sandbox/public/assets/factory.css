@@ -35,7 +35,11 @@ p { margin: 0 0 0.8rem; }
 .eyebrow { display: inline-block; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--primary); margin-bottom: 0.55rem; }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 2.5rem); background: var(--surface); border-bottom: 1px solid var(--line); }
-.brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--ink); }
+.brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--ink); display: inline-flex; align-items: center; gap: 0.45rem; }
+.brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 1.85rem; height: 1.85rem; border-radius: 8px; background: var(--primary); color: var(--on-primary); flex: 0 0 auto; }
+.brand-mark .ico { width: 15px; height: 15px; }
+.ico { flex: 0 0 auto; vertical-align: -2px; }
+.brand-sub { display: inline-block; margin-left: 0.4rem; padding: 0.12rem 0.45rem; border: 1px solid rgba(249, 115, 22, 0.45); border-radius: 6px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--primary); vertical-align: middle; }
 .topnav { display: flex; gap: 1rem; align-items: center; font-size: 0.94rem; }
 .topnav a { text-decoration: none; font-weight: 600; }
 
@@ -99,7 +103,9 @@ legend { font-weight: 700; font-size: 0.9rem; padding: 0; margin-bottom: 0.55rem
 .admin-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .admin-top { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem 1.25rem; padding: 0.8rem clamp(1rem, 3vw, 2rem); background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; }
 .admin-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; flex: 1; }
-.tab { appearance: none; border: 1px solid transparent; background: transparent; color: var(--muted); font: inherit; font-weight: 650; font-size: 0.9rem; padding: 0.48rem 0.8rem; border-radius: 8px; cursor: pointer; }
+.tab { appearance: none; border: 1px solid transparent; background: transparent; color: var(--muted); font: inherit; font-weight: 650; font-size: 0.9rem; padding: 0.48rem 0.72rem; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
+.tab .ico { width: 15px; height: 15px; opacity: 0.9; }
+.divider { font-size: 0.82rem; margin: 0.9rem 0; }
 .tab:hover { background: var(--surface-2); color: var(--ink); }
 .tab.active { background: var(--primary-soft); color: var(--primary); border-color: rgba(249, 115, 22, 0.35); }
 .admin-user { display: flex; align-items: center; gap: 0.65rem; }
@@ -118,13 +124,22 @@ legend { font-weight: 700; font-size: 0.9rem; padding: 0; margin-bottom: 0.55rem
 .check.done { background: var(--ok-soft); color: var(--ok); border-color: rgba(74, 222, 128, 0.35); }
 .row-card { border: 1px solid var(--line); border-radius: 11px; padding: 0.9rem; display: grid; gap: 0.65rem; background: var(--surface-2); }
 .row-card + .row-card { margin-top: 0.7rem; }
-.row-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.row-title strong { font-size: 0.96rem; }
-.badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.badge { font-size: 0.74rem; font-weight: 650; border-radius: 999px; padding: 0.18rem 0.55rem; background: var(--surface); color: var(--muted); border: 1px solid var(--line-strong); }
+.row-title, .row-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.row-title strong, .row-head strong { font-size: 0.96rem; }
+.row-head p { margin: 0.15rem 0 0; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.badge { font-size: 0.74rem; font-weight: 650; border-radius: 999px; padding: 0.18rem 0.55rem; background: var(--surface); color: var(--muted); border: 1px solid var(--line-strong); text-decoration: none; }
 .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(74, 222, 128, 0.32); }
 .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(251, 191, 36, 0.32); }
+.badge.err { background: var(--danger-soft); color: var(--danger); border-color: rgba(248, 113, 113, 0.32); }
 .inline-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.edit-box { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 0.8rem; display: grid; gap: 0.7rem; background: var(--surface); }
+.edit-box[hidden] { display: none; }
+.check-row { display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; }
+.check-opt { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; color: var(--muted); cursor: pointer; }
+.inline-field { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--muted); margin-left: auto; }
+.inline-field select { width: auto; padding: 0.35rem 0.5rem; font-size: 0.84rem; }
+.contact-message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 0.65rem 0.75rem; }
 .section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1rem, 2vw, 1.35rem); display: grid; gap: 0.85rem; }
 .section h2 { margin: 0; font-size: 1.06rem; }
 .section .muted { margin: 0; font-size: 0.9rem; }

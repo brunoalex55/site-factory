@@ -271,7 +271,7 @@
   }
 
   function updateLoginVisibility() {
-    const mode = selectedValue("mode") || "password";
+    const mode = selectedValue("mode") || "google";
     state.mode = mode;
     show($("passwordFields"), mode === "password");
     show($("googleFields"), mode === "google");
@@ -692,7 +692,7 @@
       setError(2, "Informe um e-mail válido para o administrador.");
       return;
     }
-    const mode = selectedValue("mode") || "password";
+    const mode = selectedValue("mode") || "google";
     if (mode === "password") {
       const password = $("adminPassword").value;
       const confirm = $("adminPasswordConfirm").value;

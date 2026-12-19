@@ -24,10 +24,13 @@ export const DEFAULTS = {
 export type AuthMode = "password" | "google" | "both";
 
 export function effectiveAuthMode(settings: SettingsRow): AuthMode {
+  const googleReady = Boolean(settings.google_client_id) && Boolean(settings.google_client_secret_enc) && settings.google_enabled === "1";
   const raw = settings.auth_mode;
-  if (raw === "password" || raw === "google" || raw === "both") return raw;
-  // Instalações antigas: com Google ativo, o botão do Google é o único login.
-  return settings.google_enabled === "1" ? "google" : "password";
+  if (raw === "password") return "password";
+  if (raw === "both") return googleReady ? "both" : "password";
+  if (raw === "google") return googleReady ? "google" : "password";
+  // Login preferencialmente pelo Google: com credenciais Google salvas, ele é o padrão.
+  return googleReady ? "google" : "password";
 }
 
 export type SettingsRow = Record<string, string>;

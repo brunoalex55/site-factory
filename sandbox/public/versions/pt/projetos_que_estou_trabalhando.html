@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Em andamento — Mateus Moutinho</title>
+    <meta name="description" content="Projetos em que Mateus Moutinho está trabalhando: Agnos, uma harness factory para projetos Go, e Emissário, um sistema de controle de agentes de IA.">
+    <meta name="theme-color" content="#0a0a0b">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='36' fill='%23f4f2ee' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="../../style/base.css">
+    <link rel="stylesheet" href="../../style/projetos.css">
+    <script src="../../scripts/main.js"></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="brand" href="index.html">Mateus Moutinho</a>
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+            <nav class="site-nav" id="site-nav" aria-label="Principal">
+                <ul>
+                    <li><a href="carreira.html">Carreira</a></li>
+                    <li><a href="projetos_open_source.html">Open Source</a></li>
+                    <li><a href="projetos_que_estou_trabalhando.html" aria-current="page">Em andamento</a></li>
+                    <li><a href="servicos.html">Serviços</a></li>
+                    <li><a href="contato.html">Contato</a></li>
+                    <li><a class="site-nav__cta" href="chatbot.html">Falar com a Iris</a></li>
+                    <li><a class="lang-switch" href="../en/projetos_que_estou_trabalhando.html" hreflang="en" lang="en"><span class="lang-switch__code">EN</span><span class="lang-switch__name">English</span></a></li>
+                </ul>
+            </nav>
+            <button class="theme-toggle" type="button" aria-label="Tema claro" aria-pressed="false">
+                <svg class="theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <svg class="theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main id="conteudo">
+        <section class="page-head container">
+            <div class="page-head__grid">
+                <div>
+                    <p class="eyebrow reveal" data-scramble>03 — Em andamento</p>
+                    <h1 class="display reveal" style="--d: 0.1s">Em <span class="italic">andamento</span></h1>
+                </div>
+                <p class="lead reveal" style="--d: 0.2s">Atualmente venho trabalhando na estabilização do Agnos e na construção do Emissário.</p>
+            </div>
+        </section>
+
+        <div class="container">
+            <article class="feature" aria-labelledby="agnos-titulo">
+                <header class="feature__head reveal">
+                    <p class="eyebrow">Projeto 01</p>
+                    <h2 class="display feature__name" id="agnos-titulo">Agnos</h2>
+                    <p class="subtitle feature__tagline">Um harness factory para buildar projetos Go.</p>
+
+                    <div class="terminal terminal--wrap feature__window" aria-hidden="true">
+                        <div class="terminal__bar">
+                            <span class="terminal__dots"><i></i><i></i><i></i></span>
+                            <span class="terminal__title">quickstart — agnos</span>
+                        </div>
+                        <div class="terminal__body">
+                            <p class="t-in"><span class="t-path">~</span> agnos start --project-name my-tool --module github.com/you/my-tool</p>
+                            <p class="t-in"><span class="t-path">~</span> agnos add-command greet --summary "Say hello" --category Demo</p>
+                            <p class="t-in"><span class="t-path">~</span> agnos build</p>
+                            <p class="t-dim">→ verify · regenerate · go build</p>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="feature__body reveal" style="--d: 0.1s">
+                    <p>Uma CLI em Go que cria e regenera outras CLIs Go — cada uma um sandbox fechado, com dependências injetadas, atrás de uma interface de linha de comando gerada a partir de declarações.</p>
+
+                    <ol class="roadmap" aria-label="Roadmap do Agnos">
+                        <li class="roadmap__step is-current" aria-current="step">
+                            <span class="roadmap__name">Pré-beta</span>
+                            <span class="roadmap__when">Agora</span>
+                        </li>
+                        <li class="roadmap__step">
+                            <span class="roadmap__name">Beta</span>
+                            <span class="roadmap__when">Fim de outubro</span>
+                        </li>
+                        <li class="roadmap__step">
+                            <span class="roadmap__name">Estável</span>
+                            <span class="roadmap__when">Fim de 2026</span>
+                        </li>
+                    </ol>
+
+                    <ol class="points">
+                        <li><span><code>agnos start</code> escreve o esqueleto do projeto.</span></li>
+                        <li><span><code>agnos build</code> re-renderiza todos os arquivos gerados a partir de templates embutidos no binário.</span></li>
+                        <li><span>Comandos, flags e dependências são declarados — só o handler de cada comando é escrito à mão.</span></li>
+                        <li><span>Arquitetura em camadas: <code>sandbox/</code> fechado, <code>adapters/</code> para o sistema e <code>cmd/</code> ligando os dois.</span></li>
+                        <li><span>O Agnos builda a si mesmo.</span></li>
+                    </ol>
+
+                    <dl class="specs">
+                        <dt>Status</dt>
+                        <dd><span class="status">Pré-beta</span></dd>
+                        <dt>Linguagem</dt>
+                        <dd>Go</dd>
+                        <dt>Licença</dt>
+                        <dd>MIT</dd>
+                    </dl>
+
+                    <div class="feature__links">
+                        <a class="btn btn--solid" href="https://github.com/MateusMoutinhoOrg/Agnos" target="_blank" rel="noopener">Ver no GitHub <span aria-hidden="true">↗</span></a>
+                    </div>
+                </div>
+            </article>
+
+            <article class="feature" aria-labelledby="emissario-titulo">
+                <header class="feature__head reveal">
+                    <p class="eyebrow">Projeto 02</p>
+                    <h2 class="display feature__name" id="emissario-titulo">Emissário</h2>
+                    <p class="subtitle feature__tagline">Um sistema de controle de agentes de IA públicos dentro de um site.</p>
+
+                    <div class="terminal console feature__window" aria-hidden="true">
+                        <div class="terminal__bar">
+                            <span class="terminal__dots"><i></i><i></i><i></i></span>
+                            <span class="terminal__title">emissario — backoffice</span>
+                        </div>
+                        <ul class="console__rows">
+                            <li><span>Agente público</span><span class="switch"></span></li>
+                            <li><span>Custo máximo por IP</span><span class="meter" style="--v: 0.35"></span></li>
+                            <li><span>Custo máximo diário</span><span class="meter" style="--v: 0.6"></span></li>
+                            <li><span>Tokens de LLM</span><span class="meter" style="--v: 0.8"></span></li>
+                            <li><span>Repositório do front-end</span><span class="console__tag">git ✓</span></li>
+                            <li><span>Repositório do agente</span><span class="console__tag">git ✓</span></li>
+                        </ul>
+                    </div>
+                </header>
+
+                <div class="feature__body reveal" style="--d: 0.1s">
+                    <p>O Emissário coloca um agente de IA público no seu site e entrega um backoffice para controlá-lo. Ainda está em alpha — o suporte de implementação começa em outubro.</p>
+
+                    <ol class="points">
+                        <li><span>Agente de IA público, no estilo GPT, servido dentro do próprio site.</span></li>
+                        <li><span>Backoffice com usuários, papéis, sessões e tokens de API.</span></li>
+                        <li><span>Site público servido a partir de um repositório git, mantido sincronizado.</span></li>
+                        <li><span>Backups de todas as bases direto pelo backoffice.</span></li>
+                        <li><span>Construído com o Agnos.</span></li>
+                    </ol>
+
+                    <dl class="specs">
+                        <dt>Status</dt>
+                        <dd><span class="status">Em desenvolvimento</span></dd>
+                        <dt>Linguagem</dt>
+                        <dd>Go</dd>
+                        <dt>Disponível</dt>
+                        <dd>Ainda não está pronto</dd>
+                    </dl>
+
+                    <div class="feature__links">
+                        <a class="btn btn--solid" href="servicos.html#chatbot">Serviço de chatbots</a>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <section class="cta-band">
+            <div class="container">
+                <p class="eyebrow reveal">Histórico</p>
+                <h2 class="title reveal">Conheça os projetos open source que já construí.</h2>
+                <div class="cta-band__actions reveal">
+                    <a class="btn btn--solid" href="projetos_open_source.html">Projetos Open Source</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <div>
+                <a class="brand" href="index.html">Mateus Moutinho</a>
+                <p class="site-footer__tagline small muted">Backend · Sandboxes · Agentes de IA</p>
+            </div>
+            <ul class="site-footer__links">
+                <li><a href="mailto:mateusmoutinho01@gmail.com">E-mail</a></li>
+                <li><a href="https://wa.me/5511983331701" target="_blank" rel="noopener">WhatsApp</a></li>
+                <li><a href="https://github.com/mateusmoutinho" target="_blank" rel="noopener">GitHub</a></li>
+                <li><a href="https://github.com/MateusMoutinhoOrg" target="_blank" rel="noopener">GitHub Org</a></li>
+            </ul>
+            <p class="site-footer__wordmark" aria-hidden="true">Mateus <span class="italic">Moutinho</span></p>
+            <div class="site-footer__bottom">
+                <p>© <span data-year>2026</span> Mateus Moutinho</p>
+                <p>HTML, CSS e JavaScript</p>
+            </div>
+        </div>
+    </footer></body>
+
+</html>
