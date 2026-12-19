@@ -19,11 +19,6 @@ export interface SiteRow {
   theme: string;
   content: string;
   briefing: string;
-  store_enabled: number;
-  store_mode: string;
-  customer_mode: string;
-  customer_google_enabled: number;
-  store_currency: string;
   created_at: number;
   updated_at: number;
   published_at: number | null;
@@ -40,11 +35,6 @@ export interface Site {
   theme: typeof DEFAULT_THEME;
   content: { sections: Record<string, unknown>[] };
   briefing: string;
-  storeEnabled: boolean;
-  storeMode: "simple" | "full";
-  customerMode: "guest" | "optional" | "required";
-  customerGoogleEnabled: boolean;
-  storeCurrency: string;
   createdAt: number;
   updatedAt: number;
   publishedAt: number | null;
@@ -70,11 +60,6 @@ export function toSite(row: SiteRow): Site {
     theme: parsed(row.theme, { ...DEFAULT_THEME }),
     content: parsed(row.content, { sections: [] }),
     briefing: row.briefing,
-    storeEnabled: Boolean(row.store_enabled),
-    storeMode: row.store_mode === "full" ? "full" : "simple",
-    customerMode: row.customer_mode === "optional" || row.customer_mode === "required" ? row.customer_mode : "guest",
-    customerGoogleEnabled: Boolean(row.customer_google_enabled),
-    storeCurrency: row.store_currency || "BRL",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     publishedAt: row.published_at ?? null,
@@ -93,11 +78,6 @@ export function publicSite(site: Site) {
     theme: site.theme,
     content: site.content,
     briefing: site.briefing,
-    storeEnabled: site.storeEnabled,
-    storeMode: site.storeMode,
-    customerMode: site.customerMode,
-    customerGoogleEnabled: site.customerGoogleEnabled,
-    storeCurrency: site.storeCurrency,
     createdAt: site.createdAt,
     updatedAt: site.updatedAt,
     publishedAt: site.publishedAt,
@@ -166,9 +146,8 @@ export async function createSite(
   const id = `site_${crypto.randomUUID()}`;
   try {
     await db.query(
-      `INSERT INTO sites (id, slug, name, template, status, is_primary, theme, content, briefing,
-        store_enabled, store_mode, customer_mode, customer_google_enabled, store_currency, created_at, updated_at, published_at)
-       VALUES (?, ?, ?, ?, 'draft', 0, ?, ?, ?, 0, 'simple', 'guest', 1, 'BRL', ?, ?, NULL)`,
+      `INSERT INTO sites (id, slug, name, template, status, is_primary, theme, content, briefing, created_at, updated_at, published_at)
+       VALUES (?, ?, ?, ?, 'draft', 0, ?, ?, ?, ?, ?, NULL)`,
       id, slug, name, template, JSON.stringify(initial.theme), JSON.stringify(initial.content), briefing, now, now,
     );
   } catch (e) {
@@ -194,25 +173,6 @@ export async function updateSite(db: Db, id: string, input: Record<string, unkno
   if (input.theme !== undefined) add("theme", JSON.stringify(normalizeTheme(input.theme)));
   if (input.content !== undefined) add("content", JSON.stringify(normalizeContent(input.content)));
   if (input.briefing !== undefined) add("briefing", text(input.briefing, "o briefing", 4000));
-  if (input.storeEnabled !== undefined) add("store_enabled", input.storeEnabled ? 1 : 0);
-  if (input.storeMode !== undefined) {
-    const mode = String(input.storeMode);
-    if (mode !== "simple" && mode !== "full") throw new ValidationError("Escolha checkout simples ou loja completa.");
-    add("store_mode", mode);
-  }
-  if (input.customerMode !== undefined) {
-    const mode = String(input.customerMode);
-    if (mode !== "guest" && mode !== "optional" && mode !== "required") {
-      throw new ValidationError("Escolha um modo de cliente válido: visitante, opcional ou obrigatório.");
-    }
-    add("customer_mode", mode);
-  }
-  if (input.customerGoogleEnabled !== undefined) add("customer_google_enabled", input.customerGoogleEnabled ? 1 : 0);
-  if (input.storeCurrency !== undefined) {
-    const currency = String(input.storeCurrency).trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) throw new ValidationError("Use um código de moeda de 3 letras, como BRL.");
-    add("store_currency", currency);
-  }
 
   if (assignments.length > 0) {
     add("updated_at", Date.now());
@@ -260,15 +220,6 @@ export async function deleteSite(db: Db, id: string): Promise<void> {
   const site = await getSiteById(db, id);
   if (!site) throw new ValidationError("Site não encontrado.");
   await db.batch([
-    ["DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE site_id = ?)", id],
-    ["DELETE FROM payment_events WHERE order_id IN (SELECT id FROM orders WHERE site_id = ?)", id],
-    ["DELETE FROM orders WHERE site_id = ?", id],
-    ["DELETE FROM customer_sessions WHERE site_id = ?", id],
-    ["DELETE FROM customers WHERE site_id = ?", id],
-    ["DELETE FROM products WHERE site_id = ?", id],
-    ["DELETE FROM coupons WHERE site_id = ?", id],
-    ["DELETE FROM shipping_options WHERE site_id = ?", id],
-    ["DELETE FROM site_payments WHERE site_id = ?", id],
     ["DELETE FROM views WHERE site_id = ?", id],
     ["DELETE FROM sites WHERE id = ?", id],
   ]);

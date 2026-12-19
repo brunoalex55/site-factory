@@ -157,10 +157,9 @@ export default function ({ test, assert }: Tests) {
 
     const overview = await app.fetch("/api/admin/overview", { headers: { Cookie: firstCookie } });
     assert.equal(overview.status, 200);
-    const overviewBody = (await overview.json()) as { counts: { sites: number; visits30d: number; orders: number } };
+    const overviewBody = (await overview.json()) as { counts: { sites: number; visits30d: number } };
     assert.equal(overviewBody.counts.sites, 0);
     assert.equal(overviewBody.counts.visits30d, 0);
-    assert.equal(overviewBody.counts.orders, 0);
 
     const logoutBlocked = await app.fetch("/api/auth/logout", {
       method: "POST",
@@ -519,7 +518,7 @@ export default function ({ test, assert }: Tests) {
     assert.equal(clearedBody.settings.googleEnabled, false);
   });
 
-  test("primeiro administrador e login com Google: state, vínculo e rejeição de finalidade de cliente", {
+  test("primeiro administrador e login com Google: state, vínculo e rejeição de conta externa", {
     secrets: { FACTORY_MASTER_KEY: "chave-mestra-de-teste-com-32-bytes" },
     http: async (request) => {
       const url = new URL(request.url);
@@ -546,7 +545,7 @@ export default function ({ test, assert }: Tests) {
     assert.equal(setupBody.admin.hasPassword, false);
 
     const startUrl = async () => {
-      const start = await app.fetch("/auth/google/start?purpose=admin");
+      const start = await app.fetch("/auth/google/start");
       assert.equal(start.status, 302);
       const location = new URL(start.headers.get("Location") ?? "");
       assert.equal(location.hostname, "accounts.google.com");
@@ -575,7 +574,7 @@ export default function ({ test, assert }: Tests) {
 
     const start1 = await startUrl();
     const state1 = new URL(start1.headers.get("Location") ?? "").searchParams.get("state") ?? "";
-    googleState.idToken = makeToken({ aud: "outro-cliente" });
+    googleState.idToken = makeToken({ aud: "outro-app" });
     const badAud = await app.fetch(`/auth/google/callback?code=abc&state=${encodeURIComponent(state1)}`);
     assert.equal(badAud.status, 401);
 
@@ -607,10 +606,6 @@ export default function ({ test, assert }: Tests) {
     googleState.idToken = makeToken({ sub: "outro-sub", email: "estranho@example.com" });
     const stranger = await app.fetch(`/auth/google/callback?code=abc&state=${encodeURIComponent(state3)}`);
     assert.equal(stranger.status, 403);
-
-    // Customer purpose is not enabled in this phase and must never create/depend on an admin state.
-    const customerStart = await app.fetch("/auth/google/start?purpose=customer&site=loja");
-    assert.equal(customerStart.status, 400);
   });
 
   test("casca do painel e endpoints administrativos exigem sessão", async (app) => {

@@ -27,13 +27,13 @@ Ambiente de configuração
 -- Cloudflare (Create Application): --
   O Worker já foi publicado pela Cloudflare a partir do repositório conectado
   (o build roda npm ci, baixa o Redoma e publica).
-  A configuração é feita aqui mesmo em /setup: crie o administrador, escolha login
-  e configure Google/loja. Segredos do Worker são cadastrados no painel da Cloudflare.
+  A configuração é feita aqui mesmo em /setup: crie o administrador e escolha o login.
+  Segredos do Worker são cadastrados no painel da Cloudflare.
 ```
 
 Regras do radio de ambiente:
 
-- O ambiente **não muda o que é possível configurar** (administrador, login por senha e/ou Google, loja, pagamentos etc.); muda apenas **onde** a configuração roda e **como** os segredos/deploy são tratados.
+- O ambiente **não muda o que é possível configurar** (administrador, login por senha e/ou Google, sites, agente de IA etc.); muda apenas **onde** a configuração roda e **como** os segredos/deploy são tratados.
 - No assistente local, o radio já vem marcado em **Local (localhost)**; em `/setup` no Worker publicado, já vem marcado em **Cloudflare (Create Application)**. O usuário pode trocar o radio para ler as instruções do outro caminho, sem perder o que já preencheu.
 - Texto explicativo fixo abaixo do radio: dados ficam em SQLite (Durable Object na Cloudflare; banco local no modo de desenvolvimento); o modo Cloudflare não pede token da Cloudflare no navegador; o modo Local nunca grava token/chave no repositório.
 - O botão “Continuar” só avança quando os campos obrigatórios do ambiente selecionado estão completos.
@@ -139,9 +139,9 @@ Depois de publicado, ao abrir `https://<endereço>/` aparece um link **“Config
 
 No modo Cloudflare, a página:
 
-1. explica onde cadastrar os segredos do Worker no painel da Cloudflare (`FACTORY_MASTER_KEY` para criptografar credenciais de IA/Google/pagamentos e, opcionalmente, `FACTORY_SETUP_TOKEN` para proteger o `/setup`);
+1. explica onde cadastrar os segredos do Worker no painel da Cloudflare (`FACTORY_MASTER_KEY` para criptografar credenciais de IA e Google e, opcionalmente, `FACTORY_SETUP_TOKEN` para proteger o `/setup`);
 2. cria o primeiro administrador com e-mail e senha (e/ou configura Google OAuth, se você quiser);
-3. permite seguir para o painel `/admin`, onde você configura sites, loja, pagamentos e provedores; tudo fica em SQLite no Durable Object;
+3. permite seguir para o painel `/admin`, onde você configura sites, modelos e o agente de IA; tudo fica em SQLite no Durable Object;
 4. nunca pede token da Cloudflare dentro do navegador, porque o Worker já está publicado e os segredos são definidos no painel da Cloudflare;
 5. permite trocar o radio para **Local (localhost)** apenas para ler as instruções do outro caminho.
 

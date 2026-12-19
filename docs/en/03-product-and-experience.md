@@ -27,13 +27,13 @@ Setup environment
 -- Cloudflare (Create Application): --
   The Worker was already published by Cloudflare from the connected repository
   (build runs npm ci, downloads Redoma and deploys).
-  Setup happens right here at /setup: create the administrator, choose sign-in
-  and configure Google/store. Worker secrets are set in the Cloudflare dashboard.
+  Setup happens right here at /setup: create the administrator and choose sign-in.
+  Worker secrets are set in the Cloudflare dashboard.
 ```
 
 Environment radio rules:
 
-- The environment **does not change what can be configured** (administrator, password and/or Google sign-in, store, payments etc.); it only changes **where** setup runs and **how** secrets/deploy are handled.
+- The environment **does not change what can be configured** (administrator, password and/or Google sign-in, sites, AI agent etc.); it only changes **where** setup runs and **how** secrets/deploy are handled.
 - In the local wizard the radio starts on **Local (localhost)**; in `/setup` on the published Worker it starts on **Cloudflare (Create Application)**. The user can switch the radio just to read the other path's instructions without losing what was typed.
 - Fixed explanatory text below the radio: data lives in SQLite (Durable Object on Cloudflare; local database in development mode); Cloudflare mode never asks for a Cloudflare token in the browser; Local mode never writes tokens/keys into the repository.
 - The “Continue” button only advances when the required fields for the selected environment are filled.
@@ -139,9 +139,9 @@ Once published, opening `https://<address>/` shows a **“Configure”** link to
 
 In Cloudflare mode, the page:
 
-1. explains where to set Worker secrets in the Cloudflare dashboard (`FACTORY_MASTER_KEY` for encrypting AI/Google/payment credentials and, optionally, `FACTORY_SETUP_TOKEN` to protect `/setup`);
+1. explains where to set Worker secrets in the Cloudflare dashboard (`FACTORY_MASTER_KEY` for encrypting AI and Google credentials and, optionally, `FACTORY_SETUP_TOKEN` to protect `/setup`);
 2. creates the first administrator with email and password (and/or configures Google OAuth if desired);
-3. lets you continue to the `/admin` backoffice, where you configure sites, store, payments and providers; everything lives in SQLite in the Durable Object;
+3. lets you continue to the `/admin` backoffice, where you configure sites, templates and the AI agent; everything lives in SQLite in the Durable Object;
 4. never asks for a Cloudflare token inside the browser, because the Worker is already published and secrets are set in the Cloudflare dashboard;
 5. lets you switch the radio to **Local (localhost)** just to read the other path's instructions.
 

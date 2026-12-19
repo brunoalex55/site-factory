@@ -279,24 +279,15 @@ export async function googleConfigured(db: Db): Promise<{ clientId: string; enab
   };
 }
 
-export async function startGoogleOAuth(
-  request: Request,
-  db: Db,
-  options: { purpose?: string; siteId?: string } = {},
-): Promise<Response> {
-  const purpose = options.purpose === "customer" ? "customer" : "admin";
-  const siteId = options.siteId ?? "";
-  if (purpose === "customer") {
-    return error("O login com Google para clientes ainda não está habilitado nesta fase.", 400);
-  }
+export async function startGoogleOAuth(request: Request, db: Db): Promise<Response> {
   const config = await googleConfigured(db);
   if (!config.enabled) return error("O login com Google ainda não está configurado no painel.", 400);
   const state = randomToken(24);
   const stateHash = await sha256(state);
   const now = Date.now();
   await db.query(
-    "INSERT INTO oauth_states (state_hash, purpose, site_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
-    stateHash, purpose, siteId, now + 10 * 60 * 1000, now,
+    "INSERT INTO oauth_states (state_hash, expires_at, created_at) VALUES (?, ?, ?)",
+    stateHash, now + 10 * 60 * 1000, now,
   );
   const redirectUri = `${originOf(request)}/auth/google/callback`;
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -327,15 +318,12 @@ export async function finishGoogleOAuth(request: Request, deps: Deps, db: Db): P
   const state = url.searchParams.get("state");
   if (!code || !state) return error("Resposta inválida do Google.", 400);
   const stateHash = await sha256(state);
-  const [row] = await db.query<{ expires_at: number; purpose: string; site_id: string }>(
-    "SELECT expires_at, purpose, site_id FROM oauth_states WHERE state_hash = ?",
+  const [row] = await db.query<{ expires_at: number }>(
+    "SELECT expires_at FROM oauth_states WHERE state_hash = ?",
     stateHash,
   );
   await db.query("DELETE FROM oauth_states WHERE state_hash = ?", stateHash);
   if (!row || row.expires_at < Date.now()) return error("A tentativa de login expirou. Tente novamente.", 400);
-  if (row.purpose !== "admin" || row.site_id !== "") {
-    return error("Este retorno do Google não pertence ao login de administrador.", 400);
-  }
 
   const settings = await readSettings(db);
   const secret = await readEncryptedSetting<string>(db, deps.secrets, "google_client_secret_enc");

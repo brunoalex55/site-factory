@@ -97,9 +97,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
   });
 
   server.route("GET", "/auth/google/start", async (request) => {
-    const url = new URL(request.url);
-    const purpose = url.searchParams.get("purpose") === "customer" ? "customer" : "admin";
-    return startGoogleOAuth(request, db, { purpose, siteId: purpose === "customer" ? (url.searchParams.get("site") ?? "") : "" });
+    return startGoogleOAuth(request, db);
   });
 
   server.route("GET", "/auth/google/callback", async (request) => {
@@ -121,12 +119,6 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
       "SELECT COALESCE(SUM(CASE WHEN day >= ? AND day <= ? THEN 1 ELSE 0 END), 0) AS visits30, COALESCE(SUM(CASE WHEN day = ? THEN 1 ELSE 0 END), 0) AS visitsToday FROM views",
       since30, today, today,
     );
-    const [orderRow] = await db.query<{ orders: number; paid: number; sales: number | null }>(
-      `SELECT COUNT(*) AS orders,
-              COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS paid,
-              COALESCE(SUM(CASE WHEN status = 'paid' THEN total_cents ELSE 0 END), 0) AS sales
-       FROM orders`,
-    );
     const settings = await readSettings(db);
     const google = await googleConfigured(db);
     const adminTotal = await adminCount(db);
@@ -139,9 +131,6 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
         publishedSites: published,
         visits30d: Number(viewRow?.visits30 ?? 0),
         visitsToday: Number(viewRow?.visitsToday ?? 0),
-        orders: Number(orderRow?.orders ?? 0),
-        paidOrders: Number(orderRow?.paid ?? 0),
-        paidSalesCents: Number(orderRow?.sales ?? 0),
       },
       checklist: {
         hasSite: sites > 0,

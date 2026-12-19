@@ -56,7 +56,6 @@ export default function main(deps: Deps) {
     const cutoff = new Date(now - 365 * 86_400_000).toISOString().slice(0, 10);
     await db.batch([
       ["DELETE FROM sessions WHERE expires_at <= ?", now],
-      ["DELETE FROM customer_sessions WHERE expires_at <= ?", now],
       ["DELETE FROM oauth_states WHERE expires_at <= ?", now],
       ["DELETE FROM login_attempts WHERE first_at <= ? AND locked_until <= ?", now - 86_400_000, now],
       ["DELETE FROM views WHERE day < ?", cutoff],

@@ -4,7 +4,7 @@ export class ValidationError extends Error {}
 
 export const RESERVED_SLUGS = new Set([
   "admin", "api", "setup", "assets", "auth", "s", "preview", "healthz",
-  "favicon.ico", "robots.txt", "sitemap.xml", "checkout", "pedido",
+  "favicon.ico", "robots.txt", "sitemap.xml",
 ]);
 
 export function validateSlug(input: unknown): string {
@@ -178,16 +178,6 @@ export const SECTION_SCHEMAS: SectionSchema[] = [
       { name: "hours", label: "Horário", type: "text", max: 160 },
     ],
   },
-  {
-    type: "store",
-    label: "Loja / Checkout",
-    description: "Exibe os produtos ou serviços vendidos pelo site.",
-    fields: [
-      { name: "title", label: "Título", type: "text", max: 200, required: true },
-      { name: "subtitle", label: "Subtítulo", type: "text", max: 300 },
-      { name: "note", label: "Observação", type: "textarea", max: 500 },
-    ],
-  },
 ];
 
 const SCHEMA_BY_TYPE = new Map(SECTION_SCHEMAS.map((schema) => [schema.type, schema]));
@@ -281,7 +271,6 @@ export function normalizeSections(input: unknown): Record<string, unknown>[] {
       else if (field.required) out[field.name] = requiredText(value, field.label, max);
       else out[field.name] = text(value, field.label, max);
     }
-    if (type === "store" && raw.note === undefined) out.note = "";
     sections.push(out);
   }
   return sections;
@@ -306,25 +295,12 @@ export const TEMPLATES = [
   { id: "landing", label: "Landing page" },
   { id: "portfolio", label: "Portfólio" },
   { id: "catalogo", label: "Catálogo de serviços" },
-  { id: "loja", label: "Loja virtual" },
 ];
 
 export function templateContent(template: string) {
   const palette = {
     primary: "#2563eb", surface: "#f8fafc", background: "#ffffff", text: "#0f172a", accent: "#f59e0b",
   };
-  if (template === "loja") {
-    return {
-      theme: { ...palette, primary: "#0f766e", accent: "#f97316" },
-      content: {
-        sections: [
-          { type: "hero", eyebrow: "Loja online", title: "Produtos escolhidos com cuidado", subtitle: "Compra segura, entrega para todo o Brasil e atendimento próximo.", primaryCta: { label: "Ver produtos", href: "#loja" }, secondaryCta: { label: "Fale conosco", href: "#contato" } },
-          { type: "store", title: "Nossos produtos", subtitle: "Escolha os itens e finalize o pagamento com segurança.", note: "" },
-          { type: "contact", ...CONTACT },
-        ],
-      },
-    };
-  }
   if (template === "portfolio") {
     return {
       theme: { ...palette, primary: "#7c3aed", accent: "#06b6d4" },

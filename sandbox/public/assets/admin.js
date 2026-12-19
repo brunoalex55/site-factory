@@ -53,15 +53,6 @@
     showToast.timer = setTimeout(function () { toast.hidden = true; }, 2600);
   }
 
-  function money(cents) {
-    const value = (Number(cents) || 0) / 100;
-    try {
-      return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
-    } catch (_) {
-      return "R$ " + value.toFixed(2).replace(".", ",");
-    }
-  }
-
   function makeAlert() {
     return el("div", { class: "alert alert-error", hidden: true, role: "alert" });
   }
@@ -128,8 +119,6 @@
     const cards = el("div", { class: "grid-cards" },
       statCard("Sites", String(c.sites), c.publishedSites + " publicado(s)"),
       statCard("Visitas (30 dias)", String(c.visits30d), "Hoje: " + c.visitsToday),
-      statCard("Vendas pagas", money(c.paidSalesCents), c.paidOrders + " pedido(s) pago(s)"),
-      statCard("Pedidos", String(c.orders), "Todos os status"),
     );
 
     const checklist = el("ul", { class: "checklist" },
@@ -141,7 +130,7 @@
     );
 
     const warning = !settings.masterKeySet
-      ? el("div", { class: "alert alert-warn", text: "A chave mestra (FACTORY_MASTER_KEY) não está cadastrada neste Worker. Ela é necessária para guardar com segurança a chave de IA, o segredo do Google e as credenciais de pagamento." })
+      ? el("div", { class: "alert alert-warn", text: "A chave mestra (FACTORY_MASTER_KEY) não está cadastrada neste Worker. Ela é necessária para guardar com segurança a chave de IA e o segredo do Google." })
       : null;
 
     mount(el("div", {},
@@ -159,8 +148,8 @@
         checklist
       ),
       el("section", { class: "section" },
-        el("h2", { text: "Próximas fases" }),
-        el("p", { class: "muted", text: "A base já está pronta: banco de dados, configuração inicial, login de administradores (senha e Google), múltiplos administradores, cifragem de segredos e configurações. A gestão de sites, loja, pagamentos, clientes, analytics e agente de IA entram nas fases seguintes." })
+        el("h2", { text: "Recursos" }),
+        el("p", { class: "muted", text: "Gerencie sites, conteúdo, administradores, login com Google, agente de IA e analytics sem sair do painel." })
       )
     ));
   }
@@ -185,8 +174,7 @@
   function siteBadges(site) {
     return el("div", { class: "badges" },
       el("span", { class: "badge " + (site.status === "published" ? "ok" : "warn"), text: site.status === "published" ? "Publicado" : "Rascunho" }),
-      site.isPrimary ? el("span", { class: "badge ok", text: "Principal" }) : null,
-      site.storeEnabled ? el("span", { class: "badge", text: "Loja" }) : null
+      site.isPrimary ? el("span", { class: "badge ok", text: "Principal" }) : null
     );
   }
 
@@ -320,7 +308,7 @@
 
     const removeBtn = el("button", { class: "btn btn-small btn-danger", type: "button", text: "Excluir" });
     removeBtn.addEventListener("click", async function () {
-      if (!window.confirm("Excluir o site “" + site.name + "”? Os dados de loja, pedidos e clientes dele também serão removidos.")) return;
+      if (!window.confirm("Excluir o site “" + site.name + "”? Esta ação também remove as visualizações registradas dele e não pode ser desfeita.")) return;
       await withBusy(removeBtn, async function () {
         try {
           await api("/api/admin/sites/" + encodeURIComponent(site.id), { method: "DELETE" });
@@ -376,18 +364,6 @@
       themeInputs[key] = input;
       themeGrid.append(el("label", { class: "field" }, el("span", { text: THEME_LABELS[key] || key }), input));
     });
-
-    const storeEnabled = el("input", { type: "checkbox", checked: Boolean(site.storeEnabled) });
-    const storeMode = el("select", {}, meta.storeModes.map(function (mode) {
-      return el("option", { value: mode.value, text: mode.label, selected: site.storeMode === mode.value });
-    }));
-    const customerMode = el("select", {}, meta.customerModes.map(function (mode) {
-      return el("option", { value: mode.value, text: mode.label, selected: site.customerMode === mode.value });
-    }));
-    const customerGoogle = el("input", { type: "checkbox", checked: Boolean(site.customerGoogleEnabled) });
-    const currency = el("select", {}, meta.currencies.map(function (code) {
-      return el("option", { value: code, text: code, selected: site.storeCurrency === code });
-    }));
 
     const alert = makeAlert();
     const sectionsHost = el("div", { class: "sections-host" });
@@ -549,11 +525,6 @@
         briefing: briefingInput.value,
         theme: theme,
         content: { sections: editor.sections },
-        storeEnabled: storeEnabled.checked,
-        storeMode: storeMode.value,
-        customerMode: customerMode.value,
-        customerGoogleEnabled: customerGoogle.checked,
-        storeCurrency: currency.value,
       };
     }
 
@@ -684,17 +655,6 @@
         ),
         el("label", { class: "field" }, el("span", { text: "Briefing para o agente (opcional)" }), briefingInput),
         themeGrid
-      ),
-      el("section", { class: "section" },
-        el("h2", { text: "Loja e clientes" }),
-        el("p", { class: "muted", text: "Estas opções preparam o site para vender. O catálogo, checkout e pagamentos serão configurados nas próximas fases." }),
-        el("label", { class: "inline-actions" }, storeEnabled, el("span", { text: "Habilitar loja neste site", style: "font-size:0.92rem;font-weight:600" })),
-        el("div", { class: "grid-2" },
-          el("label", { class: "field" }, el("span", { text: "Modo de venda" }), storeMode),
-          el("label", { class: "field" }, el("span", { text: "Quem pode comprar" }), customerMode),
-          el("label", { class: "field" }, el("span", { text: "Moeda" }), currency)
-        ),
-        el("label", { class: "inline-actions" }, customerGoogle, el("span", { text: "Permitir login com Google para clientes", style: "font-size:0.92rem;font-weight:600" }))
       ),
       el("section", { class: "section" },
         el("h2", { text: "Conteúdo do site" }),
@@ -987,7 +947,7 @@
         });
       },
     },
-      el("p", { class: "muted", text: "O mesmo Client ID e Client Secret servem para o login de administradores e, no futuro, para o login de clientes nos sites quando habilitado." }),
+      el("p", { class: "muted", text: "O Client ID e o Client Secret são usados para o login de administradores neste painel." }),
       el("div", { class: "copy-row" },
         el("code", { text: redirectUri }),
         copyBtn

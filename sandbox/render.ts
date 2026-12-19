@@ -10,7 +10,6 @@ const SECTION_IDS: Record<string, string> = {
   faq: "faq",
   cta: "contato",
   contact: "contato",
-  store: "loja",
 };
 
 const SECTION_LABELS: Record<string, string> = {
@@ -21,7 +20,6 @@ const SECTION_LABELS: Record<string, string> = {
   faq: "Perguntas",
   cta: "Contato",
   contact: "Contato",
-  store: "Loja",
 };
 
 function color(value: unknown, fallback: string): string {
@@ -162,17 +160,6 @@ function sectionHtml(section: Record<string, unknown>): string {
     </section>`;
   }
 
-  if (type === "store") {
-    return `<section class="site-section site-alt" id="${escapeAttr(id)}">
-      <div class="site-wrap narrow">
-        <h2>${title}</h2>
-        ${subtitle ? `<p class="site-section-lead">${subtitle}</p>` : ""}
-        ${section.note ? `<p class="site-note">${escapeHtml(section.note)}</p>` : ""}
-        <div class="site-store-placeholder">A loja deste site está sendo preparada. Volte em breve para conhecer os produtos.</div>
-      </div>
-    </section>`;
-  }
-
   return "";
 }
 
@@ -251,8 +238,6 @@ export function renderSite(site: Site, options: { preview?: boolean } = {}): str
     .site-contact { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.9rem; margin:1.2rem 0 0; }
     .site-contact dt { font-size:0.78rem; text-transform:uppercase; letter-spacing:0.08em; opacity:0.6; font-weight:700; }
     .site-contact dd { margin:0.15rem 0 0; }
-    .site-note { background:var(--site-bg); border-left:4px solid var(--site-accent); padding:0.7rem 0.9rem; border-radius:0 8px 8px 0; }
-    .site-store-placeholder { border:1px dashed color-mix(in srgb, var(--site-ink) 25%, transparent); border-radius:10px; padding:1.1rem; margin-top:1rem; opacity:0.75; }
     .site-footer { border-top:1px solid color-mix(in srgb, var(--site-ink) 12%, transparent); padding:1.4rem 0 2rem; font-size:0.86rem; opacity:0.65; }
     .site-preview { background:#101828; color:#fff; text-align:center; padding:0.5rem 1rem; font-size:0.82rem; }
     @media (max-width: 760px) { .hero-grid, .about-grid { grid-template-columns:1fr; } .site-nav { display:none; } }

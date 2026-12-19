@@ -40,15 +40,15 @@ export function renderLanding(options: { siteName: string; needsSetup: boolean }
   <section class="hero-card">
     <span class="eyebrow">Site Factory</span>
     <h1>Uma fábrica de sites dinâmica na Cloudflare</h1>
-    <p class="lead">Crie, edite, publique e venda com sites servidos pelo mesmo Worker, sem VPS e sem um repositório para cada projeto. O conteúdo, a loja e os clientes ficam no banco de dados do Durable Object.</p>
+    <p class="lead">Crie, edite e publique sites servidos pelo mesmo Worker, sem VPS e sem um repositório para cada projeto. O conteúdo fica no banco de dados do Durable Object.</p>
     <div class="actions">
       ${action}
       <a class="btn btn-ghost" href="/admin/login">Já tenho acesso</a>
     </div>
     <ul class="feature-list">
       <li>Painel em português, com prévia antes de publicar</li>
-      <li>Loja, checkout e login de clientes por site</li>
-      <li>Pagamentos com credenciais cifradas por site</li>
+      <li>Modelos prontos e editor de seções</li>
+      <li>Login próprio com senha e Google</li>
       <li>Analytics sem cookies e agente de IA opcional</li>
     </ul>
   </section>

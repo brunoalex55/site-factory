@@ -42,16 +42,6 @@ export function registerSiteApi(server: Deps["server"], deps: Deps, db: Db): voi
       templates: TEMPLATES,
       sections: SECTION_SCHEMAS,
       theme: DEFAULT_THEME,
-      storeModes: [
-        { value: "simple", label: "Checkout simples" },
-        { value: "full", label: "Loja completa" },
-      ],
-      customerModes: [
-        { value: "guest", label: "Só visitante" },
-        { value: "optional", label: "Conta opcional" },
-        { value: "required", label: "Conta obrigatória" },
-      ],
-      currencies: ["BRL", "USD", "EUR"],
     });
   });
 
