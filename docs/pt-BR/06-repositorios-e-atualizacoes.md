@@ -26,7 +26,7 @@ O repositório versiona **somente o Site Factory** (`sandbox/`, docs e configura
 |---|---|
 | `npm install` | Roda bootstrap do Redoma e instala dependências. |
 | `npm run bootstrap [-- --force]` | Baixa/atualiza `redoma/` e `deps/`. |
-| `npm run test` | Tipos + 68 testes. |
+| `npm run test` | Tipos + 70 testes. |
 | `npm run dev` | Sobe o app localmente. |
 | `npm run setup` | Abre o assistente/configurador em `127.0.0.1:4321`. |
 | `npm run deploy:check` / `npm run deploy` | Simula / publica produção. |
@@ -49,7 +49,7 @@ O `scripts/bootstrap.mjs` busca a branch principal do Redoma quando as pastas n�
 
 ## 7. Outros Workers da Moljud
 
-O assistente local pode publicar `chancela`, `task-manager`, `finance-manager` e `moljud-research` a partir de seus repositórios oficiais, em pastas ignoradas em `.data/orchestrator/`. O Site Factory vincula esses Workers pela aba **Conexões** (URL + chave cifrada + teste `/healthz`) e, opcionalmente, usa o Chancela como login alternativo.
+O assistente local pode publicar `chancela`, `task-manager`, `finance-manager` e `moljud-research` a partir de seus repositórios oficiais, em pastas ignoradas em `.data/orchestrator/`. O Site Factory vincula esses Workers pela aba **Conexões** (URL + chave cifrada + teste `/healthz`) e, opcionalmente, usa o Chancela como login alternativo; o Chancela pode ser configurado no próprio BackOffice (**Conexões → Configurar Chancela**), com os secrets `CHANCELA_URL`/`CHANCELA_API_KEY` como fallback.
 
 ## 8. Segurança da cadeia de suprimentos
 

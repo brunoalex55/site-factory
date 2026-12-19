@@ -1,6 +1,8 @@
 # 07 - Changes and what was added to Mateus's repository
 
-Baseline compared: commit `6fbbf60` on the `MateusMoutinhoPersonalRepos/site` (`mateus`) remote. Nothing that existed was removed: the BackOffice, Google/password login, sites, analytics, admins, domains, AI and the `mateus` template were preserved. What used to be called “Painel” is now **BackOffice** in text, titles and documentation, and the items below were added.
+**About the original repository:** Mateus Moutinho Queiroz's initial commit (`400d300`, “Initial commit”) was only the Redoma template (the link-shortener example in `sandbox/main.ts`), **without a BackOffice**. The `MateusMoutinhoPersonalRepos/site` remote has contained Site Factory since commit `6fbbf60` (“Integra repositório do site e mantém motor Redoma fora do Git”), which already included the BackOffice (“Painel”). The baseline compared for the changes below is that `6fbbf60` commit.
+
+Nothing that existed was removed: the BackOffice, Google/password login, sites, analytics, admins, domains, AI and the `mateus` template were preserved. What used to be called “Painel” is now **BackOffice** in text, titles and documentation.
 
 ## 1. Already present in `6fbbf60`
 
@@ -17,14 +19,15 @@ Baseline compared: commit `6fbbf60` on the `MateusMoutinhoPersonalRepos/site` (`
 | **Google-first login** | `effectiveAuthMode` prefers Google when credentials are ready; `/setup` and local wizard start with Google selected; texts make clear the Gmail must be allowed. |
 | **Allow Gmail without a password** | Admins can be created with email + `google` method only (no password); first login links `google_sub`; clear messages for unregistered Gmail and `access_denied`/`redirect_uri_mismatch` errors. |
 | **Mateus's real site** | Original HTML/CSS/JS/icons in `sandbox/mateus-home.ts` and `sandbox/public/{style,scripts,versions}`; `/` (without a primary site) and `/index.html` show the faithful real site; `/pt` redirects to the Portuguese version; `/factory` keeps the Factory landing page. |
-| **Real chatbot/contact contract** | `POST /api/agent/messages` accepts `{messages, signature}` without slug and returns `{reply, message:{role,content}, signature}` using the primary site; `POST /api/agent/summaries` (`agent_summaries` table, 180-day cleanup); `POST /api/contact-requests` (`contact_requests` table). |
+| **Real chatbot/contact contract** | `POST /api/agent/messages` accepts `{messages, signature}` without slug and returns `{reply, message:{role,content}, signature}` using the published primary site (or, without one, a published site with an active agent, preferring `mateus`); `POST /api/agent/summaries` (`agent_summaries` table, 180-day cleanup); `POST /api/contact-requests` (`contact_requests` table). |
 | **Connections tab** | `connections` table, admin CRUD, AES-GCM encrypted service keys, Moljud/Redoma/Site Factory/Custom presets, `GET <url>/healthz` test with Bearer and 6 s timeout, status/latency/detail tracking, open-Worker link. |
 | **Contacts tab** | `contact_requests` table, PT-BR validation, BackOffice listing, `new`/`read`/`archived` status, deletion, new-contact counter. |
-| **Chancela integration** | `chancela.ts` module enabled by `CHANCELA_URL` + `CHANCELA_API_KEY`; `/auth/chancela` route; “Sign in with Chancela” button on login; resolution via `/api/v1/sessions/resolve` with email checked against the admin list. |
+| **Chancela integration via the panel** | `chancela.ts` module configurable in **Connections → Configure Chancela** (URL + encrypted `chk_...` key in the database; no Cloudflare secrets needed), with `CHANCELA_URL`/`CHANCELA_API_KEY` as fallback; `/auth/chancela` route; “Sign in with Chancela” button on login; resolution via `/api/v1/sessions/resolve` with an allowed email and `google`/`both` method. |
 | **`dinamico` template** | “Dynamic site (free structure)” template with normalized extra sections and their own limits, without breaking existing templates. |
-| **BackOffice visuals** | SVG icons/favicon, brand mark, tabs with icons, card/edit/contact styles, “BackOffice” wording (formerly “Painel”), connection/contact shortcuts on Home. |
-| **Tests** | Four new tests in `sandbox/integrations.test.ts` (Google/Gmail login, connections, contacts, agent/summaries), **68 tests** passing. |
-| **Documentation** | Concise, synchronized PT/EN docs, step-by-step guide and complete configurator explanation, new diagram `docs/diagrams/configurator-and-backoffice.svg`, `.github` for the `Moljud-Open-Source` organization (templates, PR CI, deploy, security). |
+| **BackOffice visuals** | SVG icons/favicon, brand mark, “BackOffice” wording (formerly “Painel”), **single-line horizontal top menu** (tabs never wrap; horizontal scroll on small screens), accessible **modals** for actions in every tab (New site, New admin, link environment, Configure Chancela, contact messages, confirmations), **accordions** in the site editor, cards in Sites and Connections, and an admins table **without the “Role” column** (everyone is an admin). |
+| **Preview fix** | `htmlPreview()` sends `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'` only for the authenticated preview (`/api/admin/sites/:id/preview`), allowing the BackOffice iframe; all other pages keep `DENY`/`frame-ancestors 'none'`. |
+| **Tests** | Two new tests in `sandbox/integrations.test.ts` (Chancela via panel with encrypted key/removal and Worker secret fallback) and framing checks for preview/public page in `sandbox/main.test.ts`; **70 tests** passing in total. |
+| **Documentation** | Synchronized PT/EN docs, step-by-step guide and configurator explanation, updated diagrams in `docs/diagrams` (including removal of the uploads/R2 diagram, which the Factory does not have), `.github` for the `Moljud-Open-Source` organization (templates, PR CI, deploy, security). |
 
 ## 3. What remains the same
 

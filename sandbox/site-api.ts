@@ -9,6 +9,7 @@ import {
   createSite,
   deleteSite,
   getPrimaryPublishedSite,
+  getPublishedAgentSite,
   getSiteById,
   getSiteBySlug,
   listSites,
@@ -19,7 +20,7 @@ import {
   updateSite,
 } from "./site-store.ts";
 import { DEFAULT_THEME, SECTION_SCHEMAS, TEMPLATES, ValidationError } from "./sites.ts";
-import { error, html, json, readJson } from "./utils.ts";
+import { error, html, htmlPreview, json, readJson } from "./utils.ts";
 
 function statusFor(error: unknown): number {
   if (error instanceof ValidationError) {
@@ -182,7 +183,7 @@ export function registerSiteApi(server: Deps["server"], deps: Deps, db: Db): voi
     if (!guard.ok) return guard.response;
     const site = await getSiteById(db, params.id ?? "");
     if (!site) return error("Site não encontrado.", 404);
-    return html(renderSite(site, { preview: true }), 200, { "X-Robots-Tag": "noindex, nofollow" });
+    return htmlPreview(renderSite(site, { preview: true }), 200, { "X-Robots-Tag": "noindex, nofollow" });
   });
 }
 
@@ -203,7 +204,9 @@ export function registerPublicSites(server: Deps["server"], deps: Deps, db: Db):
       if (!site || site.status !== "published") return error("Site não encontrado ou não publicado.", 404);
     } else {
       // Compatibilidade com o site real: sem slug/siteId, usa o site principal publicado.
+      // Sem principal, usa um site publicado com agente ativo (preferindo o modelo mateus).
       site = await getPrimaryPublishedSite(db);
+      if (!site) site = await getPublishedAgentSite(db);
       if (!site) return error("Nenhum site principal publicado para responder agora.", 404);
     }
     try {

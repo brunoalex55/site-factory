@@ -8,7 +8,7 @@
 - Google Cloud Web application OAuth Client ID (recommended for Google login).
 - API key for an OpenAI-compatible provider (optional, for AI).
 
-## 2. Deploy and configure: two equivalent ways
+## 2. Deploy and configure: paths
 
 ### A. Terminal / GitHub Actions
 ```bash
@@ -49,10 +49,10 @@ In the local wizard, the preset picks components: `redoma`, `site-factory`, `cha
 |---|---|
 | `FACTORY_MASTER_KEY` | Encrypts/decrypts database secrets (auto-generated if absent). |
 | `FACTORY_SETUP_TOKEN` | Required by `POST /api/setup` when set. |
-| `CHANCELA_URL`, `CHANCELA_API_KEY` | Optional; enable Chancela login (`/auth/chancela`). |
+| `CHANCELA_URL`, `CHANCELA_API_KEY` | Optional; Chancela login (`/auth/chancela`) fallback. The usual way is configuring it in the BackOffice (**Connections → Configure Chancela**), with the key encrypted in the database. |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Used by deploy/GitHub Actions (not Worker runtime). |
 
-Never write tokens/keys to the repository. AI keys, the Google secret and connection keys are encrypted in the database (AES-GCM).
+Never write tokens/keys to the repository. AI keys, the Google secret, connection keys and the Chancela key are encrypted in the database (AES-GCM). Chancela is primarily configured in the BackOffice; Worker secrets are an optional fallback.
 
 ## 4. First admin and Google login
 
@@ -62,7 +62,7 @@ Never write tokens/keys to the repository. AI keys, the Google secret and connec
 4. In testing mode, add allowed Gmails as *test users* or publish the app.
 5. After the first admin, `/setup` is locked.
 
-**Adding new Gmails:** BackOffice → **Admins** → enter email/name with method `Google` (no password). Global login must allow Google (**Account and login** tab); when Google credentials are saved, the effective mode defaults to Google.
+**Adding new Gmails:** BackOffice → **Admins** → “Add administrator” button (modal) → enter email/name with method `Google` (no password). The table has no “Role” column (everyone is an admin). Global login must allow Google (**Account and login** tab); when Google credentials are saved, the effective mode defaults to Google.
 
 ## 5. Custom domain
 
@@ -77,7 +77,7 @@ BackOffice → **AI and context**: base URL, model, encrypted key, prompt, tempe
 - **Daily cron:** removes expired sessions/OAuth states, old attempts, views older than 365 days and summaries older than 180 days.
 - **Backup:** export/duplicate the Durable Object SQLite from the Cloudflare dashboard.
 - **Contacts:** follow the **Contacts** tab; status `new` → `read` → `archived`.
-- **Connections:** use “Test” in the **Connections** tab to check linked Moljud Workers' `/healthz`.
+- **Connections:** use “Test” in the **Connections** tab to check linked Moljud Workers' `/healthz`. Under **Configure Chancela** (same tab), save the URL and `chk_...` key; the panel takes priority over Worker secrets.
 - **Logs:** Observability enabled in `wrangler.jsonc`.
 
 ## 8. Security and privacy
@@ -85,7 +85,7 @@ BackOffice → **AI and context**: base URL, model, encrypted key, prompt, tempe
 - PBKDF2 + salt passwords; `HttpOnly`/`SameSite` session, 7-day expiry; 8-failure lock for 15 min.
 - Admin mutations require `X-Factory-CSRF: 1`.
 - Secrets encrypted with AES-GCM using the Worker master key; never returned to clients.
-- Restrictive CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` and `Permissions-Policy`.
+- Restrictive CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` and `Permissions-Policy`. The only exception is the authenticated editor preview (`/api/admin/sites/:id/preview`), sent with `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'` so it works inside the BackOffice iframe.
 - Cookie-less analytics (no personal data); contacts only store data submitted by the visitor.
 - Private areas (`/setup`, `/admin*`) send `X-Robots-Tag: noindex, nofollow`.
 
@@ -105,7 +105,7 @@ BackOffice → **AI and context**: base URL, model, encrypted key, prompt, tempe
 | “Gmail not registered” | Google login without a matching admin. | Admins tab → add with method Google. |
 | Google button missing | No Client ID/Secret saved or mode forced to password. | Account and login → save Google credentials and Google/Both mode. |
 | Connection `/healthz` test fails | Wrong URL, invalid key or offline Worker. | Check base URL, `chk_...` key and test again. |
-| Chancela rejects credential | Invalid `CHANCELA_API_KEY` or Worker URL not registered as an app site. | Regenerate the key in Chancela and register the Worker URL. |
+| Chancela rejects credential | Invalid or missing `chk_...` key, or URL not registered as an app site. | Under Connections → **Configure Chancela**, save the correct URL/key and register the Worker URL in Chancela; check that the admin allows Google/Chancela. |
 | `/setup` redirects | An admin already exists. | Sign in at `/admin/login`. |
 | Real site replaced | A primary site is published. | Unpublish or remove primary status. |
 | Cloudflare token error in wizard | Insufficient permissions. | Recreate the token with the listed permissions. |
@@ -120,5 +120,6 @@ BackOffice → **AI and context**: base URL, model, encrypted key, prompt, tempe
 - [ ] Real site or primary site visible at `/`; assets and icons loading.
 - [ ] Test contact appears in the Contacts tab.
 - [ ] Moljud connections (if any) tested on `/healthz`.
+- [ ] Chancela configured from the panel (if desired) and sign-in tested.
 - [ ] Custom domain configured (if desired).
 - [ ] No secrets in `git status`/files.

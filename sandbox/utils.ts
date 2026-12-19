@@ -69,14 +69,16 @@ export function redirect(location: string, status = 302, headers: Record<string,
   return new Response(null, { status, headers: { Location: location, "Cache-Control": "no-store", ...headers } });
 }
 
+const BASE_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' http: https: data:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; form-action 'self'; base-uri 'none'";
+
 export function html(body: string, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(body, {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy":
-        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' http: https: data:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": `${BASE_CSP}; frame-ancestors 'none'`,
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
       "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -84,6 +86,16 @@ export function html(body: string, status = 200, headers: Record<string, string>
       ...headers,
     },
   });
+}
+
+// Resposta HTML que pode ser exibida no iframe de prévia do mesmo BackOffice.
+// O restante do site continua bloqueando qualquer enquadramento.
+export function htmlPreview(body: string, status = 200, headers: Record<string, string> = {}): Response {
+  const response = html(body, status, headers);
+  const outHeaders = new Headers(response.headers);
+  outHeaders.set("Content-Security-Policy", `${BASE_CSP}; frame-ancestors 'self'`);
+  outHeaders.set("X-Frame-Options", "SAMEORIGIN");
+  return new Response(body, { status, headers: outHeaders });
 }
 
 export function originOf(request: Request): string {

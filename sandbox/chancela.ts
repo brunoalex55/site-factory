@@ -1,32 +1,89 @@
 import type { Deps } from "../deps/index.ts";
 import type { Db } from "./db.ts";
 import { adminCanUseGoogle, createSession, findAdminByEmail, sessionCookie } from "./auth.ts";
+import { decryptJson } from "./crypto.ts";
+import { readSettings } from "./settings.ts";
 import { error, originOf, parseCookies, redirect } from "./utils.ts";
 
-// Integracao opcional com o Chancela (login central da Moljud), configurada
-// pelos secrets CHANCELA_URL e CHANCELA_API_KEY. Funciona como uma segunda
-// porta de entrada: o login proprio (Google) continua sendo o principal.
+// Integracao opcional com o Chancela (login central da Moljud). Pode ser
+// configurada pelo BackOffice (aba Conexoes -> Chancela), com a chave cifrada
+// no banco, ou pelos secrets antigos CHANCELA_URL/CHANCELA_API_KEY do Worker.
+// O login proprio (Google) continua sendo o principal.
 
 export const CHANCELA_COOKIE = "chancela_app_session";
+const CHANCELA_KEY_PATTERN = /^chk_[A-Za-z0-9_-]{10,200}$/;
 
-export function chancelaConfig(deps: Deps): { url: string; key: string } | null {
-  let rawUrl = "";
-  let key = "";
-  try { rawUrl = deps.secrets.get("CHANCELA_URL").trim(); } catch { rawUrl = ""; }
-  try { key = deps.secrets.get("CHANCELA_API_KEY").trim(); } catch { key = ""; }
-  if (!rawUrl || !key || !/^chk_[A-Za-z0-9_-]{10,200}$/.test(key)) return null;
+export type ChancelaConfig = { url: string; key: string; source: "panel" | "secret" };
+
+export function normalizeChancelaUrl(value: unknown): string | null {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
   try {
-    const parsed = new URL(rawUrl);
+    const parsed = new URL(raw);
     const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
     if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && local)) return null;
-    return { url: parsed.origin, key };
+    return parsed.origin;
   } catch {
     return null;
   }
 }
 
-export function chancelaConfigured(deps: Deps): boolean {
-  return Boolean(chancelaConfig(deps));
+export function isValidChancelaKey(value: unknown): boolean {
+  return CHANCELA_KEY_PATTERN.test(String(value ?? "").trim());
+}
+
+function configFrom(urlValue: unknown, keyValue: unknown): { url: string; key: string } | null {
+  const url = normalizeChancelaUrl(urlValue);
+  const key = String(keyValue ?? "").trim();
+  if (!url || !key || !CHANCELA_KEY_PATTERN.test(key)) return null;
+  return { url, key };
+}
+
+export function chancelaSecretsConfig(deps: Deps): { url: string; key: string } | null {
+  let rawUrl = "";
+  let key = "";
+  try { rawUrl = deps.secrets.get("CHANCELA_URL").trim(); } catch { rawUrl = ""; }
+  try { key = deps.secrets.get("CHANCELA_API_KEY").trim(); } catch { key = ""; }
+  return configFrom(rawUrl, key);
+}
+
+export async function readChancelaConfig(db: Db, deps: Deps): Promise<ChancelaConfig | null> {
+  const settings = await readSettings(db);
+  const panelUrl = (settings.chancela_url || "").trim();
+  const panelKeyEnc = settings.chancela_api_key_enc || "";
+  const fromSecrets = chancelaSecretsConfig(deps);
+  // O BackOffice tem prioridade, mas completa o que faltar com os secrets
+  // antigos do Worker (facilita configurar só a URL ou só a chave pelo painel).
+  if (!panelUrl && !panelKeyEnc) {
+    return fromSecrets ? { ...fromSecrets, source: "secret" } : null;
+  }
+  let panelKey = "";
+  if (panelKeyEnc) {
+    try { panelKey = (await decryptJson<string>(panelKeyEnc, deps.secrets, db)) ?? ""; } catch { panelKey = ""; }
+  }
+  const url = panelUrl || fromSecrets?.url || "";
+  const key = panelKey.trim() || fromSecrets?.key || "";
+  const merged = configFrom(url, key);
+  return merged ? { ...merged, source: "panel" } : null;
+}
+
+export async function chancelaConfigured(db: Db, deps: Deps): Promise<boolean> {
+  return Boolean(await readChancelaConfig(db, deps));
+}
+
+export async function chancelaPublicStatus(db: Db, deps: Deps) {
+  const settings = await readSettings(db);
+  const config = await readChancelaConfig(db, deps);
+  const secretConfigured = Boolean(chancelaSecretsConfig(deps));
+  return {
+    configured: Boolean(config),
+    url: config?.url ?? "",
+    apiKeySet: Boolean(config?.key),
+    source: config?.source ?? "",
+    panelUrl: settings.chancela_url || "",
+    panelApiKeySet: Boolean(settings.chancela_api_key_enc),
+    secretConfigured,
+  };
 }
 
 type ResolveAnswer = {
@@ -40,7 +97,7 @@ type ResolveAnswer = {
 };
 
 export async function handleChancelaLogin(request: Request, deps: Deps, db: Db): Promise<Response> {
-  const config = chancelaConfig(deps);
+  const config = await readChancelaConfig(db, deps);
   if (!config) return redirect("/admin/login");
   const url = new URL(request.url);
   const code = url.searchParams.get("chancela_code") ?? "";
@@ -64,7 +121,7 @@ export async function handleChancelaLogin(request: Request, deps: Deps, db: Db):
     return error("Resposta inválida do Chancela.", 502);
   }
   if (response.status === 401) {
-    return error("O Chancela recusou a credencial deste Worker. Confira CHANCELA_API_KEY.", 502);
+    return error("O Chancela recusou a credencial deste Worker. Confira a chave do Chancela na aba Conexões do BackOffice.", 502);
   }
   if (response.status === 422) {
     return error("O endereço deste Worker não está cadastrado como site do app no Chancela.", 403);

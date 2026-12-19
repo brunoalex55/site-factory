@@ -26,7 +26,7 @@ The repository versions **only the Site Factory** (`sandbox/`, docs and configur
 |---|---|
 | `npm install` | Runs Redoma bootstrap and installs dependencies. |
 | `npm run bootstrap [-- --force]` | Downloads/updates `redoma/` and `deps/`. |
-| `npm run test` | Types + 68 tests. |
+| `npm run test` | Types + 70 tests. |
 | `npm run dev` | Runs the app locally. |
 | `npm run setup` | Opens the configurator at `127.0.0.1:4321`. |
 | `npm run deploy:check` / `npm run deploy` | Dry run / production deploy. |
@@ -49,7 +49,7 @@ The repository versions **only the Site Factory** (`sandbox/`, docs and configur
 
 ## 7. Other Moljud Workers
 
-The local wizard can deploy `chancela`, `task-manager`, `finance-manager` and `moljud-research` from their official repositories into gitignored folders under `.data/orchestrator/`. Site Factory links those Workers through the **Connections** tab (URL + encrypted key + `/healthz` test) and, optionally, uses Chancela as an alternative login.
+The local wizard can deploy `chancela`, `task-manager`, `finance-manager` and `moljud-research` from their official repositories into gitignored folders under `.data/orchestrator/`. Site Factory links those Workers through the **Connections** tab (URL + encrypted key + `/healthz` test) and, optionally, uses Chancela as an alternative login; Chancela can be configured in the BackOffice (**Connections → Configure Chancela**), with `CHANCELA_URL`/`CHANCELA_API_KEY` secrets as fallback.
 
 ## 8. Supply-chain security
 

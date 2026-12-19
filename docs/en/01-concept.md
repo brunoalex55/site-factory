@@ -14,18 +14,19 @@ One Worker with its own database, a visual BackOffice, Google-first sign-in and 
 
 - Serves Mateus's real site (pages, styles, scripts and icons) at `/` while no other primary site is published.
 - Lets you create, edit, preview, publish and promote one-page sites at `/s/<slug>` or at the root.
-- Provides a Portuguese BackOffice with tabs **Home, Sites, Connections, Contacts, Analytics, Admins, Account and login, Domains and AI and context**.
+- Provides a Portuguese BackOffice with a **single-line horizontal top menu** and tabs **Home, Sites, Connections, Contacts, Analytics, Admins, Account and login, Domains and AI and context**.
 - Uses Google as the preferred login and lets you allow any Gmail in **Admins** without a password.
 - Connects other Moljud Workers (Chancela, Task Manager, Finance Manager, Moljud Research, Redoma, another Site Factory or a custom Worker) with `/healthz` testing.
+- Shows the editor preview in an iframe inside the BackOffice without frame blocking; all other pages keep blocking frames.
 - Receives contacts from the real site form and any other site and manages them in the BackOffice.
-- Optionally accepts central Chancela sign-in through `CHANCELA_URL` and `CHANCELA_API_KEY` secrets.
+- Optionally accepts central Chancela sign-in configured in the BackOffice (**Connections → Configure Chancela**, key encrypted in the database), with legacy `CHANCELA_URL` and `CHANCELA_API_KEY` secrets as fallback.
 - Offers two setup modes: local wizard (`npm run setup`, `127.0.0.1:4321`) or `/setup` on the published Worker.
 
 ## 4. What it is — and what it is not
 
 **It is:** a multi-site Cloudflare factory; a full BackOffice; a visual editor + AI generation; a per-site public agent; cookie-less analytics; a configurator able to deploy the Factory alone or a Moljud component stack.
 
-**It is not (MVP):** a store, payments, customer accounts, a packer that merges every repository into one Worker, or a secrets repository. Tokens and keys stay in memory in the local wizard, in Worker/Cloudflare secrets or encrypted in the database.
+**It is not (MVP):** a store, payments, customer accounts, an uploads/R2 manager, a packer that merges every repository into one Worker, or a secrets repository. Tokens and keys stay in memory in the local wizard, in Worker/Cloudflare secrets or encrypted in the database. R2 is only used by the separate Moljud Research Worker, if deployed.
 
 ## 5. Core concepts
 
@@ -69,6 +70,6 @@ One Worker with its own database, a visual BackOffice, Google-first sign-in and 
 
 - The real site appears at `/` with working visual/links, preserved icons and working chatbot/contact.
 - A Gmail added in the BackOffice signs in with Google without a password; an unauthorized Gmail gets a clear message.
-- `npm run test` passes (68 tests) and no secret is versioned.
-- Connections, contacts, sites, admins, domains and AI are manageable from the BackOffice.
+- `npm run test` passes (70 tests) and no secret is versioned.
+- Connections (including Chancela via the panel), contacts, sites, admins (table without “Role”, modals), domains and AI are manageable from the BackOffice.
 - The configurator deploys from the isolated Site Factory up to the full Moljud stack with a manual-steps checklist.

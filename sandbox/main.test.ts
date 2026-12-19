@@ -779,6 +779,10 @@ export default function ({ test, assert }: Tests) {
     const preview = await app.fetch(`/api/admin/sites/${site.id}/preview`, { headers: { Cookie: cookie } });
     assert.equal(preview.status, 200);
     assert.equal(preview.headers.get("X-Robots-Tag"), "noindex, nofollow");
+    // A prévia administrativa pode ser enquadrada pelo próprio BackOffice (mesma origem)...
+    assert.equal(preview.headers.get("X-Frame-Options"), "SAMEORIGIN");
+    assert(preview.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'self'") === true);
+    assert(preview.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'none'") === false);
     const previewHtml = await preview.text();
     assert(previewHtml.includes("Prévia administrativa"));
     assert(previewHtml.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
@@ -795,6 +799,9 @@ export default function ({ test, assert }: Tests) {
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/120" },
     });
     assert.equal(publicPage.status, 200);
+    // ...enquanto as páginas públicas continuam bloqueando qualquer enquadramento.
+    assert.equal(publicPage.headers.get("X-Frame-Options"), "DENY");
+    assert(publicPage.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'none'") === true);
     const publicHtml = await publicPage.text();
     assert(publicHtml.includes("Consultoria Aurora"));
     assert(publicHtml.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));

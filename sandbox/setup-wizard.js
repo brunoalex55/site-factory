@@ -57,7 +57,7 @@
 
   const ENV_TEXT = {
     local: "Modo Local (localhost): roda no seu computador em 127.0.0.1:4321, valida o token da Cloudflare, gera os segredos, publica o Worker e cria o administrador. As credenciais ficam só em memória; nada é gravado em arquivos do repositório.",
-    cloudflare: "Modo Cloudflare (Create Application): o Worker já foi publicado pela Cloudflare a partir do repositório conectado (o build roda npm ci, baixa o Redoma e publica). A configuração é feita em /setup no endereço publicado e os segredos do Worker são cadastrados no painel da Cloudflare. Este modo não pede token da Cloudflare no navegador.",
+    cloudflare: "Modo Cloudflare (Create Application): o Worker já foi publicado pela Cloudflare a partir do repositório conectado (o build roda npm ci, baixa o Redoma e publica). A configuração é feita em /setup no endereço publicado e o restante (Conexões, Chancela, Contatos, IA) no próprio BackOffice; secrets opcionais do Worker podem ser cadastrados no painel da Cloudflare. Este modo não pede token da Cloudflare no navegador.",
   };
 
   const STEP_ICONS = {

@@ -60,7 +60,7 @@ export default function main(deps: Deps) {
       renderLoginPage({
         siteName: settings.site_name,
         authMode: effectiveAuthMode(settings),
-        chancelaEnabled: chancelaConfigured(deps),
+        chancelaEnabled: await chancelaConfigured(db, deps),
       }),
       200,
       NOINDEX,

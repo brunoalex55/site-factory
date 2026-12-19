@@ -19,6 +19,7 @@ export const DEFAULTS = {
   google_client_id: "",
   google_enabled: "0",
   auth_mode: "",
+  chancela_url: "",
 };
 
 export type AuthMode = "password" | "google" | "both";
@@ -83,6 +84,8 @@ export function publicSettings(settings: SettingsRow) {
     authMode: effectiveAuthMode(settings),
     inputBudgetChars: inputBudgetChars(settings),
     masterKeySet: true,
+    chancelaUrl: settings.chancela_url || "",
+    chancelaApiKeySet: Boolean(settings.chancela_api_key_enc),
   };
 }
 

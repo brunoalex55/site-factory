@@ -26,6 +26,7 @@ import {
 import { agentUsageSummary, analyticsSummary } from "./analytics.ts";
 import { connectionPresets, createConnection, deleteConnection, listConnections, publicConnection, testConnection, updateConnection } from "./connections.ts";
 import { createContactRequest, deleteContactRequest, listContactRequests, publicContact, updateContactStatus } from "./contacts.ts";
+import { chancelaPublicStatus, isValidChancelaKey, normalizeChancelaUrl } from "./chancela.ts";
 import { decryptJson, encryptJson, randomId, verifyPassword } from "./crypto.ts";
 import { handleSetup, setupStatus } from "./onboarding.ts";
 import { readSettings, publicSettings, setSettings } from "./settings.ts";
@@ -286,7 +287,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     const rows = await listConnections(db);
     return json({
       connections: rows.map(publicConnection),
-      presets: connectionPresets(deps),
+      presets: await connectionPresets(db, deps),
     });
   });
 
@@ -449,10 +450,24 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
       updates.google_client_id = value;
     }
 
+    if (body.chancelaUrl !== undefined) {
+      const raw = body.chancelaUrl;
+      const value = String(raw ?? "").trim();
+      if (!value) {
+        updates.chancela_url = "";
+      } else {
+        const normalized = normalizeChancelaUrl(value);
+        if (!normalized) return error("Informe uma URL http(s) válida para o Chancela (ex.: https://chancela.workers.dev).", 400);
+        updates.chancela_url = normalized;
+      }
+    }
+
     const clearAiKey = body.clearAiKey === true;
     const clearGoogleSecret = body.clearGoogleSecret === true;
+    const clearChancelaApiKey = body.clearChancelaApiKey === true;
     const aiApiKey = typeof body.aiApiKey === "string" ? body.aiApiKey.trim() : "";
     const googleClientSecret = typeof body.googleClientSecret === "string" ? body.googleClientSecret.trim() : "";
+    const chancelaApiKey = typeof body.chancelaApiKey === "string" ? body.chancelaApiKey.trim() : "";
 
     if (aiApiKey) {
       if (aiApiKey.length > 2000) return error("A chave de IA é longa demais.", 400);
@@ -478,6 +493,19 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
       updates.google_client_secret_enc = "";
       updates.google_enabled = "0";
       if (updates.auth_mode === undefined) updates.auth_mode = "password";
+    }
+
+    if (chancelaApiKey) {
+      if (!isValidChancelaKey(chancelaApiKey)) {
+        return error("A chave do Chancela deve começar com chk_ e ter de 10 a 200 caracteres.", 400);
+      }
+      try {
+        updates.chancela_api_key_enc = await encryptJson(chancelaApiKey, deps.secrets, db);
+      } catch (e) {
+        return error(e instanceof Error ? e.message : "Não foi possível cifrar a chave do Chancela.", 400);
+      }
+    } else if (clearChancelaApiKey) {
+      updates.chancela_api_key_enc = "";
     }
 
     if (body.authMode !== undefined) {

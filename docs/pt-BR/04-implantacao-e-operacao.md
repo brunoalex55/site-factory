@@ -8,7 +8,7 @@
 - Google Cloud com OAuth Client ID do tipo Web application (recomendado para login Google).
 - Chave de API de um provedor compatível com OpenAI (opcional, para IA).
 
-## 2. Publicar e configurar: duas formas
+## 2. Publicar e configurar: caminhos
 
 ### A. Terminal / GitHub Actions
 ```bash
@@ -49,10 +49,10 @@ No assistente local, o preset escolhe os componentes: `redoma`, `site-factory`, 
 |---|---|
 | `FACTORY_MASTER_KEY` | Cifra/decifra segredos no banco (gerada automaticamente se ausente). |
 | `FACTORY_SETUP_TOKEN` | Token exigido por `/api/setup` quando configurado. |
-| `CHANCELA_URL`, `CHANCELA_API_KEY` | Opcionais; habilitam login pelo Chancela (`/auth/chancela`). |
+| `CHANCELA_URL`, `CHANCELA_API_KEY` | Opcionais; login pelo Chancela (`/auth/chancela`) como fallback. O normal é configurar no BackOffice (**Conexões → Configurar Chancela**), com a chave cifrada no banco. |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Usados pelo deploy/GitHub Actions (não pelo Worker em runtime). |
 
-Nunca grave tokens/chaves no repositório. Chaves de IA, segredo Google e chaves de conexões ficam cifrados no banco (AES-GCM).
+Nunca grave tokens/chaves no repositório. Chaves de IA, segredo Google, chaves de conexões e a chave do Chancela ficam cifradas no banco (AES-GCM). O Chancela é configurado principalmente pelo BackOffice; os secrets do Worker são fallback opcional.
 
 ## 4. Primeiro administrador e login Google
 
@@ -62,7 +62,7 @@ Nunca grave tokens/chaves no repositório. Chaves de IA, segredo Google e chaves
 4. Em modo de teste, adicione os Gmails autorizados como *test users* ou publique o app.
 5. Depois do primeiro admin, `/setup` é bloqueado.
 
-**Adicionar novos Gmails:** BackOffice → **Administradores** → informe e-mail/nome com método `Google` (sem senha). O login global deve permitir Google (aba **Conta e login**); ao salvar credenciais Google, o modo efetivo passa a ser Google por padrão.
+**Adicionar novos Gmails:** BackOffice → **Administradores** → botão “Adicionar administrador” (modal) → informe e-mail/nome com método `Google` (sem senha). A tabela não tem a coluna “Papel” (todos são administradores). O login global deve permitir Google (aba **Conta e login**); ao salvar credenciais Google, o modo efetivo passa a ser Google por padrão.
 
 ## 5. Domínio próprio
 
@@ -77,7 +77,7 @@ BackOffice → **IA e contexto**: URL base, modelo, chave cifrada, prompt, tempe
 - **Cron diário:** remove sessões/OAuth expirados, tentativas antigas, visualizações com mais de 365 dias e resumos com mais de 180 dias.
 - **Backup:** exporte/duplique o Durable Object SQLite pelo painel Cloudflare.
 - **Contatos:** acompanhe a aba **Contatos**; status `new` → `read` → `archived`.
-- **Conexões:** use “Testar” na aba **Conexões** para checar `/healthz` dos Workers Moljud vinculados.
+- **Conexões:** use “Testar” na aba **Conexões** para checar `/healthz` dos Workers Moljud vinculados. Em **Configurar Chancela** (mesma aba), salve URL e chave `chk_...`; o painel tem prioridade sobre os secrets do Worker.
 - **Logs:** Observability habilitada no `wrangler.jsonc`.
 
 ## 8. Segurança e privacidade
@@ -85,7 +85,7 @@ BackOffice → **IA e contexto**: URL base, modelo, chave cifrada, prompt, tempe
 - Senhas com PBKDF2 + sal; sessão `HttpOnly`/`SameSite`, expiração de 7 dias; bloqueio após 8 falhas por 15 min.
 - Mutações administrativas exigem `X-Factory-CSRF: 1`.
 - Segredos cifrados com AES-GCM e chave mestra do Worker; nunca retornam ao cliente.
-- CSP restritiva, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` e `Permissions-Policy`.
+- CSP restritiva, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` e `Permissions-Policy`. A única exceção é a prévia autenticada do editor (`/api/admin/sites/:id/preview`), enviada com `X-Frame-Options: SAMEORIGIN` e `frame-ancestors 'self'` para funcionar no iframe do próprio BackOffice.
 - Analytics sem cookies (sem dados pessoais); contatos só com dados enviados pelo visitante.
 - Áreas privadas (`/setup`, `/admin*`) enviam `X-Robots-Tag: noindex, nofollow`.
 
@@ -104,8 +104,8 @@ BackOffice → **IA e contexto**: URL base, modelo, chave cifrada, prompt, tempe
 | `redirect_uri_mismatch` | Redirect diferente do cadastrado. | Use exatamente `https://<endereço>/auth/google/callback`. |
 | “Gmail não cadastrado” | Login Google sem administrador correspondente. | Aba Administradores → adicionar com método Google. |
 | Botão Google não aparece | Sem Client ID/Secret salvos ou modo forçado em senha. | Conta e login → salvar credenciais Google e modo Google/Ambos. |
-| Chance de erro no `/healthz` da conexão | URL errada, chave inválida ou Worker offline. | Confira URL base, chave `chk_...` e teste novamente. |
-| Chancela recusa credencial | `CHANCELA_API_KEY` inválida ou endereço não cadastrado como site do app. | Regenere a chave no Chancela e cadastre a URL do Worker. |
+| Falha no teste `/healthz` da conexão | URL errada, chave inválida ou Worker offline. | Confira URL base, chave `chk_...` e teste novamente. |
+| Chancela recusa credencial | Chave `chk_...` inválida, ausente ou endereço não cadastrado como site do app. | Em Conexões → **Configurar Chancela**, salve a URL/chave corretas e cadastre a URL do Worker no Chancela; verifique se o admin permite Google/Chancela. |
 | `/setup` redireciona | Já existe administrador. | Entre em `/admin/login`. |
 | Site real substituído | Há site principal publicado. | Despublique ou remova a marcação de principal. |
 | Erro de token Cloudflare no assistente | Permissões insuficientes. | Recrie o token com as permissões listadas. |
@@ -120,5 +120,6 @@ BackOffice → **IA e contexto**: URL base, modelo, chave cifrada, prompt, tempe
 - [ ] Site real ou site principal visível em `/`; assets e ícones carregando.
 - [ ] Contato de teste aparece na aba Contatos.
 - [ ] Conexões Moljud (se houver) testadas em `/healthz`.
+- [ ] Chancela configurado pelo painel (se desejado) e login de entrada testado.
 - [ ] Domínio próprio configurado (se desejado).
 - [ ] Nenhum segredo em `git status`/arquivos.

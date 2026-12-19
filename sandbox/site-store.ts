@@ -159,6 +159,17 @@ export async function getPrimaryPublishedSite(db: Db): Promise<Site | null> {
   return row ? toSite(row) : null;
 }
 
+export async function getPublishedAgentSite(db: Db): Promise<Site | null> {
+  const rows = await db.query<SiteRow>(
+    "SELECT * FROM sites WHERE status = 'published' ORDER BY (template = 'mateus') DESC, published_at DESC",
+  );
+  for (const row of rows) {
+    const site = toSite(row);
+    if (site.agent.enabled) return site;
+  }
+  return null;
+}
+
 export async function createSite(
   db: Db,
   input: { name: unknown; slug?: unknown; template?: unknown; briefing?: unknown },

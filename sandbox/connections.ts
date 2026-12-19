@@ -1,5 +1,6 @@
 import type { Deps } from "../deps/index.ts";
 import type { Db } from "./db.ts";
+import { chancelaPublicStatus } from "./chancela.ts";
 import { decryptJson, encryptJson } from "./crypto.ts";
 import { safeHttpUrl } from "./utils.ts";
 
@@ -194,21 +195,9 @@ export async function testConnection(
   }
 }
 
-export function connectionPresets(deps: Deps) {
-  let chancelaUrl = "";
-  try {
-    chancelaUrl = safeHttpUrl(deps.secrets.get("CHANCELA_URL"));
-  } catch {
-    chancelaUrl = "";
-  }
-  let chancelaKey = false;
-  try {
-    chancelaKey = Boolean(deps.secrets.get("CHANCELA_API_KEY")?.trim());
-  } catch {
-    chancelaKey = false;
-  }
+export async function connectionPresets(db: Db, deps: Deps) {
   return {
     kinds: CONNECTION_KINDS,
-    chancela: { configured: Boolean(chancelaUrl && chancelaKey), url: chancelaUrl, apiKeySet: chancelaKey },
+    chancela: await chancelaPublicStatus(db, deps),
   };
 }

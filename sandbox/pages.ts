@@ -112,7 +112,7 @@ export function renderSetupPage(options: {
         <label class="radio-pill"><input type="radio" name="environment" value="local" id="envLocal"> Local (localhost)</label>
         <label class="radio-pill"><input type="radio" name="environment" value="cloudflare" id="envCloudflare" checked> Cloudflare (Create Application)</label>
       </div>
-      <p id="envText" class="env-text">O Worker já foi publicado pela Cloudflare a partir do repositório conectado. A configuração é feita aqui em /setup e os segredos do Worker são cadastrados no painel da Cloudflare. Este modo não pede token da Cloudflare no navegador.</p>
+      <p id="envText" class="env-text">O Worker já foi publicado pela Cloudflare a partir do repositório conectado. A configuração é feita aqui em /setup e o restante (Conexões, Chancela, Contatos, IA) no próprio BackOffice; secrets opcionais do Worker podem ser cadastrados no painel da Cloudflare. Este modo não pede token da Cloudflare no navegador.</p>
       <p class="hint">Em qualquer um dos modos, os dados ficam em SQLite no Durable Object e as credenciais são cifradas no banco; nada de token ou chave é gravado em arquivos do repositório.</p>
     </fieldset>
 
@@ -243,8 +243,8 @@ export function renderAdminPage(options: { siteName: string }): string {
     noindex: true,
     body: `
 <div class="admin-shell">
-  <header class="admin-top">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">${icon("bolt")}</span>${escapeHtml(options.siteName)} <span class="brand-sub">BackOffice</span></div>
+  <aside class="admin-side">
+    <div class="admin-brand brand"><span class="brand-mark" aria-hidden="true">${icon("bolt")}</span><span>${escapeHtml(options.siteName)} <span class="brand-sub">BackOffice</span></span></div>
     <nav class="admin-tabs" aria-label="Seções do BackOffice">
       <button type="button" class="tab active" data-tab="overview">${icon("overview")}<span>Início</span></button>
       <button type="button" class="tab" data-tab="sites">${icon("sites")}<span>Sites</span></button>
@@ -258,9 +258,9 @@ export function renderAdminPage(options: { siteName: string }): string {
     </nav>
     <div class="admin-user">
       <span id="adminWho" class="who"></span>
-      <button type="button" class="btn btn-small" id="logoutBtn">Sair</button>
+      <button type="button" class="btn btn-small btn-ghost" id="logoutBtn">Sair</button>
     </div>
-  </header>
+  </aside>
   <main id="app" class="admin-main" aria-live="polite">
     <div class="card"><p class="muted">Carregando o BackOffice…</p></div>
   </main>

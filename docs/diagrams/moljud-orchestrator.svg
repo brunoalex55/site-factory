@@ -220,7 +220,7 @@
     <text x="613" y="786" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">Credencial chk_… é manual no painel</text>
     <text x="613" y="804" font-size="10.5" fill="#334155" text-anchor="middle">cadastrar cada app no painel do Chancela</text>
     <text x="613" y="818" font-size="10.5" font-weight="700" fill="#9a3412" text-anchor="middle">copiar a chk_… (nunca gerada pelo assistente)</text>
-    <text x="613" y="832" font-size="10.5" fill="#334155" text-anchor="middle">gravar CHANCELA_API_KEY/CHANCELA_URL no app</text>
+    <text x="613" y="832" font-size="10.5" fill="#334155" text-anchor="middle">no Factory: Conexões → Chancela (cifrada) ou secrets</text>
   </g>
 
   <g>

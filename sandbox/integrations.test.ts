@@ -303,8 +303,24 @@ export default function ({ test, assert }: Tests) {
       body: JSON.stringify({ agent: { enabled: true, name: "Iris" } }),
     });
     assert.equal(enabled.status, 200);
+
+    const noSite = await app.fetch("/api/agent/messages", {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ messages: [{ role: "user", content: "Olá" }] }),
+    });
+    assert.equal(noSite.status, 404);
+
     const published = await app.fetch(`/api/admin/sites/${site.id}/publish`, { method: "POST", headers: adminHeaders(cookie) });
     assert.equal(published.status, 200);
+
+    const fallback = await app.fetch("/api/agent/messages", {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ messages: [{ role: "user", content: "Olá" }] }),
+    });
+    assert.equal(fallback.status, 200);
+
     const primary = await app.fetch(`/api/admin/sites/${site.id}/primary`, { method: "POST", headers: adminHeaders(cookie) });
     assert.equal(primary.status, 200);
 
@@ -340,5 +356,146 @@ export default function ({ test, assert }: Tests) {
       body: JSON.stringify({ messages: [] }),
     });
     assert.equal(invalidSummary.status, 400);
+  });
+
+  test("Chancela pelo BackOffice: URL e chave cifrada, login e remoção", {
+    secrets: { FACTORY_MASTER_KEY: "chave-mestra-de-teste-com-32-bytes" },
+    http: async (request) => {
+      const url = new URL(request.url);
+      if (url.href === "https://chancela.example.workers.dev/api/v1/sessions/resolve") {
+        if (request.headers.get("Authorization") !== "Bearer chk_1234567890abcdef") {
+          return new Response("unauthorized", { status: 401 });
+        }
+        return Response.json({ valid: true, email: "admin@example.com" });
+      }
+      return new Response("not mocked", { status: 500 });
+    },
+  }, async (app) => {
+    const { cookie } = await setupAndLogin(app);
+    const key = "chk_1234567890abcdef";
+
+    const before = (await (await app.fetch("/api/admin/connections", { headers: { Cookie: cookie } })).json()) as {
+      presets: { chancela: { configured: boolean } };
+    };
+    assert.equal(before.presets.chancela.configured, false);
+    const loginBefore = await (await app.fetch("/admin/login")).text();
+    assert(!loginBefore.includes("Entrar com Chancela"));
+
+    const badUrl = await app.fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: adminHeaders(cookie),
+      body: JSON.stringify({ chancelaUrl: "ftp://chancela.example.workers.dev" }),
+    });
+    assert.equal(badUrl.status, 400);
+    const badKey = await app.fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: adminHeaders(cookie),
+      body: JSON.stringify({ chancelaUrl: "https://chancela.example.workers.dev", chancelaApiKey: "chave-errada" }),
+    });
+    assert.equal(badKey.status, 400);
+
+    const saved = await app.fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: adminHeaders(cookie),
+      body: JSON.stringify({ chancelaUrl: "https://chancela.example.workers.dev/", chancelaApiKey: key }),
+    });
+    assert.equal(saved.status, 200);
+    const savedText = await saved.text();
+    assert(!savedText.includes(key));
+    const savedSettings = (JSON.parse(savedText) as {
+      settings: { chancelaUrl: string; chancelaApiKeySet: boolean };
+    }).settings;
+    assert.equal(savedSettings.chancelaUrl, "https://chancela.example.workers.dev");
+    assert.equal(savedSettings.chancelaApiKeySet, true);
+
+    const after = (await (await app.fetch("/api/admin/connections", { headers: { Cookie: cookie } })).json()) as {
+      presets: {
+        chancela: {
+          configured: boolean;
+          url: string;
+          apiKeySet: boolean;
+          source: string;
+          panelUrl: string;
+          panelApiKeySet: boolean;
+          secretConfigured: boolean;
+        };
+      };
+    };
+    assert.equal(after.presets.chancela.configured, true);
+    assert.equal(after.presets.chancela.url, "https://chancela.example.workers.dev");
+    assert.equal(after.presets.chancela.apiKeySet, true);
+    assert.equal(after.presets.chancela.source, "panel");
+    assert.equal(after.presets.chancela.panelUrl, "https://chancela.example.workers.dev");
+    assert.equal(after.presets.chancela.panelApiKeySet, true);
+    assert.equal(after.presets.chancela.secretConfigured, false);
+
+    const loginPage = await (await app.fetch("/admin/login")).text();
+    assert(loginPage.includes("Entrar com Chancela"));
+
+    // O login pelo Chancela usa a URL e a chave salvas no painel.
+    // A conta precisa permitir acesso por Google/Chancela.
+    const admins = (await (await app.fetch("/api/admin/admins", { headers: { Cookie: cookie } })).json()) as {
+      admins: { id: string }[];
+    };
+    const enableGoogle = await app.fetch(`/api/admin/admins/${admins.admins[0].id}`, {
+      method: "PUT",
+      headers: adminHeaders(cookie),
+      body: JSON.stringify({ authMethod: "both" }),
+    });
+    assert.equal(enableGoogle.status, 200);
+    const chancelaLogin = await app.fetch("/auth/chancela");
+    assert.equal(chancelaLogin.status, 302);
+    assert.equal(chancelaLogin.headers.get("Location"), "/admin");
+    assert(cookieOf(chancelaLogin).startsWith("factory_session="));
+
+    const cleared = await app.fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: adminHeaders(cookie),
+      body: JSON.stringify({ chancelaUrl: "", clearChancelaApiKey: true }),
+    });
+    assert.equal(cleared.status, 200);
+    const clearedSettings = (await cleared.json()) as { settings: { chancelaUrl: string; chancelaApiKeySet: boolean } };
+    assert.equal(clearedSettings.settings.chancelaUrl, "");
+    assert.equal(clearedSettings.settings.chancelaApiKeySet, false);
+
+    const afterClear = (await (await app.fetch("/api/admin/connections", { headers: { Cookie: cookie } })).json()) as {
+      presets: { chancela: { configured: boolean } };
+    };
+    assert.equal(afterClear.presets.chancela.configured, false);
+    const loginAfterClear = await (await app.fetch("/admin/login")).text();
+    assert(!loginAfterClear.includes("Entrar com Chancela"));
+  });
+
+  test("Chancela: secrets antigos do Worker servem de fallback e o painel tem prioridade", {
+    secrets: {
+      FACTORY_MASTER_KEY: "chave-mestra-de-teste-com-32-bytes",
+      CHANCELA_URL: "https://chancela-secret.example.workers.dev",
+      CHANCELA_API_KEY: "chk_secretkey1234567890",
+    },
+  }, async (app) => {
+    const { cookie } = await setupAndLogin(app);
+    const fromSecret = (await (await app.fetch("/api/admin/connections", { headers: { Cookie: cookie } })).json()) as {
+      presets: {
+        chancela: { configured: boolean; url: string; source: string; secretConfigured: boolean };
+      };
+    };
+    assert.equal(fromSecret.presets.chancela.configured, true);
+    assert.equal(fromSecret.presets.chancela.url, "https://chancela-secret.example.workers.dev");
+    assert.equal(fromSecret.presets.chancela.source, "secret");
+    assert.equal(fromSecret.presets.chancela.secretConfigured, true);
+
+    // Configurar só a URL pelo painel mantém a chave que já estava nos secrets.
+    const saved = await app.fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: adminHeaders(cookie),
+      body: JSON.stringify({ chancelaUrl: "https://chancela-painel.example.workers.dev" }),
+    });
+    assert.equal(saved.status, 200);
+    const merged = (await (await app.fetch("/api/admin/connections", { headers: { Cookie: cookie } })).json()) as {
+      presets: { chancela: { configured: boolean; url: string; source: string } };
+    };
+    assert.equal(merged.presets.chancela.configured, true);
+    assert.equal(merged.presets.chancela.url, "https://chancela-painel.example.workers.dev");
+    assert.equal(merged.presets.chancela.source, "panel");
   });
 }
