@@ -1,4 +1,5 @@
 import type { Site } from "./site-store.ts";
+import { DEFAULT_AGENT, DEFAULT_SEO, type SiteSeo } from "./sites.ts";
 import { escapeAttr, escapeHtml, safeHref, safeHttpUrl } from "./utils.ts";
 
 const SECTION_IDS: Record<string, string> = {
@@ -435,7 +436,124 @@ const EDITORIAL_CSS = `
     }
 `;
 
-export function renderSite(site: Site, options: { preview?: boolean } = {}): string {
+function renderSeoHead(
+  site: Site,
+  options: { preview?: boolean; url?: string },
+  background: string,
+): { lang: string; tags: string } {
+  const seo: SiteSeo = site.seo ?? DEFAULT_SEO;
+  const title = seo.title || site.name;
+  const description = seo.description || site.name;
+  const lang = seo.language || "pt-BR";
+  const canonical = options.preview
+    ? ""
+    : seo.canonical || options.url || (seo.siteUrl ? `${seo.siteUrl.replace(/\/+$/, "")}/` : "");
+  const robots = options.preview ? "noindex, nofollow" : (seo.robots || "index, follow");
+  const ogImage = seo.ogImage || "";
+  const locale = lang.replace("-", "_");
+  const lines: string[] = [
+    `<title>${escapeHtml(title)}</title>`,
+    `<meta name="description" content="${escapeAttr(description)}">`,
+    `<meta name="robots" content="${escapeAttr(robots)}">`,
+    `<meta name="theme-color" content="${escapeAttr(background)}">`,
+  ];
+  if (seo.keywords) lines.push(`<meta name="keywords" content="${escapeAttr(seo.keywords)}">`);
+  if (seo.author) lines.push(`<meta name="author" content="${escapeAttr(seo.author)}">`);
+  if (canonical) lines.push(`<link rel="canonical" href="${escapeAttr(canonical)}">`);
+  lines.push(`<meta property="og:type" content="website">`);
+  lines.push(`<meta property="og:title" content="${escapeAttr(title)}">`);
+  lines.push(`<meta property="og:description" content="${escapeAttr(description)}">`);
+  lines.push(`<meta property="og:site_name" content="${escapeAttr(site.name)}">`);
+  lines.push(`<meta property="og:locale" content="${escapeAttr(locale)}">`);
+  if (canonical) lines.push(`<meta property="og:url" content="${escapeAttr(canonical)}">`);
+  if (ogImage) lines.push(`<meta property="og:image" content="${escapeAttr(ogImage)}">`);
+  lines.push(`<meta name="twitter:card" content="${ogImage ? "summary_large_image" : "summary"}">`);
+  lines.push(`<meta name="twitter:title" content="${escapeAttr(title)}">`);
+  lines.push(`<meta name="twitter:description" content="${escapeAttr(description)}">`);
+  if (ogImage) lines.push(`<meta name="twitter:image" content="${escapeAttr(ogImage)}">`);
+  if (seo.twitterHandle) {
+    const handle = seo.twitterHandle.startsWith("@") ? seo.twitterHandle : `@${seo.twitterHandle}`;
+    lines.push(`<meta name="twitter:site" content="${escapeAttr(handle)}">`);
+  }
+  const structured: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: seo.author || site.name,
+    description,
+  };
+  if (canonical) structured.url = canonical;
+  if (ogImage) structured.image = ogImage;
+  const jsonLd = JSON.stringify(structured).replace(/</g, "\\u003c");
+  lines.push(`<script type="application/ld+json">${jsonLd}</script>`);
+  return { lang, tags: lines.join("\n  ") };
+}
+
+function renderAgentWidget(site: Site, options: { preview?: boolean }): { html: string; script: string; css: string } {
+  const agent = site.agent ?? { ...DEFAULT_AGENT, suggestions: [] };
+  if (!agent.enabled) return { html: "", script: "", css: "" };
+  const suggestions = JSON.stringify(agent.suggestions ?? []);
+  const previewAttrs = options.preview
+    ? ` data-agent-site-id="${escapeAttr(site.id)}" data-agent-preview="1"`
+    : ` data-agent-slug="${escapeAttr(site.slug)}"`;
+  const chips = (agent.suggestions ?? [])
+    .map((item) => `<button type="button" class="site-agent-chip" data-agent-suggestion>${escapeHtml(item)}</button>`)
+    .join("");
+  const html = `
+<button type="button" class="site-agent-launcher" data-agent-launcher aria-controls="site-agent-panel" aria-expanded="false">
+  <span class="site-agent-dot" aria-hidden="true"></span>Falar com ${escapeHtml(agent.name)}
+</button>
+<section class="site-agent-panel" id="site-agent-panel" data-agent-root data-agent-name="${escapeAttr(agent.name)}" data-agent-greeting="${escapeAttr(agent.greeting)}" data-agent-refusal="${escapeAttr(agent.refusal)}" data-agent-suggestions="${escapeAttr(suggestions)}"${previewAttrs} hidden aria-label="Agente público ${escapeAttr(agent.name)}">
+  <header class="site-agent-head">
+    <div>
+      <p class="site-agent-kicker">Agente de IA</p>
+      <strong class="site-agent-title">${escapeHtml(agent.name)}</strong>
+    </div>
+    <button type="button" class="site-agent-close" data-agent-close aria-label="Fechar conversa">Fechar</button>
+  </header>
+  <div class="site-agent-messages" data-agent-messages aria-live="polite"></div>
+  ${chips ? `<div class="site-agent-suggestions" data-agent-suggestions-host>${chips}</div>` : ""}
+  <form class="site-agent-form" data-agent-form>
+    <label class="site-agent-label" for="site-agent-input">Sua pergunta</label>
+    <div class="site-agent-input-row">
+      <input id="site-agent-input" class="site-agent-input" data-agent-input type="text" maxlength="1200" autocomplete="off" placeholder="Pergunte sobre ${escapeHtml(site.name)}…" required>
+      <button type="submit" class="site-agent-send" data-agent-send>Enviar</button>
+    </div>
+  </form>
+  <p class="site-agent-note">Responde apenas com base no conteúdo deste site e segue a política configurada.</p>
+</section>`;
+  const css = `
+.site-agent-launcher { position:fixed; right:1.1rem; bottom:1.1rem; z-index:60; display:inline-flex; align-items:center; gap:0.5rem; border:1px solid color-mix(in srgb, var(--site-ink) 18%, transparent); background:var(--site-primary); color:var(--site-on-primary); border-radius:999px; padding:0.7rem 1.05rem; font:inherit; font-weight:700; font-size:0.9rem; cursor:pointer; box-shadow:0 12px 32px rgba(0,0,0,0.25); }
+.site-agent-launcher:hover { filter:brightness(1.06); }
+.site-agent-dot { width:0.55rem; height:0.55rem; border-radius:50%; background:#4ade80; box-shadow:0 0 0 3px color-mix(in srgb, #4ade80 30%, transparent); }
+.site-agent-panel { position:fixed; right:1.1rem; bottom:4.6rem; z-index:61; width:min(390px, calc(100vw - 2.2rem)); max-height:min(620px, calc(100vh - 6rem)); display:flex; flex-direction:column; background:var(--site-bg); color:var(--site-ink); border:1px solid color-mix(in srgb, var(--site-ink) 20%, transparent); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,0.35); overflow:hidden; }
+.site-agent-panel[hidden] { display:none !important; }
+.site-agent-head { display:flex; align-items:center; justify-content:space-between; gap:0.8rem; padding:0.9rem 1rem; border-bottom:1px solid color-mix(in srgb, var(--site-ink) 14%, transparent); background:var(--site-surface); }
+.site-agent-kicker { margin:0; font-size:0.68rem; letter-spacing:0.1em; text-transform:uppercase; font-weight:800; color:var(--site-primary); }
+.site-agent-title { font-size:1rem; }
+.site-agent-close { border:0; background:transparent; color:var(--site-ink); opacity:0.75; cursor:pointer; font:inherit; font-size:0.82rem; font-weight:600; padding:0.3rem 0.4rem; border-radius:7px; }
+.site-agent-close:hover { opacity:1; background:color-mix(in srgb, var(--site-ink) 8%, transparent); }
+.site-agent-messages { flex:1 1 auto; overflow-y:auto; padding:0.9rem 1rem; display:flex; flex-direction:column; gap:0.6rem; min-height:150px; }
+.site-agent-message { max-width:88%; padding:0.62rem 0.78rem; border-radius:12px; font-size:0.9rem; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.site-agent-message.assistant { align-self:flex-start; background:var(--site-surface); border:1px solid color-mix(in srgb, var(--site-ink) 12%, transparent); }
+.site-agent-message.user { align-self:flex-end; background:var(--site-primary); color:var(--site-on-primary); }
+.site-agent-message.pending { opacity:0.65; font-style:italic; }
+.site-agent-suggestions { display:flex; flex-wrap:wrap; gap:0.4rem; padding:0 1rem 0.7rem; }
+.site-agent-chip { border:1px solid color-mix(in srgb, var(--site-ink) 18%, transparent); background:transparent; color:var(--site-ink); border-radius:999px; padding:0.35rem 0.65rem; font:inherit; font-size:0.78rem; cursor:pointer; }
+.site-agent-chip:hover { border-color:var(--site-primary); color:var(--site-primary); }
+.site-agent-form { display:grid; gap:0.35rem; padding:0.75rem 1rem 0.4rem; border-top:1px solid color-mix(in srgb, var(--site-ink) 12%, transparent); }
+.site-agent-label { font-size:0.72rem; font-weight:700; opacity:0.7; }
+.site-agent-input-row { display:flex; gap:0.45rem; }
+.site-agent-input { flex:1; min-width:0; border:1px solid color-mix(in srgb, var(--site-ink) 22%, transparent); border-radius:9px; padding:0.55rem 0.65rem; font:inherit; font-size:0.9rem; background:var(--site-surface); color:var(--site-ink); }
+.site-agent-send { border:0; border-radius:9px; padding:0.55rem 0.85rem; background:var(--site-primary); color:var(--site-on-primary); font:inherit; font-weight:700; font-size:0.86rem; cursor:pointer; }
+.site-agent-send:disabled { opacity:0.55; cursor:not-allowed; }
+.site-agent-note { margin:0; padding:0 1rem 0.75rem; font-size:0.72rem; opacity:0.62; }
+@media (max-width: 520px) { .site-agent-panel { right:0.6rem; bottom:4.3rem; width:calc(100vw - 1.2rem); } .site-agent-launcher { right:0.6rem; bottom:0.7rem; } }
+`;
+  const script = `<script src="/assets/agent.js" defer></script>`;
+  return { html, script, css };
+}
+
+export function renderSite(site: Site, options: { preview?: boolean; url?: string } = {}): string {
   const theme = site.theme;
   const primary = color(theme.primary, "#2457d6");
   const surface = color(theme.surface, "#f8fafc");
@@ -443,7 +561,9 @@ export function renderSite(site: Site, options: { preview?: boolean } = {}): str
   const ink = color(theme.text, "#0f172a");
   const accent = color(theme.accent, "#f59e0b");
   const onPrimary = contrastInk(primary);
-  const editorial = site.template === "editorial" || site.template === "consultoria";
+  const editorial = site.template === "editorial" || site.template === "consultoria" || site.template === "mateus";
+  const seoHead = renderSeoHead(site, options, background);
+  const agentWidget = renderAgentWidget(site, options);
   const sections = site.content.sections;
   const nav = sections
     .map((section) => String(section.type ?? ""))
@@ -459,12 +579,14 @@ export function renderSite(site: Site, options: { preview?: boolean } = {}): str
     : `<footer class="site-footer"><div class="site-wrap">${escapeHtml(site.name)}</div></footer>`;
 
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="${escapeAttr(seoHead.lang)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="${escapeAttr(site.name)}">
-  <title>${escapeHtml(site.name)}</title>
+  ${seoHead.tags}
+  ${editorial ? `<link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">` : ""}
   <style>
     :root { --site-primary:${primary}; --site-on-primary:${onPrimary}; --site-surface:${surface}; --site-bg:${background}; --site-ink:${ink}; --site-accent:${accent}; }
     * { box-sizing: border-box; }
@@ -558,10 +680,11 @@ export function renderSite(site: Site, options: { preview?: boolean } = {}): str
       *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; }
     }
     ${editorial ? EDITORIAL_CSS : ""}
+    ${agentWidget.css}
     @media (max-width: 760px) { .hero-grid, .about-grid { grid-template-columns:1fr; } .site-nav { display:none; } }
   </style>
 </head>
-<body${editorial ? ` class="site-editorial"` : ""}>
+<body${editorial ? ` class="site-editorial"` : ""} data-one-page="true">
 ${options.preview ? `<div class="site-preview">Prévia administrativa — este site ${site.status === "published" ? "está publicado" : "ainda não foi publicado"}. Nada aqui é indexado.</div>` : ""}
 <header class="site-header">
   <div class="site-wrap site-header-inner">
@@ -571,6 +694,8 @@ ${options.preview ? `<div class="site-preview">Prévia administrativa — este s
 </header>
 <main>${mainHeading}${body}</main>
 ${footer}
+${agentWidget.html}
+${agentWidget.script}
 </body>
 </html>`;
 }

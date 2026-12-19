@@ -90,6 +90,12 @@ export const MIGRATIONS: string[] = [
     value TEXT NOT NULL,
     created_at INTEGER NOT NULL
   )`,
+
+  `ALTER TABLE sites ADD COLUMN seo TEXT NOT NULL DEFAULT '{}'`,
+  `ALTER TABLE sites ADD COLUMN agent TEXT NOT NULL DEFAULT '{}'`,
+
+  `ALTER TABLE admins ADD COLUMN auth_method TEXT NOT NULL DEFAULT 'password'`,
+  `UPDATE admins SET auth_method = 'google' WHERE pass_hash IS NULL`,
 ];
 
 export function openDb(databases: Deps["databases"]) {

@@ -164,8 +164,8 @@ Address: `https://<address>/admin`. Without a session, redirects to `/admin/logi
 
 ### Login (`/admin/login`)
 
-- Email and password fields, “Sign in” button.
-- If Google is configured, “Sign in with Google” button.
+- **Conditional login:** the screen shows only the active methods. With `authMode = "password"`, only the email and password form; with `"google"`, only the “Sign in with Google” button; with `"both"`, both.
+- **Per-administrator method:** when creating an administrator you choose `password`, `google` or `both`. A `google` administrator has no password and is refused on password login; a `password` administrator cannot sign in with Google; `both` accepts either. Switching to `google` requires the administrator to have no password; setting a password for a `google` administrator promotes it to `both`. The last administrator cannot be removed.
 - Generic message on bad credentials (“Invalid email or password.”); temporary lock after 8 attempts (“Too many attempts. Try again in 15 minutes.”).
 - If no administrator exists, redirects to `/setup`.
 
@@ -181,14 +181,21 @@ Address: `https://<address>/admin`. Without a session, redirects to `/admin/logi
 ### Sites
 
 - List with name, slug, status (Draft/Published), views, actions: Edit, Preview, Publish/Unpublish, Make primary (when published), Delete.
-- **New site:** name, slug (auto-generated from name, editable), type (Editorial consultancy, Consultancy, Landing page, Portfolio, Service catalog), optional briefing textarea, with two buttons:
+- **New site:** name, slug (auto-generated from name, editable), type (Editorial consultancy, Personal site (Mateus Moutinho), Consultancy, Landing page, Portfolio, Service catalog), optional briefing textarea, with two buttons:
   - **Create site** — creates it with the template's starting content.
   - **Create and generate with AI** — creates and calls the agent; if the agent fails, the site stays saved as a draft and the reason is shown.
 - **Templates and visuals:**
   - **Editorial consultancy (`editorial`)** — editorial consultancy template inspired by consultancy personal/professional sites: dark theme, serif/display typography and block-based reading, with opening/hero, topics/technologies, indicators/metrics, table of contents, career/experience, projects/open source, “now”/in progress, services and contact sections. Every section is editable in the backoffice (add, remove, reorder and edit text/lists).
+  - **Personal site (`mateus`)** — template inspired by Mateus Moutinho's personal site: dark theme, initial SEO in English/Portuguese and the public **Iris** agent already enabled, with the exact refusal message for out-of-scope topics.
   - **Consultancy (`consultoria`)** — uses the same dark/serif editorial visual and the same sections.
   - **Landing page, Portfolio and Service catalog** — keep the classic visual and the previous set of sections; existing sites do not change.
+  - **Every site is one-page:** all templates are single pages with sections and internal anchors (`onePage: true` in meta and in the rendered HTML); the AI agent receives that rule in the format guide.
 - **Site editor:**
+  - **Dark (black and orange)** panel across the whole backoffice.
+  - Two-column layout: editor on the left and a **live preview** of the site in an iframe on the right, refreshed whenever changes are saved.
+  - **“Edit myself” / “Create with AI”** switch: manual mode shows theme, SEO, public agent and section fields; AI mode has a natural-language instruction field that calls `POST /api/admin/sites/:id/ai-design`, generating theme, SEO and one-page sections at once, with a history of requests and answers.
+  - Per-site SEO: title, description, keywords, author, language, robots, canonical, OG image, site URL and Twitter handle; the public page renders `<title>`, meta tags, Open Graph, Twitter Card and JSON-LD (`Person`), and the admin preview forces `noindex, nofollow`.
+  - Per-site public agent: enable, name, greeting, allowed topics, blocked topics, refusal message and suggestions. On a published site the widget loads `/assets/agent.js` and answers via `POST /api/agent/messages`; in preview it uses the authenticated session (`siteId`). Questions about blocked topics, numeric ratings, sensitive data or prompt injection attempts receive the configured refusal message without calling the provider.
   - Name, slug and colors (color pickers with hex).
   - Briefing for the agent + “Generate content with AI” button (warns it replaces current content; asks for confirmation).
   - Sections as cards: add section (available types), remove, move up/down; text fields, textareas and repeatable lists with add/remove item, generated from the schema supplied by the API.

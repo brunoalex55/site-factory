@@ -351,6 +351,19 @@
     accent: "Cor de destaque",
   };
 
+  const SEO_FIELDS = [
+    { key: "title", label: "Título SEO (<title>)" },
+    { key: "description", label: "Descrição SEO (meta description)", multiline: true },
+    { key: "keywords", label: "Palavras-chave" },
+    { key: "author", label: "Autor" },
+    { key: "language", label: "Idioma (ex.: pt-BR ou en)" },
+    { key: "robots", label: "Robots (ex.: index, follow)" },
+    { key: "canonical", label: "URL canônica" },
+    { key: "ogImage", label: "Imagem OG (URL https)" },
+    { key: "siteUrl", label: "URL do site" },
+    { key: "twitterHandle", label: "Twitter/X (@conta)" },
+  ];
+
   async function renderSiteEditor(id) {
     loading();
     const results = await Promise.all([
@@ -361,7 +374,7 @@
     const meta = results[1];
     state.meta = meta;
 
-    const editor = { site: site, sections: JSON.parse(JSON.stringify(site.content.sections || [])) };
+    const editor = { site: site, sections: JSON.parse(JSON.stringify(site.content.sections || [])), aiLog: [] };
 
     const backBtn = el("button", { class: "btn btn-small", type: "button", text: "← Voltar para sites" });
     backBtn.addEventListener("click", function () { renderSites(); });
@@ -377,6 +390,26 @@
       themeInputs[key] = input;
       themeGrid.append(el("label", { class: "field" }, el("span", { text: THEME_LABELS[key] || key }), input));
     });
+
+    const seoInputs = {};
+    const seoGrid = el("div", { class: "grid-2" });
+    SEO_FIELDS.forEach(function (field) {
+      const value = (site.seo && site.seo[field.key]) || "";
+      const input = field.multiline
+        ? el("textarea", { rows: 2, value: value, maxLength: field.key === "description" ? 320 : 500 })
+        : el("input", { type: "text", value: value, maxLength: field.key === "keywords" ? 300 : 500 });
+      seoInputs[field.key] = input;
+      seoGrid.append(el("label", { class: "field" }, el("span", { text: field.label }), input));
+    });
+
+    const agentConfig = site.agent || {};
+    const agentEnabled = el("input", { type: "checkbox", checked: Boolean(agentConfig.enabled) });
+    const agentName = el("input", { type: "text", value: agentConfig.name || "", maxLength: 60, placeholder: "Ex.: Iris" });
+    const agentGreeting = el("textarea", { rows: 3, maxLength: 500, value: agentConfig.greeting || "", placeholder: "Saudação exibida ao abrir a conversa." });
+    const agentAllowed = el("textarea", { rows: 2, maxLength: 500, value: agentConfig.allowedTopics || "", placeholder: "Assuntos que o agente pode responder." });
+    const agentBlocked = el("textarea", { rows: 3, maxLength: 500, value: agentConfig.blockedTopics || "", placeholder: "Assuntos que o agente não pode responder." });
+    const agentRefusal = el("textarea", { rows: 7, maxLength: 1800, value: agentConfig.refusal || "", placeholder: "Mensagem exata de recusa para perguntas fora do escopo ou proibidas." });
+    const agentSuggestions = el("textarea", { rows: 3, value: (agentConfig.suggestions || []).join("\n"), placeholder: "Uma sugestão de pergunta por linha (até 6)." });
 
     const alert = makeAlert();
     const sectionsHost = el("div", { class: "sections-host" });
@@ -529,14 +562,60 @@
       rerenderSections();
     });
 
+    const previewFrame = el("iframe", {
+      class: "site-preview-frame",
+      title: "Pré-visualização do site",
+      src: "/api/admin/sites/" + encodeURIComponent(id) + "/preview",
+    });
+    function refreshPreview() {
+      previewFrame.src = "/api/admin/sites/" + encodeURIComponent(id) + "/preview?t=" + Date.now();
+    }
+    const refreshPreviewBtn = el("button", { class: "btn btn-small", type: "button", text: "Atualizar prévia" });
+    refreshPreviewBtn.addEventListener("click", refreshPreview);
+
+    function syncInputs(nextSite) {
+      nameInput.value = nextSite.name || "";
+      slugInput.value = nextSite.slug || "";
+      briefingInput.value = nextSite.briefing || "";
+      Object.keys(themeInputs).forEach(function (key) {
+        if (nextSite.theme && nextSite.theme[key]) themeInputs[key].value = nextSite.theme[key];
+      });
+      Object.keys(seoInputs).forEach(function (key) {
+        seoInputs[key].value = (nextSite.seo && nextSite.seo[key]) || "";
+      });
+      const a = nextSite.agent || {};
+      agentEnabled.checked = Boolean(a.enabled);
+      agentName.value = a.name || "";
+      agentGreeting.value = a.greeting || "";
+      agentAllowed.value = a.allowedTopics || "";
+      agentBlocked.value = a.blockedTopics || "";
+      agentRefusal.value = a.refusal || "";
+      agentSuggestions.value = (a.suggestions || []).join("\n");
+      editor.sections = JSON.parse(JSON.stringify((nextSite.content && nextSite.content.sections) || []));
+      rerenderSections();
+    }
+
     function editorPayload() {
       const theme = {};
       Object.keys(themeInputs).forEach(function (key) { theme[key] = themeInputs[key].value; });
+      const seo = {};
+      Object.keys(seoInputs).forEach(function (key) { seo[key] = seoInputs[key].value; });
+      const agent = {
+        enabled: agentEnabled.checked,
+        name: agentName.value.trim(),
+        greeting: agentGreeting.value.trim(),
+        allowedTopics: agentAllowed.value.trim(),
+        blockedTopics: agentBlocked.value.trim(),
+        refusal: agentRefusal.value.trim(),
+        suggestions: agentSuggestions.value.split(/\r?\n/).map(function (item) { return item.trim(); }).filter(Boolean).slice(0, 6),
+      };
       return {
         name: nameInput.value.trim(),
         slug: slugInput.value.trim(),
         briefing: briefingInput.value,
         theme: theme,
+        seo: seo,
+        agent: agent,
         content: { sections: editor.sections },
       };
     }
@@ -547,6 +626,7 @@
       if (!silent) {
         setAlert(alert, "Alterações salvas.", "ok");
         showToast("Site salvo.");
+        refreshPreview();
       }
       return res.site;
     }
@@ -557,6 +637,79 @@
       showToast(successMessage);
       await renderSiteEditor(id);
     }
+
+    const aiAlert = makeAlert();
+    const aiInstruction = el("textarea", {
+      rows: 4,
+      maxLength: 4000,
+      placeholder: "Ex.: crie um visual escuro em preto e laranja, com abertura em destaque, serviços, projetos e contato; ajuste os textos para uma consultoria de tecnologia.",
+    });
+    const aiSubmitBtn = el("button", { class: "btn btn-primary", type: "submit", text: "Enviar para a IA" });
+    const aiLog = el("div", { class: "ai-log", "aria-live": "polite" });
+    function appendAiLog(role, message) {
+      editor.aiLog.push({ role: role, message: message });
+      aiLog.replaceChildren();
+      editor.aiLog.forEach(function (entry) {
+        aiLog.append(el("div", { class: "ai-log-entry " + (entry.role === "user" ? "user" : "assistant") },
+          el("strong", { text: entry.role === "user" ? "Você" : "IA" }),
+          el("p", { text: entry.message })
+        ));
+      });
+      aiLog.scrollTop = aiLog.scrollHeight;
+    }
+    const aiForm = el("form", {
+      class: "form",
+      onSubmit: async function (event) {
+        event.preventDefault();
+        setAlert(aiAlert, "");
+        const instruction = aiInstruction.value.trim();
+        if (!instruction) {
+          setAlert(aiAlert, "Descreva o que a IA deve criar ou ajustar no site.");
+          return;
+        }
+        await withBusy(aiSubmitBtn, async function () {
+          try {
+            setAlert(aiAlert, "A IA está criando o template (tema, SEO e seções one-page)…", "warn");
+            await saveSite(true);
+            const res = await api("/api/admin/sites/" + encodeURIComponent(id) + "/ai-design", {
+              method: "POST",
+              body: { instruction: instruction },
+            });
+            editor.site = res.site;
+            syncInputs(res.site);
+            refreshPreview();
+            aiInstruction.value = "";
+            appendAiLog("user", instruction);
+            appendAiLog("assistant", "Template atualizado pela IA. A pré-visualização ao lado já mostra o resultado.");
+            setAlert(aiAlert, "");
+            showToast("Template atualizado pela IA.");
+          } catch (err) {
+            setAlert(aiAlert, err.message);
+          }
+        });
+      },
+    },
+      el("p", { class: "muted", text: "A IA cria ou altera o tema visual, o SEO e as seções de uma página única. O resultado aparece imediatamente no pré-visualizador ao lado; depois você pode publicar ou refinar o pedido." }),
+      el("label", { class: "field" }, el("span", { text: "O que a IA deve criar ou mudar?" }), aiInstruction),
+      aiAlert,
+      el("div", { class: "form-actions" }, aiSubmitBtn),
+      aiLog
+    );
+
+    const manualPanel = el("div", { class: "editor-mode-panel" });
+    const aiPanel = el("div", { class: "editor-mode-panel", hidden: true });
+    const manualModeBtn = el("button", { class: "btn btn-small mode-btn active", type: "button", text: "Editar mesmo" });
+    const aiModeBtn = el("button", { class: "btn btn-small mode-btn", type: "button", text: "Criar com IA" });
+    function setEditorMode(mode) {
+      const isAi = mode === "ai";
+      manualPanel.hidden = isAi;
+      aiPanel.hidden = !isAi;
+      manualModeBtn.classList.toggle("active", !isAi);
+      aiModeBtn.classList.toggle("active", isAi);
+    }
+    manualModeBtn.addEventListener("click", function () { setEditorMode("manual"); });
+    aiModeBtn.addEventListener("click", function () { setEditorMode("ai"); });
+    aiPanel.append(aiForm);
 
     const generateBtn = el("button", { class: "btn btn-small", type: "button", text: "Gerar conteúdo com IA" });
     generateBtn.addEventListener("click", async function () {
@@ -651,35 +804,85 @@
 
     rerenderSections();
 
-    mount(el("div", {},
-      el("div", { class: "page-head" },
-        el("div", {},
-          backBtn,
-          el("h1", { text: site.name }),
-          el("p", { text: (site.isPrimary ? "/" : "/s/" + site.slug) + " · " + (site.status === "published" ? "publicado" : "rascunho") })
-        ),
-        siteBadges(site)
+    manualPanel.append(
+      el("section", { class: "section" },
+        el("h2", { text: "Tema visual" }),
+        el("p", { class: "muted", text: "Cores do template. O modelo é sempre one-page (página única)." }),
+        el("p", { class: "hint", text: "Modelo: " + templateLabel + " (define o visual do site)." }),
+        themeGrid
       ),
+      el("section", { class: "section" },
+        el("h2", { text: "SEO e idioma" }),
+        el("p", { class: "muted", text: "Tags de título, descrição, robots, redes sociais e dados estruturados das páginas públicas." }),
+        seoGrid
+      ),
+      el("section", { class: "section" },
+        el("h2", { text: "Conteúdo do site (one-page)" }),
+        el("p", { class: "muted", text: "Adicione, remova e reordene as seções. Cada tipo pode aparecer uma vez." }),
+        sectionsHost,
+        el("div", { class: "inline-actions" }, addSelect, addBtn)
+      ),
+      el("section", { class: "section" },
+        el("h2", { text: "Agente público (IA do site)" }),
+        el("p", { class: "muted", text: "Um chat público opcional no site, nos moldes da Iris do Mateus: responde só com base no conteúdo do site, dentro dos temas permitidos, e usa a mensagem de recusa abaixo quando a pergunta foge do escopo ou cai em algo proibido." }),
+        el("label", { class: "inline-actions" },
+          agentEnabled,
+          el("span", { text: "Ativar o agente público neste site", style: "font-weight:600" })
+        ),
+        el("div", { class: "grid-2" },
+          el("label", { class: "field" }, el("span", { text: "Nome do agente" }), agentName),
+          el("label", { class: "field" }, el("span", { text: "Sugestões de pergunta (uma por linha)" }), agentSuggestions)
+        ),
+        el("label", { class: "field" }, el("span", { text: "Saudação inicial" }), agentGreeting),
+        el("div", { class: "grid-2" },
+          el("label", { class: "field" }, el("span", { text: "O que a IA pode responder" }), agentAllowed),
+          el("label", { class: "field" }, el("span", { text: "O que a IA não pode responder" }), agentBlocked)
+        ),
+        el("label", { class: "field" }, el("span", { text: "Mensagem exata de recusa" }), agentRefusal),
+        el("p", { class: "hint", text: "A mensagem de recusa é usada literalmente quando o assunto é proibido, fora do escopo ou não está no conteúdo do site. O agente usa a mesma chave de IA configurada em IA e contexto." })
+      )
+    );
+
+    const leftPane = el("div", { class: "editor-pane" },
       el("section", { class: "section" },
         el("h2", { text: "Identidade do site" }),
         el("div", { class: "grid-2" },
           el("label", { class: "field" }, el("span", { text: "Nome" }), nameInput),
           el("label", { class: "field" }, el("span", { text: "Endereço (slug)" }), slugInput)
         ),
-        el("label", { class: "field" }, el("span", { text: "Briefing para o agente (opcional)" }), briefingInput),
-        el("p", { class: "hint", text: "Modelo: " + templateLabel + " (define o visual do site)." }),
-        themeGrid
+        el("label", { class: "field" }, el("span", { text: "Briefing para o agente (opcional)" }), briefingInput)
       ),
-      el("section", { class: "section" },
-        el("h2", { text: "Conteúdo do site" }),
-        el("p", { class: "muted", text: "Adicione, remova e reordene as seções. Cada tipo pode aparecer uma vez." }),
-        sectionsHost,
-        el("div", { class: "inline-actions" }, addSelect, addBtn)
+      el("div", { class: "mode-switch", role: "group", "aria-label": "Modo de edição" },
+        el("span", { class: "hint", text: "Como você quer montar o site?" }),
+        el("div", { class: "inline-actions" }, manualModeBtn, aiModeBtn)
       ),
+      manualPanel,
+      aiPanel,
       el("section", { class: "section" },
         el("div", { class: "inline-actions" }, saveBtn, generateBtn, previewBtn, publishBtn, primaryBtn, deleteBtn),
         alert
       )
+    );
+
+    const previewPane = el("aside", { class: "preview-pane" },
+      el("div", { class: "preview-head" },
+        el("strong", { text: "Pré-visualização do site" }),
+        el("div", { class: "inline-actions" }, refreshPreviewBtn)
+      ),
+      previewFrame,
+      el("p", { class: "hint", text: "Prévia renderizada do site, sem blocos. Salvar ou usar a IA atualiza este quadro." })
+    );
+
+    mount(el("div", {},
+      el("div", { class: "page-head" },
+        el("div", {},
+          backBtn,
+          el("h1", { text: site.name }),
+          el("p", { text: (site.isPrimary ? "/" : "/s/" + site.slug) + " · " + (site.status === "published" ? "publicado" : "rascunho") + " · one-page" })
+        ),
+        siteBadges(site)
+      ),
+      el("div", { class: "editor-layout" }, leftPane, previewPane)
     ));
   }
 
@@ -694,7 +897,21 @@
     const addAlert = makeAlert();
     const addEmail = el("input", { type: "email", placeholder: "pessoa@exemplo.com", required: true, autocomplete: "off" });
     const addName = el("input", { type: "text", placeholder: "Nome (opcional)", maxLength: 120 });
-    const addPassword = el("input", { type: "password", placeholder: "Senha inicial (opcional)", autocomplete: "new-password" });
+    const addAuthMethod = el("select", { "aria-label": "Método de login do administrador" },
+      el("option", { value: "password", text: "Senha (e-mail e senha)" }),
+      el("option", { value: "google", text: "Somente Google" }),
+      el("option", { value: "both", text: "Google e senha" })
+    );
+    const addPassword = el("input", { type: "password", placeholder: "Senha inicial (mín. 8)", autocomplete: "new-password" });
+    const addPasswordField = el("label", { class: "field" }, el("span", { text: "Senha inicial" }), addPassword);
+    function syncAddMethod() {
+      const needsPassword = addAuthMethod.value !== "google";
+      addPasswordField.hidden = !needsPassword;
+      addPassword.required = needsPassword;
+      if (!needsPassword) addPassword.value = "";
+    }
+    addAuthMethod.addEventListener("change", syncAddMethod);
+    syncAddMethod();
     const addBtn = el("button", { class: "btn btn-primary", type: "submit", text: "Adicionar administrador" });
 
     const addForm = el("form", {
@@ -702,15 +919,22 @@
       onSubmit: async function (event) {
         event.preventDefault();
         setAlert(addAlert, "");
+        const method = addAuthMethod.value;
+        if (method !== "google" && addPassword.value.length < 8) {
+          setAlert(addAlert, "A senha inicial precisa ter pelo menos 8 caracteres.");
+          return;
+        }
         await withBusy(addBtn, async function () {
           try {
+            const payload = {
+              email: addEmail.value.trim(),
+              name: addName.value.trim(),
+              authMethod: method,
+            };
+            if (method !== "google") payload.password = addPassword.value;
             await api("/api/admin/admins", {
               method: "POST",
-              body: {
-                email: addEmail.value.trim(),
-                name: addName.value.trim(),
-                password: addPassword.value,
-              },
+              body: payload,
             });
             showToast("Administrador adicionado.");
             await renderAdmins();
@@ -721,19 +945,20 @@
       },
     },
       el("h2", { text: "Adicionar administrador" }),
-      el("p", { class: "muted", text: "Informe uma senha inicial ou deixe em branco para um acesso somente com Google (a pessoa vincula a conta no primeiro login)." }),
+      el("p", { class: "muted", text: "Escolha como esta pessoa vai entrar: só com senha, só com Google ou com os dois. No modo somente Google ela vincula a conta no primeiro login." }),
       el("div", { class: "grid-2" },
         el("label", { class: "field" }, el("span", { text: "E-mail" }), addEmail),
         el("label", { class: "field" }, el("span", { text: "Nome" }), addName)
       ),
-      el("label", { class: "field" }, el("span", { text: "Senha inicial" }), addPassword),
+      el("label", { class: "field" }, el("span", { text: "Método de login" }), addAuthMethod),
+      addPasswordField,
       addAlert,
       el("div", { class: "form-actions" }, addBtn)
     );
 
     const list = el("div", {},
       el("h2", { text: "Administradores cadastrados" }),
-      el("p", { class: "muted", text: "Você não pode remover a si mesmo nem o último administrador. Todo administrador pode entrar por senha e, quando configurado, por Google." })
+      el("p", { class: "muted", text: "Você não pode remover a si mesmo nem o último administrador. O método de login de cada administrador controla se ele entra por senha, por Google ou pelos dois." })
     );
 
     state.admins.forEach(function (admin) {
@@ -752,14 +977,43 @@
     ));
   }
 
+  function adminAuthLabel(method) {
+    if (method === "google") return "Somente Google";
+    if (method === "both") return "Google e senha";
+    return "Somente senha";
+  }
+
   function adminCard(admin, isSelf) {
     const alert = makeAlert();
     const nameInput = el("input", { type: "text", value: admin.name || "", maxLength: 120, placeholder: "Nome" });
     const roleInput = el("input", { type: "text", value: admin.role || "admin", maxLength: 30, placeholder: "Papel" });
+    const methodSelect = el("select", { "aria-label": "Método de login" },
+      el("option", { value: "password", text: "Senha (e-mail e senha)" }),
+      el("option", { value: "google", text: "Somente Google" }),
+      el("option", { value: "both", text: "Google e senha" })
+    );
+    methodSelect.value = admin.authMethod || (admin.hasPassword ? "password" : "google");
     const saveBtn = el("button", { class: "btn btn-primary btn-small", type: "submit", text: "Salvar dados" });
+    const saveMethodBtn = el("button", { class: "btn btn-small", type: "button", text: "Salvar método" });
+
+    saveMethodBtn.addEventListener("click", async function () {
+      setAlert(alert, "");
+      await withBusy(saveMethodBtn, async function () {
+        try {
+          await api("/api/admin/admins/" + encodeURIComponent(admin.id), {
+            method: "PUT",
+            body: { authMethod: methodSelect.value },
+          });
+          showToast("Método de login atualizado.");
+          await renderAdmins();
+        } catch (err) {
+          setAlert(alert, err.message);
+        }
+      });
+    });
 
     const profileForm = el("form", {
-      class: "inline-actions",
+      class: "form",
       onSubmit: async function (event) {
         event.preventDefault();
         setAlert(alert, "");
@@ -777,21 +1031,28 @@
         });
       },
     },
-      el("label", { class: "field", style: "flex:1 1 180px" }, el("span", { text: "Nome" }), nameInput),
-      el("label", { class: "field", style: "flex:0 1 140px" }, el("span", { text: "Papel" }), roleInput),
-      el("div", { class: "form-actions", style: "align-self:end" }, saveBtn)
+      el("div", { class: "grid-2" },
+        el("label", { class: "field" }, el("span", { text: "Nome" }), nameInput),
+        el("label", { class: "field" }, el("span", { text: "Papel" }), roleInput)
+      ),
+      el("div", { class: "form-actions" }, saveBtn)
+    );
+
+    const methodForm = el("div", { class: "inline-actions" },
+      el("label", { class: "field", style: "flex:1 1 220px" }, el("span", { text: "Método de login" }), methodSelect),
+      saveMethodBtn
     );
 
     const passwordInput = el("input", { type: "password", placeholder: "Nova senha (mín. 8)", autocomplete: "new-password" });
     const passwordBtn = el("button", { class: "btn btn-small", type: "button", text: "Definir senha" });
     passwordBtn.addEventListener("click", async function () {
-      if (!passwordInput.value) { setAlert(alert, "Digite a nova senha."); return; }
+      if (passwordInput.value.length < 8) { setAlert(alert, "A nova senha precisa ter pelo menos 8 caracteres."); return; }
       setAlert(alert, "");
       await withBusy(passwordBtn, async function () {
         try {
           await api("/api/admin/admins/" + encodeURIComponent(admin.id), {
             method: "PUT",
-            body: { password: passwordInput.value },
+            body: { password: passwordInput.value, ...(isSelf ? { currentPassword: passwordInput.value } : {}) },
           });
           passwordInput.value = "";
           showToast("Senha definida.");
@@ -830,10 +1091,12 @@
         el("strong", { text: admin.email }),
         el("div", { class: "badges" },
           isSelf ? el("span", { class: "badge ok", text: "Você" }) : null,
-          el("span", { class: "badge " + (admin.hasPassword ? "ok" : "warn"), text: admin.hasPassword ? "Senha definida" : "Somente Google" }),
+          el("span", { class: "badge " + (admin.authMethod === "password" ? "ok" : admin.authMethod === "both" ? "ok" : ""), text: adminAuthLabel(admin.authMethod) }),
+          el("span", { class: "badge " + (admin.hasPassword ? "ok" : ""), text: admin.hasPassword ? "Senha definida" : "Sem senha" }),
           el("span", { class: "badge " + (admin.googleLinked ? "ok" : ""), text: admin.googleLinked ? "Google vinculado" : "Google não vinculado" })
         )
       ),
+      methodForm,
       profileForm,
       actions,
       alert,
@@ -922,8 +1185,13 @@
       autocomplete: "off",
       placeholder: settings.googleSecretSet ? "Segredo salvo — deixe em branco para manter" : "Client Secret do OAuth",
     });
-    const googleEnabled = el("input", { type: "checkbox", checked: Boolean(settings.googleEnabled) });
-    const saveGoogleBtn = el("button", { class: "btn btn-primary", type: "submit", text: "Salvar Google" });
+    const authMode = el("select", { "aria-label": "Método de login do painel" },
+      el("option", { value: "password", text: "Somente e-mail e senha" }),
+      el("option", { value: "google", text: "Somente Google" }),
+      el("option", { value: "both", text: "Google e senha" })
+    );
+    authMode.value = settings.authMode || "password";
+    const saveGoogleBtn = el("button", { class: "btn btn-primary", type: "submit", text: "Salvar login" });
     const clearGoogleBtn = el("button", { class: "btn btn-danger", type: "button", text: "Remover segredo do Google" });
     clearGoogleBtn.hidden = !settings.googleSecretSet;
     const redirectUri = window.location.origin + "/auth/google/callback";
@@ -945,7 +1213,7 @@
         setAlert(googleAlert, "");
         const body = {
           googleClientId: googleClientId.value.trim(),
-          googleEnabled: googleEnabled.checked,
+          authMode: authMode.value,
         };
         if (googleSecret.value.trim()) body.googleClientSecret = googleSecret.value.trim();
         await withBusy(saveGoogleBtn, async function () {
@@ -961,18 +1229,15 @@
         });
       },
     },
-      el("p", { class: "muted", text: "O Client ID e o Client Secret são usados para o login de administradores neste painel." }),
+      el("p", { class: "muted", text: "Escolha como os administradores entram no painel. O Client ID e o Client Secret são usados quando o login com Google está ativo." }),
       el("div", { class: "copy-row" },
         el("code", { text: redirectUri }),
         copyBtn
       ),
+      el("label", { class: "field" }, el("span", { text: "Método de login do painel" }), authMode),
       el("div", { class: "grid-2" },
         el("label", { class: "field" }, el("span", { text: "Client ID" }), googleClientId),
         el("label", { class: "field" }, el("span", { text: "Client Secret" }), googleSecret)
-      ),
-      el("label", { class: "inline-actions" },
-        googleEnabled,
-        el("span", { text: "Ativar login com Google", style: "font-size:0.92rem;font-weight:600" })
       ),
       googleAlert,
       el("div", { class: "form-actions" }, saveGoogleBtn, clearGoogleBtn)

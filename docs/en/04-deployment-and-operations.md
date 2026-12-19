@@ -238,7 +238,7 @@ None of them goes into the repository. The local wizard uses the Cloudflare toke
 - **In the local wizard (Local environment):** it generates the secrets, creates the administrator and, if you chose Google, stores encrypted Client ID/Secret; at the end it opens `/admin`.
 - **In Cloudflare mode (Create Application):** deploy the Worker, add `FACTORY_MASTER_KEY` (and optionally `FACTORY_SETUP_TOKEN`) under **Workers & Pages → site-factory → Settings → Variables and Secrets**, open `https://<address>/setup` and create the administrator with email and password and/or Google. If `FACTORY_SETUP_TOKEN` is set, creation requires the token; without it, `/setup` works only while no administrator exists and is locked afterwards.
 
-Once the first administrator exists, `/setup` never creates another. Under **Settings → Administrators** the administrator can add others (with password and/or Google), remove them (never themselves or the last one) and reset passwords. Every administrator can sign in with password and with Google when both are available.
+Once the first administrator exists, `/setup` never creates another. Under **Settings → Administrators** the administrator can add others choosing each one's sign-in method (password, Google or both), remove them (never themselves or the last one) and reset passwords. The global method under **Settings → Account and login** defines what appears at `/admin/login` (password, Google or both), and each administrator can only sign in through the methods allowed in their record.
 
 ## 6. Custom domain
 
@@ -264,7 +264,7 @@ For a created site to use its own dedicated domain in the future, the domain mus
 6. Enter them on Screen 2 of the wizard (“Sign in with Google”) or later in **Settings → Account and login** in the backoffice.
 7. Sign in at `https://<address>/admin/login` → **Sign in with Google**. The authenticated email must match the registered administrator.
 
-Email and password sign-in stays active as emergency access. To make the callback work on another address/domain, register the new URI in Google Cloud. The callback address is single (`/auth/google/callback`) for administrators.
+The global sign-in method can be Google-only, password-only or both (**Settings → Account and login**); administrators registered as Google use the button, and password sign-in remains available for administrators with a password when the global method allows it. To make the callback work on another address/domain, register the new URI in Google Cloud. The callback address is single (`/auth/google/callback`) for administrators.
 
 ## 8. AI provider (optional)
 

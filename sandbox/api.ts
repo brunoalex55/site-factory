@@ -1,6 +1,8 @@
 import type { Deps } from "../deps/index.ts";
 import type { Db } from "./db.ts";
 import {
+  adminAuthMethod,
+  adminCanUsePassword,
   adminCount,
   checkCsrf,
   clearSessionCookie,
@@ -13,7 +15,9 @@ import {
   googleConfigured,
   listAdmins,
   loginWithPassword,
+  normalizeAdminAuthMethod,
   publicAdmin,
+  setAdminAuthMethod,
   setAdminPassword,
   startGoogleOAuth,
   updateAdminProfile,
@@ -83,7 +87,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     if (!guard.ok) return guard.response;
     const body = (await readJson<{ currentPassword?: unknown; newPassword?: unknown }>(request)) ?? {};
     const admin = guard.session.admin;
-    if (admin.pass_hash && admin.pass_salt) {
+    if (adminCanUsePassword(admin) && admin.pass_hash && admin.pass_salt) {
       const current = typeof body.currentPassword === "string" ? body.currentPassword : "";
       if (!current || !(await verifyPassword(current, admin.pass_hash, admin.pass_salt, admin.pass_iterations))) {
         return error("A senha atual está incorreta.", 400);
@@ -94,6 +98,9 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     }
     if (body.newPassword.length > 200) return error("A nova senha é longa demais.", 400);
     await setAdminPassword(db, admin.id, body.newPassword);
+    if (adminAuthMethod(admin) === "google") {
+      await setAdminAuthMethod(db, admin.id, "both");
+    }
     return json({ ok: true });
   });
 
@@ -185,7 +192,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     let password: string | undefined;
     if (body.password !== undefined && body.password !== null && body.password !== "") {
       if (typeof body.password !== "string" || body.password.length < 8) {
-        return error("A senha inicial precisa ter pelo menos 8 caracteres (ou deixe em branco para acesso só com Google).", 400);
+        return error("A senha inicial precisa ter pelo menos 8 caracteres.", 400);
       }
       password = body.password;
     }
@@ -195,6 +202,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
         name: typeof body.name === "string" ? body.name : "",
         password,
         role: typeof body.role === "string" && body.role.trim() ? body.role.trim().slice(0, 30) : "admin",
+        authMethod: typeof body.authMethod === "string" ? body.authMethod : undefined,
       });
       return json({ admin: publicAdmin(admin) }, 201);
     } catch (e) {
@@ -209,18 +217,41 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
     const target = await findAdminById(db, params.id ?? "");
     if (!target) return error("Administrador não encontrado.", 404);
     const body = (await readJson<Record<string, unknown>>(request)) ?? {};
+    let requestedMethod: "password" | "google" | "both" | null = null;
+    if (body.authMethod !== undefined) {
+      requestedMethod = normalizeAdminAuthMethod(body.authMethod);
+      if (!requestedMethod) return error('Escolha um método de login válido: "password", "google" ou "both".', 400);
+    }
+    const currentMethod = adminAuthMethod(target);
+    const wantsPassword = body.password !== undefined && body.password !== null && body.password !== "";
     try {
-      if (body.password !== undefined && body.password !== null && body.password !== "") {
+      if (requestedMethod === "google" && wantsPassword) {
+        return error("Para acesso somente com Google, não informe senha.", 400);
+      }
+      if (wantsPassword) {
         if (typeof body.password !== "string" || body.password.length < 8) {
           return error("A nova senha precisa ter pelo menos 8 caracteres.", 400);
         }
-        if (target.id === guard.session.admin.id && target.pass_hash && target.pass_salt) {
+        if (target.id === guard.session.admin.id && adminCanUsePassword(target) && target.pass_hash && target.pass_salt) {
           const current = typeof body.currentPassword === "string" ? body.currentPassword : "";
           if (!current || !(await verifyPassword(current, target.pass_hash, target.pass_salt, target.pass_iterations))) {
             return error("Para alterar a própria senha por aqui, informe a senha atual.", 400);
           }
         }
         await setAdminPassword(db, target.id, body.password);
+      }
+      let nextMethod = requestedMethod;
+      if (!nextMethod && wantsPassword && currentMethod === "google") nextMethod = "both";
+      if (nextMethod && nextMethod !== currentMethod) {
+        if (nextMethod === "google") {
+          await setAdminAuthMethod(db, target.id, "google");
+        } else {
+          const willHavePassword = wantsPassword || Boolean(target.pass_hash);
+          if (!willHavePassword) {
+            return error("Defina uma senha antes de liberar o acesso por senha.", 400);
+          }
+          await setAdminAuthMethod(db, target.id, nextMethod);
+        }
       }
       if (body.name !== undefined || body.role !== undefined) {
         await updateAdminProfile(db, target.id, { name: body.name, role: body.role });
@@ -327,17 +358,31 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
       try {
         updates.google_client_secret_enc = await encryptJson(googleClientSecret, deps.secrets, db);
         updates.google_enabled = "1";
+        if (updates.auth_mode === undefined && current.auth_mode !== "both") updates.auth_mode = "google";
       } catch (e) {
         return error(e instanceof Error ? e.message : "Não foi possível cifrar o segredo do Google.", 400);
       }
     } else if (clearGoogleSecret) {
       updates.google_client_secret_enc = "";
       updates.google_enabled = "0";
+      if (updates.auth_mode === undefined) updates.auth_mode = "password";
+    }
+
+    if (body.authMode !== undefined) {
+      const value = String(body.authMode ?? "").trim();
+      if (value !== "password" && value !== "google" && value !== "both") {
+        return error('Escolha um método de login válido: "password", "google" ou "both".', 400);
+      }
+      updates.auth_mode = value;
+      updates.google_enabled = value === "password" ? "0" : "1";
     }
 
     if (body.googleEnabled !== undefined) {
       const enabled = body.googleEnabled === true || body.googleEnabled === "1" || body.googleEnabled === 1;
       updates.google_enabled = enabled ? "1" : "0";
+      if (updates.auth_mode === undefined) {
+        updates.auth_mode = enabled ? (current.auth_mode === "both" ? "both" : "google") : "password";
+      }
     }
 
     const merged = { ...current, ...updates };
@@ -348,7 +393,7 @@ export function registerApi(server: Deps["server"], deps: Deps, db: Db): void {
         return error("A janela de contexto precisa ser maior que o limite de resposta + 512 tokens.", 400);
       }
     }
-    if (merged.google_enabled === "1") {
+    if (merged.google_enabled === "1" || merged.auth_mode === "google" || merged.auth_mode === "both") {
       if (!merged.google_client_id || !merged.google_client_secret_enc) {
         return error("Informe o Client ID e o Client Secret do Google antes de ativar o login.", 400);
       }

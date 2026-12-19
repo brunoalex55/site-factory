@@ -18,7 +18,17 @@ export const DEFAULTS = {
   agent_context_window: "8192",
   google_client_id: "",
   google_enabled: "0",
+  auth_mode: "",
 };
+
+export type AuthMode = "password" | "google" | "both";
+
+export function effectiveAuthMode(settings: SettingsRow): AuthMode {
+  const raw = settings.auth_mode;
+  if (raw === "password" || raw === "google" || raw === "both") return raw;
+  // Instalações antigas: com Google ativo, o botão do Google é o único login.
+  return settings.google_enabled === "1" ? "google" : "password";
+}
 
 export type SettingsRow = Record<string, string>;
 
@@ -66,7 +76,8 @@ export function publicSettings(settings: SettingsRow) {
     agentContextWindow: Number(settings.agent_context_window),
     googleClientId: settings.google_client_id,
     googleSecretSet: Boolean(settings.google_client_secret_enc),
-    googleEnabled: settings.google_enabled === "1",
+    googleEnabled: settings.google_enabled === "1" || effectiveAuthMode(settings) !== "password",
+    authMode: effectiveAuthMode(settings),
     inputBudgetChars: inputBudgetChars(settings),
     masterKeySet: true,
   };

@@ -36,6 +36,7 @@ CREATE TABLE admins (
   pass_salt TEXT,
   pass_iterations INTEGER NOT NULL DEFAULT 60000,
   google_sub TEXT UNIQUE,
+  auth_method TEXT NOT NULL DEFAULT 'password',
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -76,6 +77,8 @@ CREATE TABLE sites (
   is_primary INTEGER NOT NULL DEFAULT 0,
   theme TEXT NOT NULL,
   content TEXT NOT NULL,
+  seo TEXT NOT NULL DEFAULT '{}',
+  agent TEXT NOT NULL DEFAULT '{}',
   briefing TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
@@ -113,6 +116,10 @@ CREATE INDEX idx_agent_usage_created ON agent_usage (created_at);
 
 Dates are milliseconds since epoch (`INTEGER`). `day` in `views` is UTC `YYYY-MM-DD`. Booleans are 0/1.
 
+- `admins.auth_method`: `password`, `google` or `both` — the method allowed for that administrator (default `password`; legacy administrators receive the default in the migration). A `google` administrator cannot have a password; a `password` administrator cannot use Google; `both` accepts either.
+- `sites.seo`: SEO metadata JSON (title, description, keywords, author, language, robots, canonical, OG image, site URL, Twitter handle).
+- `sites.agent`: public site agent JSON (enabled, name, greeting, allowed/blocked topics, refusal message, suggestions).
+
 ## 3. HTTP routes
 
 API error format: `{ "error": "message" }` with an appropriate status (400 validation, 401 no session, 403 CSRF/origin/signature, 404 not found, 409 conflict/locked, 429 limit, 502 external provider failure). The first UI language is Brazilian Portuguese; messages are plain-language and actionable.
@@ -127,12 +134,14 @@ API error format: `{ "error": "message" }` with an appropriate status (400 valid
 | GET | `/setup` | Initial setup page (redirects if an admin exists) |
 | GET | `/api/setup/status` | `{ "needsSetup": boolean, "setupTokenRequired": boolean }` |
 | POST | `/api/setup` | Creates the first administrator; body `{ mode: "password" \| "google" \| "both", email, name?, password?, google?: { clientId, clientSecret } }`; requires `X-Setup-Token` when `FACTORY_SETUP_TOKEN` exists |
-| GET | `/admin/login` | Login page (password form always; Google button when configured) |
-| POST | `/api/auth/login` | `{ email, password }` → creates session and sets cookie |
+| GET | `/admin/login` | Conditional login page: shows only the active methods according to the global `authMode` (`password`, `google` or `both`) |
+| POST | `/api/auth/login` | `{ email, password }` → creates session and sets cookie; refuses administrators whose method does not allow password |
 | POST | `/api/auth/logout` | Revokes session and clears cookie |
 | GET | `/api/auth/me` | Current session administrator or 401 |
-| GET | `/auth/google/start` | Starts Google OAuth for administrators (if configured) |
-| GET | `/auth/google/callback` | Exchanges code, verifies email/`sub` and creates the administrator session |
+| GET | `/auth/google/start` | Starts Google OAuth for administrators (if configured and the global method allows Google) |
+| GET | `/auth/google/callback` | Exchanges code, verifies email/`sub` and creates the administrator session (only if the administrator method allows Google) |
+| POST | `/api/agent/messages` | `{ slug, messages }` (published site) or `{ siteId, messages }` (authenticated preview, requires session); returns `{ reply }`. Out-of-scope questions, blocked topics or prompt injection return the configured refusal message (HTTP 200) without calling the provider |
+| GET | `/assets/agent.js` | Public agent widget script loaded only on sites with the agent enabled |
 
 ### Admin routes (session required; mutations require `X-Factory-CSRF: 1`)
 
@@ -140,22 +149,23 @@ API error format: `{ "error": "message" }` with an appropriate status (400 valid
 |---|---|---|
 | GET | `/admin` | Backoffice shell (redirects to `/admin/login` without session) |
 | GET | `/api/admin/overview` | Counters (sites, published, views in 30 days and today), checklist and agent state |
-| GET | `/api/admin/meta` | Templates, section schema and default theme |
+| GET | `/api/admin/meta` | Templates (all with `onePage: true`), section schema, default theme and `onePage: true` flag |
 | GET | `/api/admin/sites` | Site list with view counts |
 | POST | `/api/admin/sites` | Creates site `{ name, slug?, template?, briefing? }` |
 | GET | `/api/admin/sites/:id` | Full site |
-| PUT | `/api/admin/sites/:id` | Updates `name`, `slug`, `theme`, `content`, `briefing` |
+| PUT | `/api/admin/sites/:id` | Updates `name`, `slug`, `theme`, `content`, `seo`, `agent`, `briefing` |
 | DELETE | `/api/admin/sites/:id` | Deletes site and its views |
 | POST | `/api/admin/sites/:id/publish` | Validates and publishes (`status = published`) |
 | POST | `/api/admin/sites/:id/unpublish` | Returns to draft and clears `is_primary` |
 | POST | `/api/admin/sites/:id/primary` | Makes this the primary site (must be published) |
 | POST | `/api/admin/sites/:id/generate` | Generates content with AI (site briefing or `{ briefing }` in body) |
-| GET | `/api/admin/sites/:id/preview` | Rendered HTML of the saved site (same session) |
-| GET | `/api/admin/settings` | Settings without secrets + `aiKeySet`, `googleSecretSet`, input budget |
-| PUT | `/api/admin/settings` | Updates settings; accepts `aiApiKey`, `googleClientSecret`, `googleEnabled`; `clearAiKey`/`clearGoogleSecret` remove |
+| POST | `/api/admin/sites/:id/ai-design` | `{ instruction }` → AI generates and saves `theme`, `seo` and one-page `content` at once |
+| GET | `/api/admin/sites/:id/preview` | Rendered HTML of the saved site (same session), with SEO and robots `noindex, nofollow` |
+| GET | `/api/admin/settings` | Settings without secrets + `aiKeySet`, `googleSecretSet`, `authMode`, input budget |
+| PUT | `/api/admin/settings` | Updates settings; accepts `aiApiKey`, `googleClientSecret`, `googleEnabled`, `authMode`; `clearAiKey`/`clearGoogleSecret` remove |
 | POST | `/api/admin/settings/test-ai` | Tests provider credential/URL (calls `/models`) |
-| GET/POST | `/api/admin/admins` | Lists/creates administrators (initial password optional; Google-only allowed) |
-| PUT | `/api/admin/admins/:id` | Updates name, role and/or resets password (`password`) |
+| GET/POST | `/api/admin/admins` | Lists/creates administrators; `authMethod` (`password`, `google` or `both`); password required when the method includes password and forbidden when it is Google-only |
+| PUT | `/api/admin/admins/:id` | Updates name, role, `authMethod` and/or resets password (`password`, with `currentPassword` when it is your own account); password + `google` method becomes `both` |
 | DELETE | `/api/admin/admins/:id` | Removes administrator; never yourself or the last administrator |
 | POST | `/api/auth/change-password` | `{ currentPassword?, newPassword }`; requires session and CSRF |
 | GET | `/api/admin/analytics?days=30&siteId=` | View series/totals for the panel (`days` accepts 7, 30 or 90; default 30) |
@@ -244,11 +254,45 @@ Allowed `href` URLs: start with `#`, `/`, `http://`, `https://`, `mailto:` or `t
 
 Editorial usage: `hero.terminal` uses newline-separated lines (e.g. `$ whoami` followed by the content) to compose the terminal block; `stats` highlights numbers/indicators with value, label and note; `stack` lists topics/technologies; `index` builds a numbered table of contents with shortcuts to other sections; `experience` is a career timeline; `projects` lists projects/open source with an optional tag and link; `now` highlights what is currently in progress with an optional link.
 
+### SEO and public agent (per site)
+
+```json
+{
+  "seo": {
+    "title": "Mateus Moutinho — Developer and consultant",
+    "description": "Personal site with projects, services and contact.",
+    "keywords": "development, cloudflare, consulting",
+    "author": "Mateus Moutinho",
+    "language": "pt-BR",
+    "robots": "index, follow",
+    "canonical": "https://example.com/",
+    "ogImage": "https://example.com/og.png",
+    "siteUrl": "https://example.com",
+    "twitterHandle": "@example"
+  },
+  "agent": {
+    "enabled": true,
+    "name": "Iris",
+    "greeting": "Hi! I'm Iris...",
+    "allowedTopics": "career, projects, stack, services and curiosities",
+    "blockedTopics": "politics, religion, family, relationships, address, documents, invented prices or policies",
+    "refusal": "I don't say just anything...",
+    "suggestions": ["What services?", "What is the stack?"]
+  }
+}
+```
+
+- The public renderer outputs `<title>`, `meta description`, `robots`, `theme-color`, `keywords`, `author`, `canonical`, Open Graph, Twitter Card and JSON-LD (`Person`). The admin preview forces `robots = noindex, nofollow` and omits `canonical`.
+- The public agent answers only from the site's published content; the refusal message is returned literally for blocked topics, numeric ratings, sensitive data and prompt injection attempts, without calling the provider. The submitted history is length-limited and token usage is recorded in `agent_usage`.
+- With `agent.enabled = true`, the renderer injects inline CSS and `<script src="/assets/agent.js" defer>`; the CSP allows only same-origin scripts.
+
 ### Slugs and templates
 
 - Slug: `^[a-z0-9][a-z0-9-]{0,58}[a-z0-9]$` (2–60 chars), no reserved words (`admin`, `api`, `setup`, `assets`, `auth`, `s`, `preview`, `healthz`, `favicon.ico`, `robots.txt`, `sitemap.xml`).
-- Starting templates (name/template): `editorial` (Editorial consultancy), `consultoria` (Consultancy), `landing` (Landing page), `portfolio` (Portfolio), `catalogo` (Service catalog). Each template defines starting sample sections and a default palette; the admin can add, remove and reorder sections.
+- **Every template is one-page:** the whole site is a single page with sections and internal anchors (`onePage: true` in `TEMPLATES`, in `/api/admin/meta` and in `<body data-one-page="true">`).
+- Starting templates (name/template): `editorial` (Editorial consultancy), `mateus` (Personal site — Mateus Moutinho), `consultoria` (Consultancy), `landing` (Landing page), `portfolio` (Portfolio), `catalogo` (Service catalog). Each template defines starting sample sections, a default palette and, when applicable, initial SEO and agent; the admin can add, remove and reorder sections.
 - **Editorial visual (templates `editorial` and `consultoria`):** dark theme and serif/display typography, with block-based reading. The starting content of `editorial` and `consultoria` uses the palette `primary #e8e3d8`, `surface #121214`, `background #0a0a0b`, `text #f4f2ee`, `accent #d7b56d` and the sections `hero` (with `terminal`), `stack`, `stats`, `index`, `experience`, `projects`, `now`, `services` and `contact`. The renderer/admin editor treat both templates with the same editorial visual and allow editing, adding, removing and reordering any section.
+- **`mateus` template:** dark editorial visual adapted to Mateus Moutinho's personal site, with initial SEO (title, description, language) and the public **Iris** agent enabled with the exact refusal message.
 - **Compatibility:** the classic `landing`, `portfolio` and `catalogo` templates keep their previous palette and visual, and every classic section type remains accepted and normalized. No database migration is needed: `sites.template` still stores the template identifier and content stays in JSON; the editor builds fields from the API schema, so the new types appear automatically without a contract change.
 
 ## 5. Settings (`settings`)
@@ -266,8 +310,9 @@ Editorial usage: `hero.terminal` uses newline-separated lines (e.g. `$ whoami` f
 | `google_client_id` | (empty) | OAuth Client ID |
 | `google_client_secret_enc` | (empty) | Encrypted Client Secret |
 | `google_enabled` | `0` | `1` when Google is configured and enabled |
+| `auth_mode` | (empty → derived) | Global login method: `password`, `google` or `both`; when empty, uses `google` if `google_enabled` is on, otherwise `password` |
 
-Encryption keys are never exposed in `GET /api/admin/settings`. The API returns `aiKeySet`, `googleSecretSet`, `googleEnabled`, `masterKeySet` and the computed input budget (`inputBudgetChars`).
+Encryption keys are never exposed in `GET /api/admin/settings`. The API returns `aiKeySet`, `googleSecretSet`, `googleEnabled`, `authMode`, `masterKeySet` and the computed input budget (`inputBudgetChars`).
 
 ## 6. Agent context window
 
@@ -297,7 +342,8 @@ briefing_max = max(200, input_chars - length(system_prompt) - length(schema_guid
 | Secret encryption | AES-GCM 256-bit; key = SHA-256(`FACTORY_MASTER_KEY`); random 12-byte IV; format `v1.<iv_b64>.<ciphertext_b64>` |
 | CSRF header | `X-Factory-CSRF: 1` on every authenticated admin mutation |
 | Origin | If `Origin` exists and differs from the request origin → `403` |
-| Admin Google | Only signs in if the verified email already exists in `admins`; links `google_sub` on first use |
+| Admin Google | Only signs in if the verified email already exists in `admins` and both the global method (`authMode`) and the administrator method (`auth_method`) allow Google; links `google_sub` on first use |
+| Conditional login | The global method (`password`/`google`/`both`) defines the controls shown at `/admin/login` and which flows accept a session; each administrator only signs in through the method(s) of their `auth_method` |
 
 ## 8. Analytics
 

@@ -10,7 +10,7 @@ import {
   verifyPassword,
 } from "./crypto.ts";
 import { cookieHeader, error, json, originOf, parseCookies, validEmail } from "./utils.ts";
-import { readEncryptedSetting, readSettings, setSettings } from "./settings.ts";
+import { effectiveAuthMode, readEncryptedSetting, readSettings, setSettings } from "./settings.ts";
 
 export const SESSION_COOKIE = "factory_session";
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -22,12 +22,39 @@ export interface Admin {
   email: string;
   name: string;
   role: string;
+  auth_method?: string;
   google_sub: string | null;
   pass_hash: string | null;
   pass_salt: string | null;
   pass_iterations: number;
   created_at: number;
   updated_at: number;
+}
+
+export type AdminAuthMethod = "password" | "google" | "both";
+
+export function normalizeAdminAuthMethod(value: unknown): AdminAuthMethod | null {
+  const raw = String(value ?? "").trim();
+  if (raw === "password" || raw === "google" || raw === "both") return raw;
+  return null;
+}
+
+export function adminAuthMethod(admin: Pick<Admin, "auth_method" | "pass_hash">): AdminAuthMethod {
+  const stored = normalizeAdminAuthMethod(admin.auth_method);
+  if (stored === "google") return "google";
+  if (stored === "password" || stored === "both") {
+    return admin.pass_hash ? stored : "google";
+  }
+  // Bases antigas: quem não tem senha só entra com Google.
+  return admin.pass_hash ? "password" : "google";
+}
+
+export function adminCanUsePassword(admin: Pick<Admin, "auth_method" | "pass_hash">): boolean {
+  return adminAuthMethod(admin) !== "google" && Boolean(admin.pass_hash);
+}
+
+export function adminCanUseGoogle(admin: Pick<Admin, "auth_method" | "pass_hash">): boolean {
+  return adminAuthMethod(admin) !== "password";
 }
 
 export async function adminCount(db: Db): Promise<number> {
@@ -51,16 +78,28 @@ export async function listAdmins(db: Db): Promise<Admin[]> {
 
 export async function createAdmin(
   db: Db,
-  input: { email: string; name?: string; password?: string; googleSub?: string | null; role?: string },
+  input: { email: string; name?: string; password?: string; googleSub?: string | null; role?: string; authMethod?: string },
 ): Promise<Admin> {
   const email = validEmail(input.email);
   if (!email) throw new Error("Informe um e-mail válido para o administrador.");
+  const explicitMethod = input.authMethod === undefined || input.authMethod === null || input.authMethod === ""
+    ? null
+    : normalizeAdminAuthMethod(input.authMethod);
+  if (input.authMethod !== undefined && input.authMethod !== null && input.authMethod !== "" && !explicitMethod) {
+    throw new Error('Escolha o acesso do administrador: "password", "google" ou "both".');
+  }
+  const wantsPasswordInput = input.password !== undefined && input.password !== null && input.password !== "";
+  const method: AdminAuthMethod = explicitMethod ?? (wantsPasswordInput ? "password" : "google");
   const now = Date.now();
   const id = randomId("adm_");
   let hash: string | null = null;
   let salt: string | null = null;
   let iterations = 60000;
-  if (input.password !== undefined && input.password !== null && input.password !== "") {
+  if (method === "google") {
+    if (wantsPasswordInput) {
+      throw new Error("Para acesso somente com Google, não informe senha inicial.");
+    }
+  } else {
     if (typeof input.password !== "string" || input.password.length < 8) {
       throw new Error("A senha precisa ter pelo menos 8 caracteres.");
     }
@@ -72,15 +111,26 @@ export async function createAdmin(
   }
   try {
     await db.query(
-      "INSERT INTO admins (id, email, name, role, pass_hash, pass_salt, pass_iterations, google_sub, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      id, email, String(input.name ?? "").trim().slice(0, 120), input.role === "admin" || !input.role ? "admin" : input.role,
-      hash, salt, iterations, input.googleSub ?? null, now, now,
+      "INSERT INTO admins (id, email, name, role, auth_method, pass_hash, pass_salt, pass_iterations, google_sub, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      id, email, String(input.name ?? "").trim().slice(0, 120),
+      input.role === "admin" || !input.role ? "admin" : input.role,
+      method, hash, salt, iterations, input.googleSub ?? null, now, now,
     );
   } catch (e) {
     if (String(e).includes("UNIQUE")) throw new Error("Já existe um administrador com este e-mail.");
     throw e;
   }
   return (await findAdminById(db, id))!;
+}
+
+export async function setAdminAuthMethod(db: Db, adminId: string, method: AdminAuthMethod): Promise<void> {
+  await db.query("UPDATE admins SET auth_method = ?, updated_at = ? WHERE id = ?", method, Date.now(), adminId);
+}
+
+export function loginReachable(admins: Admin[], authMode: "password" | "google" | "both"): boolean {
+  if (authMode === "password") return admins.some((admin) => adminCanUsePassword(admin));
+  if (authMode === "google") return admins.some((admin) => adminCanUseGoogle(admin));
+  return admins.some((admin) => adminCanUsePassword(admin)) || admins.some((admin) => adminCanUseGoogle(admin));
 }
 
 export async function setAdminPassword(db: Db, adminId: string, password: string): Promise<void> {
@@ -245,7 +295,7 @@ export async function loginWithPassword(
   if (locked) return locked;
   const admin = await findAdminByEmail(db, email);
   let ok = false;
-  if (admin?.pass_hash && admin.pass_salt) {
+  if (admin && admin.pass_hash && admin.pass_salt && adminCanUsePassword(admin)) {
     ok = await verifyPassword(password, admin.pass_hash, admin.pass_salt, admin.pass_iterations);
   }
   if (!admin || !ok) {
@@ -263,8 +313,11 @@ export function publicAdmin(admin: Admin) {
     email: admin.email,
     name: admin.name,
     role: admin.role,
+    authMethod: adminAuthMethod(admin),
     hasPassword: Boolean(admin.pass_hash),
     googleLinked: Boolean(admin.google_sub),
+    canPassword: adminCanUsePassword(admin),
+    canGoogle: adminCanUseGoogle(admin),
   };
 }
 
@@ -272,9 +325,10 @@ export function publicAdmin(admin: Admin) {
 
 export async function googleConfigured(db: Db): Promise<{ clientId: string; enabled: boolean; secretSet: boolean }> {
   const settings = await readSettings(db);
+  const allowed = effectiveAuthMode(settings) !== "password";
   return {
     clientId: settings.google_client_id,
-    enabled: settings.google_enabled === "1" && Boolean(settings.google_client_id) && Boolean(settings.google_client_secret_enc),
+    enabled: allowed && settings.google_enabled === "1" && Boolean(settings.google_client_id) && Boolean(settings.google_client_secret_enc),
     secretSet: Boolean(settings.google_client_secret_enc),
   };
 }
@@ -327,7 +381,7 @@ export async function finishGoogleOAuth(request: Request, deps: Deps, db: Db): P
 
   const settings = await readSettings(db);
   const secret = await readEncryptedSetting<string>(db, deps.secrets, "google_client_secret_enc");
-  if (settings.google_enabled !== "1" || !settings.google_client_id || !secret) {
+  if (effectiveAuthMode(settings) === "password" || settings.google_enabled !== "1" || !settings.google_client_id || !secret) {
     return error("Login com Google não está configurado.", 400);
   }
 
@@ -366,6 +420,9 @@ export async function finishGoogleOAuth(request: Request, deps: Deps, db: Db): P
 
   const admin = await findAdminByEmail(db, email);
   if (!admin) return error("Não existe administrador com este e-mail. Peça a um administrador para cadastrar seu acesso.", 403);
+  if (!adminCanUseGoogle(admin)) {
+    return error("Este administrador não tem acesso por Google. Entre com e-mail e senha.", 403);
+  }
   if (admin.google_sub && admin.google_sub !== sub) return error("Esta conta já está vinculada a outro Google.", 409);
   if (!admin.google_sub) {
     try {

@@ -238,7 +238,7 @@ Nenhum deles vai para o repositório. O assistente local usa o token da Cloudfla
 - **No assistente local (ambiente Local):** ele gera os secrets, cria o administrador e, se você escolheu Google, salva Client ID/Secret cifrados; ao final abre `/admin`.
 - **No modo Cloudflare (Create Application):** publique o Worker, cadastre `FACTORY_MASTER_KEY` (e opcionalmente `FACTORY_SETUP_TOKEN`) em **Workers & Pages → site-factory → Settings → Variables and Secrets**, abra `https://<endereço>/setup` e crie o administrador por e-mail e senha e/ou Google. Se `FACTORY_SETUP_TOKEN` estiver definido, a criação exige o token; sem ele, `/setup` funciona só enquanto não existir administrador e depois fica bloqueado.
 
-Depois de criado o primeiro administrador, `/setup` nunca mais cria outro. Em **Configurações → Administradores** o administrador pode adicionar outros (com senha e/ou Google), remover (nunca a si mesmo nem o último) e redefinir senhas. Todo administrador pode entrar por senha e por Google quando os dois estiverem disponíveis.
+Depois de criado o primeiro administrador, `/setup` nunca mais cria outro. Em **Configurações → Administradores** o administrador pode adicionar outros escolhendo o método de login de cada um (senha, Google ou ambos), remover (nunca a si mesmo nem o último) e redefinir senhas. O método global em **Configurações → Conta e login** define o que aparece em `/admin/login` (senha, Google ou ambos), e cada administrador só entra pelos métodos permitidos no seu cadastro.
 
 ## 6. Domínio próprio
 
@@ -264,7 +264,7 @@ Para que um site criado use um domínio exclusivo no futuro, será necessário c
 6. Informe-os na Tela 2 do assistente (opção “Login com Google”) ou depois em **Configurações → Conta e login** no backoffice.
 7. Entre por `https://<endereço>/admin/login` → **Entrar com Google**. O e-mail autenticado precisa ser o do administrador cadastrado.
 
-O login por e-mail e senha continua ativo como acesso de emergência. Para o callback funcionar com outro endereço/domínio, cadastre o novo URI no Google Cloud. O endereço de retorno é único (`/auth/google/callback`) para administradores.
+O login global pode ser só Google, só senha ou ambos (**Configurações → Conta e login**); administradores cadastrados como Google usam o botão, e o login por senha fica disponível para os administradores com senha quando o método global permitir. Para o callback funcionar com outro endereço/domínio, cadastre o novo URI no Google Cloud. O endereço de retorno é único (`/auth/google/callback`) para administradores.
 
 ## 8. Provedor de IA (opcional)
 

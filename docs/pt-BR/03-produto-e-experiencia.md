@@ -164,8 +164,8 @@ Endereço: `https://<endereço>/admin`. Sem sessão, redireciona para `/admin/lo
 
 ### Login (`/admin/login`)
 
-- Campos e-mail e senha, botão “Entrar”.
-- Se o Google estiver configurado, botão “Entrar com Google”.
+- **Login condicional:** a tela mostra apenas os métodos ativos. Com `authMode = "password"`, só o formulário de e-mail e senha; com `"google"`, só o botão “Entrar com Google”; com `"both"`, os dois.
+- **Método por administrador:** ao cadastrar um administrador escolhe-se `password`, `google` ou `both`. Quem é `google` não tem senha e é recusado no login por senha; quem é `password` não entra por Google; `both` aceita os dois. Alterar para `google` exige que o administrador não tenha senha; definir senha para um administrador `google` promove para `both`. O último administrador não pode ser removido.
 - Mensagens genéricas em erro de credencial (“E-mail ou senha inválidos.”); bloqueio temporário após 8 tentativas com aviso (“Muitas tentativas. Tente novamente em 15 minutos.”).
 - Se nenhum administrador existir, redireciona para `/setup`.
 
@@ -181,14 +181,21 @@ Endereço: `https://<endereço>/admin`. Sem sessão, redireciona para `/admin/lo
 ### Sites
 
 - Lista com nome, slug, status (Rascunho/Publicado), visitas, ações: Editar, Prévia, Publicar/Despublicar, Tornar principal (quando publicado), Excluir.
-- **Novo site:** nome, slug (gerado automaticamente a partir do nome, com opção de editar), tipo (Consultoria editorial, Consultoria, Landing page, Portfólio, Catálogo de serviços), briefing opcional em textarea, com dois botões:
+- **Novo site:** nome, slug (gerado automaticamente a partir do nome, com opção de editar), tipo (Consultoria editorial, Site pessoal (Mateus Moutinho), Consultoria, Landing page, Portfólio, Catálogo de serviços), briefing opcional em textarea, com dois botões:
   - **Criar site** — cria com o conteúdo inicial do modelo.
   - **Criar e gerar com IA** — cria e chama o agente; se o agente falhar, o site fica salvo como rascunho e aparece o motivo.
 - **Modelos e visuais:**
   - **Consultoria editorial (`editorial`)** — modelo editorial de consultoria inspirado em sites pessoais/profissionais de consultoria: tema escuro, tipografia serifada/display e leitura em blocos, com seções de abertura, temas/tecnologias, indicadores, índice, carreira/experiência, projetos/open source, “agora”/em andamento, serviços e contato. Todas as seções são editáveis pelo painel (adicionar, remover, reordenar e editar textos/listas).
+  - **Site pessoal (`mateus`)** — modelo inspirado no site pessoal de Mateus Moutinho: tema escuro, SEO inicial em inglês/português e agente público **Iris** já habilitado, com a mensagem exata de recusa para assuntos fora do escopo.
   - **Consultoria (`consultoria`)** — usa o mesmo visual editorial escuro/serifado e as mesmas seções.
-  - **Landing page, Portfólio e Catálogo de serviços** — continuam com o visual clássico e o conjunto anterior de seções; nada muda para sites já criados.
+  - **Landing page, Portfólio e Catálogo de serviços** — mantêm o visual clássico e o conjunto anterior de seções; nada muda para sites já criados.
+  - **Todo site é one-page:** todos os modelos são páginas únicas com seções e âncoras internas (`onePage: true` no meta e no HTML renderizado); o agente de IA recebe essa regra no guia de formato.
 - **Editor do site:**
+  - Painel **dark (preto e laranja)** em todo o backoffice.
+  - Layout em duas colunas: à esquerda o editor e, à direita, a **pré-visualização ao vivo** do site em iframe, atualizada a cada alteração salva.
+  - Alternador **“Editar mesmo” / “Criar com IA”**: no modo manual ficam os campos de tema, SEO, agente público e seções; no modo IA um campo de instrução em linguagem natural chama `POST /api/admin/sites/:id/ai-design`, que gera tema, SEO e seções one-page de uma vez, com histórico do que foi pedido e respondido.
+  - SEO por site: título, descrição, palavras-chave, autor, idioma, robots, canonical, imagem OG, URL do site e perfil do Twitter; a página pública renderiza `<title>`, meta tags, Open Graph, Twitter Card e JSON-LD (`Person`), e a prévia administrativa força `noindex, nofollow`.
+  - Agente público por site: habilitar, nome, saudação, tópicos permitidos, tópicos bloqueados, mensagem de recusa e sugestões. Em site publicado, o widget carrega `/assets/agent.js` e responde via `POST /api/agent/messages`; na prévia, usa a sessão autenticada (`siteId`). Perguntas sobre temas bloqueados, notas numéricas, dados sensíveis ou tentativas de injeção de prompt recebem a mensagem de recusa cadastrada sem chamar o provedor.
   - Nome, slug e cores (seletores de cor com hex).
   - Briefing para o agente + botão “Gerar conteúdo com IA” (avisa que substitui o conteúdo atual; pede confirmação).
   - Seções em cartões: adicionar seção (lista de tipos disponíveis), remover, mover para cima/baixo; campos textuais, áreas de texto e listas repetíveis com adicionar/remover item, gerados a partir do esquema fornecido pela API.

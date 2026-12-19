@@ -1,11 +1,14 @@
 import type { Tests } from "../deps/testing.ts";
 import type { Site } from "./site-store.ts";
 import {
+  IRIS_REFUSAL,
   SECTION_SCHEMAS,
   TEMPLATES,
   ValidationError,
+  normalizeAgent,
   normalizeContent,
   normalizeSections,
+  normalizeSeo,
   normalizeTheme,
   templateContent,
 } from "./sites.ts";
@@ -23,6 +26,8 @@ function makeSite(overrides: Partial<Site> = {}): Site {
     isPrimary: false,
     theme: normalizeTheme(initial.theme),
     content: normalizeContent(initial.content),
+    seo: normalizeSeo((initial as { seo?: unknown }).seo ?? {}),
+    agent: normalizeAgent((initial as { agent?: unknown }).agent ?? {}),
     briefing: "",
     createdAt: 1,
     updatedAt: 1,
@@ -124,13 +129,57 @@ export default function ({ test, assert }: Tests) {
     ]));
   });
 
+  test("todos os modelos são one-page e o modelo mateus semeia tema escuro, SEO e a Iris", () => {
+    assert(TEMPLATES.every((template) => template.onePage === true), "Todo modelo precisa ser one-page.");
+    const initial = templateContent("mateus") as { seo?: Record<string, unknown>; agent?: Record<string, unknown> };
+    assert.equal(initial.seo?.language, "en");
+    assert(String(initial.seo?.title).includes("Mateus Moutinho"));
+    assert.equal(initial.agent?.enabled, true);
+    assert.equal(initial.agent?.name, "Iris");
+    assert.equal(initial.agent?.refusal, IRIS_REFUSAL);
+  });
+
+  test("páginas públicas recebem SEO completo e a prévia força noindex", () => {
+    const site = makeSite({
+      seo: normalizeSeo({
+        title: "Consultoria Exemplo — Marca",
+        description: "Descrição otimizada para buscas.",
+        keywords: "consultoria, estratégia",
+        author: "Equipe Exemplo",
+        language: "pt-BR",
+        robots: "index, follow",
+        ogImage: "https://example.com/og.jpg",
+        twitterHandle: "@exemplo",
+      }),
+    });
+    const html = renderSite(site, { url: "https://example.com/consultoria" });
+    assert(html.includes('<html lang="pt-BR">'));
+    assert(html.includes("<title>Consultoria Exemplo — Marca</title>"));
+    assert(html.includes('<meta name="description" content="Descrição otimizada para buscas.">'));
+    assert(html.includes('<meta name="robots" content="index, follow">'));
+    assert(html.includes('<meta name="keywords" content="consultoria, estratégia">'));
+    assert(html.includes('<meta name="author" content="Equipe Exemplo">'));
+    assert(html.includes('<link rel="canonical" href="https://example.com/consultoria">'));
+    assert(html.includes('<meta property="og:title" content="Consultoria Exemplo — Marca">'));
+    assert(html.includes('<meta property="og:image" content="https://example.com/og.jpg">'));
+    assert(html.includes('<meta name="twitter:site" content="@exemplo">'));
+    assert(html.includes('<script type="application/ld+json">'));
+    assert(html.includes('"@type":"Person"'));
+    assert(html.includes('"name":"Equipe Exemplo"'));
+
+    const preview = renderSite(site, { preview: true });
+    assert(preview.includes('<meta name="robots" content="noindex, nofollow">'));
+    assert(!preview.includes('rel="canonical"'));
+  });
+
   test("renderSite editorial aplica o visual editorial, renderiza as seções e é seguro", () => {
     const site = makeSite();
     const html = renderSite(site);
-    assert(html.includes('<body class="site-editorial">'));
+    assert(html.includes('<body class="site-editorial" data-one-page="true">'));
     assert(html.includes(".site-editorial .site-hero h1"));
     assert(html.includes('"Cormorant Garamond", Georgia, "Times New Roman", serif'));
     assert(html.includes('"JetBrains Mono", ui-monospace'));
+    assert(html.includes('rel="stylesheet" href="https://fonts.googleapis.com/css2'));
     assert(html.includes("--site-primary:#e8e3d8"));
     assert(html.includes("--site-bg:#0a0a0b"));
     assert(html.includes("--site-surface:#121214"));
@@ -156,7 +205,7 @@ export default function ({ test, assert }: Tests) {
     assert(html.includes("mailto:contato@exemplo.com"));
     assert(html.includes("https://exemplo.com/projetos/kit-arquitetura"));
     assert(html.includes('href="https://exemplo.com/blog"'));
-    assert(!html.includes("<script"));
+    assert(!/<script(?![^>]*type="application\/ld\+json")/i.test(html), "Só é permitido JSON-LD como script no site.");
     const preview = renderSite(site, { preview: true });
     assert(preview.includes("Prévia administrativa"));
     assert(preview.includes("site-editorial"));
@@ -186,7 +235,7 @@ export default function ({ test, assert }: Tests) {
       { type: "now", title: `Agora ${payload}`, text: payload, link: { label: payload, href: "#contato" } },
     ]);
     const html = renderSite(makeSite({ content: { sections } }));
-    assert(!html.includes("<script"));
+    assert(!/<script(?![^>]*type="application\/ld\+json")/i.test(html));
     assert(!html.includes("javascript:"));
     assert(html.includes("&lt;script&gt;x&lt;/script&gt;"));
 
@@ -215,7 +264,7 @@ export default function ({ test, assert }: Tests) {
     assert(!html.includes("Cormorant Garamond"));
     assert(html.includes("--site-primary:#dc2626"));
     assert(html.includes("--site-on-primary:#ffffff"));
-    assert(html.includes('<body>'));
+    assert(html.includes('<body data-one-page="true">'));
     assert(html.includes('id="inicio"'));
     assert(html.includes('id="diferenciais"'));
     assert(html.includes('href="#contato"'));
@@ -409,11 +458,12 @@ export default function ({ test, assert }: Tests) {
     assert(!raw.includes('class="project-link"'), "Projeto sem URL http(s) segura não deve ganhar link.");
 
     const html = renderSite(makeSite());
-    assert(!/<link\b/i.test(html), "Não deve haver <link> externo.");
-    assert(!/<script\b/i.test(html), "Não deve haver <script> no site.");
+    assert(!/<script(?![^>]*type="application\/ld\+json")/i.test(html), "Só é permitido JSON-LD como script no site.");
+    assert(!/<script[^>]+src=/i.test(html), "Sem agente ativo, nenhum script externo deve ser carregado.");
     assert(!/@import/i.test(html), "CSS não deve usar @import.");
-    assert(!/url\(\s*['"]?https?:/i.test(html), "CSS não deve carregar recursos remotos.");
-    assert(!html.includes("fonts.googleapis") && !html.includes("fonts.gstatic"));
+    assert(!/url\(\s*['"]?https?:/i.test(html), "CSS deve carregar as fontes apenas pelo <link> permitido.");
+    assert(html.includes("https://fonts.googleapis.com/css2?family=Cormorant+Garamond"), "As fontes editoriais podem usar o Google Fonts.");
+    assert(html.includes("https://fonts.gstatic.com"), "O preconnect de fontes é permitido.");
   });
 
   test("CSS editorial garante movimento reduzido, foco, âncoras e contenção responsiva", () => {

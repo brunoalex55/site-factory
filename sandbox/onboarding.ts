@@ -87,16 +87,16 @@ export async function handleSetup(request: Request, deps: Deps, db: Db): Promise
       return error(e instanceof Error ? e.message : "Não foi possível cifrar o segredo do Google.", 400);
     }
   }
+  const now = Date.now();
 
   const id = randomId("adm_");
-  const now = Date.now();
   const statements: [string, ...(string | number | null)[]][] = [
     [
-      `INSERT INTO admins (id, email, name, role, pass_hash, pass_salt, pass_iterations, google_sub, created_at, updated_at)
-       SELECT ?, ?, ?, 'admin', ?, ?, ?, NULL, ?, ?
+      `INSERT INTO admins (id, email, name, role, auth_method, pass_hash, pass_salt, pass_iterations, google_sub, created_at, updated_at)
+       SELECT ?, ?, ?, 'admin', ?, ?, ?, ?, NULL, ?, ?
        WHERE NOT EXISTS (SELECT 1 FROM admins)
        RETURNING id`,
-      id, email, name, hash, salt, iterations, now, now,
+      id, email, name, mode, hash, salt, iterations, now, now,
     ],
   ];
   if (google && encryptedGoogleSecret) {
@@ -106,6 +106,10 @@ export async function handleSetup(request: Request, deps: Deps, db: Db): Promise
       ["INSERT INTO settings (key, value, updated_at) VALUES ('google_enabled', '1', ?)", now],
     );
   }
+  statements.push([
+    "INSERT INTO settings (key, value, updated_at) VALUES ('auth_mode', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+    mode, now,
+  ]);
 
   let results: Record<string, unknown>[][];
   try {

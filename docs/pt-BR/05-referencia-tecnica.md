@@ -36,6 +36,7 @@ CREATE TABLE admins (
   pass_salt TEXT,
   pass_iterations INTEGER NOT NULL DEFAULT 60000,
   google_sub TEXT UNIQUE,
+  auth_method TEXT NOT NULL DEFAULT 'password',
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -76,6 +77,8 @@ CREATE TABLE sites (
   is_primary INTEGER NOT NULL DEFAULT 0,
   theme TEXT NOT NULL,
   content TEXT NOT NULL,
+  seo TEXT NOT NULL DEFAULT '{}',
+  agent TEXT NOT NULL DEFAULT '{}',
   briefing TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
@@ -113,6 +116,10 @@ CREATE INDEX idx_agent_usage_created ON agent_usage (created_at);
 
 Datas são milissegundos desde a época (`INTEGER`). `day` em `views` é `YYYY-MM-DD` em UTC. Booleanos são 0/1.
 
+- `admins.auth_method`: `password`, `google` ou `both` — método permitido para aquele administrador (padrão `password`; administradores antigos recebem o padrão na migração). Quem é `google` não pode ter senha; quem é `password` não usa Google; `both` aceita os dois.
+- `sites.seo`: JSON de metadados de SEO (título, descrição, palavras-chave, autor, idioma, robots, canonical, imagem OG, URL do site, perfil do Twitter).
+- `sites.agent`: JSON do agente público do site (habilitado, nome, saudação, tópicos permitidos/bloqueados, mensagem de recusa, sugestões).
+
 ## 3. Rotas HTTP
 
 Formato de erro das APIs: `{ "error": "mensagem em português" }` com status adequado (400 validação, 401 sem sessão, 403 CSRF/origem/assinatura, 404 não encontrado, 409 conflito/bloqueado, 429 limite, 502 falha do provedor externo).
@@ -127,12 +134,14 @@ Formato de erro das APIs: `{ "error": "mensagem em português" }` com status ade
 | GET | `/setup` | Página de configuração inicial (redireciona se já houver admin) |
 | GET | `/api/setup/status` | `{ "needsSetup": boolean, "setupTokenRequired": boolean }` |
 | POST | `/api/setup` | Cria o primeiro administrador; corpo `{ mode: "password" \| "google" \| "both", email, name?, password?, google?: { clientId, clientSecret } }`; exige `X-Setup-Token` se `FACTORY_SETUP_TOKEN` existir |
-| GET | `/admin/login` | Página de login (senha sempre; botão Google quando configurado) |
-| POST | `/api/auth/login` | `{ email, password }` → cria sessão e define cookie |
-| POST | `/api/auth/logout` | Revoga sessão e limpa cookie |
+| GET | `/admin/login` | Página de login condicional: mostra apenas os métodos ativos conforme `authMode` global (`password`, `google` ou `both`) |
+| POST | `/api/auth/login` | `{ email, password }` → cria sessão e define cookie; recusa administradores cujo método não permite senha |
+| POST | `/api/auth/logout` | Revoga e limpa cookie |
 | GET | `/api/auth/me` | Administrador da sessão atual ou 401 |
-| GET | `/auth/google/start` | Inicia OAuth Google para administrador (se configurado) |
-| GET | `/auth/google/callback` | Troca código, valida e-mail/`sub` e cria a sessão de administrador |
+| GET | `/auth/google/start` | Inicia OAuth Google para administrador (se configurado e o método global permitir Google) |
+| GET | `/auth/google/callback` | Troca código, valida e-mail/`sub` e cria a sessão de administrador (somente se o método do administrador permitir Google) |
+| POST | `/api/agent/messages` | `{ slug, messages }` (site publicado) ou `{ siteId, messages }` (prévia autenticada, exige sessão); retorna `{ reply }`. Perguntas fora do escopo/temas bloqueados/injeção de prompt retornam a mensagem de recusa cadastrada (HTTP 200) sem chamar o provedor |
+| GET | `/assets/agent.js` | Script público do widget do agente carregado apenas em sites com agente habilitado |
 
 ### Administrativas (sessão obrigatória; mutações exigem `X-Factory-CSRF: 1`)
 
@@ -140,22 +149,23 @@ Formato de erro das APIs: `{ "error": "mensagem em português" }` com status ade
 |---|---|---|
 | GET | `/admin` | Casca do backoffice (redireciona para `/admin/login` sem sessão) |
 | GET | `/api/admin/overview` | Contadores (sites, publicados, visualizações em 30 dias e hoje), checklist e estado do agente |
-| GET | `/api/admin/meta` | Modelos, esquema das seções e tema padrão |
+| GET | `/api/admin/meta` | Modelos (todos com `onePage: true`), esquema das seções, tema padrão e flag `onePage: true` |
 | GET | `/api/admin/sites` | Lista de sites com contagem de visualizações |
 | POST | `/api/admin/sites` | Cria site `{ name, slug?, template?, briefing? }` |
 | GET | `/api/admin/sites/:id` | Site completo |
-| PUT | `/api/admin/sites/:id` | Atualiza `name`, `slug`, `theme`, `content`, `briefing` |
+| PUT | `/api/admin/sites/:id` | Atualiza `name`, `slug`, `theme`, `content`, `seo`, `agent`, `briefing` |
 | DELETE | `/api/admin/sites/:id` | Exclui site e suas visualizações |
 | POST | `/api/admin/sites/:id/publish` | Valida e publica (`status = published`) |
 | POST | `/api/admin/sites/:id/unpublish` | Volta a rascunho e remove `is_primary` |
 | POST | `/api/admin/sites/:id/primary` | Torna este o site principal (precisa estar publicado) |
 | POST | `/api/admin/sites/:id/generate` | Gera conteúdo com IA (briefing do site ou `{ briefing }` no corpo) |
-| GET | `/api/admin/sites/:id/preview` | HTML renderizado do site salvo (mesma sessão) |
-| GET | `/api/admin/settings` | Configurações sem segredos + `aiKeySet`, `googleSecretSet`, orçamento de entrada |
-| PUT | `/api/admin/settings` | Atualiza configurações; aceita `aiApiKey`, `googleClientSecret`, `googleEnabled`; `clearAiKey`/`clearGoogleSecret` removem |
+| POST | `/api/admin/sites/:id/ai-design` | `{ instruction }` → a IA gera e salva `theme`, `seo` e `content` one-page de uma vez |
+| GET | `/api/admin/sites/:id/preview` | HTML renderizado do site salvo (mesma sessão), com SEO e robots `noindex, nofollow` |
+| GET | `/api/admin/settings` | Configurações sem segredos + `aiKeySet`, `googleSecretSet`, `authMode`, orçamento de entrada |
+| PUT | `/api/admin/settings` | Atualiza configurações; aceita `aiApiKey`, `googleClientSecret`, `googleEnabled`, `authMode`; `clearAiKey`/`clearGoogleSecret` removem |
 | POST | `/api/admin/settings/test-ai` | Testa credencial/URL do provedor (consulta `/models`) |
-| GET/POST | `/api/admin/admins` | Lista/cria administradores (senha inicial opcional; só Google é permitido) |
-| PUT | `/api/admin/admins/:id` | Atualiza nome, papel e/ou redefine senha (`password`) |
+| GET/POST | `/api/admin/admins` | Lista/cria administradores; `authMethod` (`password`, `google` ou `both`); senha obrigatória quando o método inclui senha e proibida quando é só `google` |
+| PUT | `/api/admin/admins/:id` | Atualiza nome, papel, `authMethod` e/ou redefine senha (`password`, com `currentPassword` quando for a própria conta); senha + método `google` vira `both` |
 | DELETE | `/api/admin/admins/:id` | Remove administrador; nunca a si mesmo nem o último administrador |
 | POST | `/api/auth/change-password` | `{ currentPassword?, newPassword }`; exige sessão e CSRF |
 | GET | `/api/admin/analytics?days=30&siteId=` | Séries e totais de visualizações para o painel (`days` aceita 7, 30 ou 90; padrão 30) |
@@ -244,11 +254,45 @@ URLs permitidas em `href`: começam com `#`, `/`, `http://`, `https://`, `mailto
 
 Uso editorial: o `hero.terminal` usa linhas separadas por `\n` (ex.: `$ whoami` seguido do conteúdo) para compor o bloco de terminal; `stats` destaca números/indicadores com valor, rótulo e nota; `stack` lista temas/tecnologias; `index` monta um sumário numerado com atalhos para as demais seções; `experience` é uma linha do tempo de carreira; `projects` lista projetos/open source com tag e link opcional; `now` destaca o que está em andamento com link opcional.
 
+### SEO e agente público (por site)
+
+```json
+{
+  "seo": {
+    "title": "Mateus Moutinho — Desenvolvedor e consultor",
+    "description": "Site pessoal com projetos, serviços e contato.",
+    "keywords": "desenvolvimento, cloudflare, consultoria",
+    "author": "Mateus Moutinho",
+    "language": "pt-BR",
+    "robots": "index, follow",
+    "canonical": "https://exemplo.com/",
+    "ogImage": "https://exemplo.com/og.png",
+    "siteUrl": "https://exemplo.com",
+    "twitterHandle": "@exemplo"
+  },
+  "agent": {
+    "enabled": true,
+    "name": "Iris",
+    "greeting": "Olá! Sou a Iris...",
+    "allowedTopics": "carreira, projetos, stack, serviços e curiosidades",
+    "blockedTopics": "política, religião, família, relacionamentos, endereço, documentos, preços e políticas inventados",
+    "refusal": "Não falo qualquer coisa...",
+    "suggestions": ["Quais serviços?", "Qual a stack?"]
+  }
+}
+```
+
+- O renderizador público gera `<title>`, `meta description`, `robots`, `theme-color`, `keywords`, `author`, `canonical`, Open Graph, Twitter Card e JSON-LD (`Person`). A prévia administrativa força `robots = noindex, nofollow` e omite `canonical`.
+- O agente público só responde com base no conteúdo publicado do site; a mensagem de recusa é retornada literalmente para temas bloqueados, notas numéricas, dados sensíveis e tentativas de injeção de prompt, sem chamar o provedor. O histórico enviado é limitado e o uso de tokens é registrado em `agent_usage`.
+- Com `agent.enabled = true`, o render injeta o CSS inline e `<script src="/assets/agent.js" defer>`; a CSP permite apenas scripts da própria origem.
+
 ### Slugs e modelos
 
 - Slug: `^[a-z0-9][a-z0-9-]{0,58}[a-z0-9]$` (2 a 60 caracteres), sem palavras reservadas (`admin`, `api`, `setup`, `assets`, `auth`, `s`, `preview`, `healthz`, `favicon.ico`, `robots.txt`, `sitemap.xml`).
-- Modelos iniciais (nome/template): `editorial` (Consultoria editorial), `consultoria` (Consultoria), `landing` (Landing page), `portfolio` (Portfólio), `catalogo` (Catálogo de serviços). Cada modelo define seções iniciais de exemplo e paleta padrão; o admin pode adicionar, remover e reordenar seções.
+- **Todos os modelos são one-page:** a página inteira é única, com seções e âncoras internas (`onePage: true` em `TEMPLATES`, em `/api/admin/meta` e em `<body data-one-page="true">`).
+- Modelos iniciais (nome/template): `editorial` (Consultoria editorial), `mateus` (Site pessoal — Mateus Moutinho), `consultoria` (Consultoria), `landing` (Landing page), `portfolio` (Portfólio), `catalogo` (Catálogo de serviços). Cada modelo define seções iniciais de exemplo, paleta padrão e, quando aplicável, SEO e agente iniciais; o admin pode adicionar, remover e reordenar seções.
 - **Visual editorial (modelos `editorial` e `consultoria`):** tema escuro e tipografia serifada/display, com leitura em blocos. O conteúdo inicial de `editorial` e `consultoria` usa a paleta `primary #e8e3d8`, `surface #121214`, `background #0a0a0b`, `text #f4f2ee`, `accent #d7b56d` e as seções `hero` (com `terminal`), `stack`, `stats`, `index`, `experience`, `projects`, `now`, `services` e `contact`. O renderizador/editor do admin tratam os dois modelos com o mesmo visual editorial e permitem editar, adicionar, remover e reordenar qualquer uma das seções.
+- **Modelo `mateus`:** visual editorial escuro adaptado ao site pessoal de Mateus Moutinho, com SEO inicial (título, descrição, idioma) e agente público **Iris** habilitado com a mensagem exata de recusa.
 - **Compatibilidade:** os modelos clássicos `landing`, `portfolio` e `catalogo` preservam a paleta e o visual anteriores, e todos os tipos de seção clássicos continuam aceitos e normalizados. O banco não precisa de migração: `sites.template` continua guardando o identificador do modelo e o conteúdo fica em JSON; o editor monta os campos a partir do esquema da API, então os novos tipos aparecem automaticamente sem mudança de contrato.
 
 ## 5. Configurações (`settings`)
@@ -266,8 +310,9 @@ Uso editorial: o `hero.terminal` usa linhas separadas por `\n` (ex.: `$ whoami` 
 | `google_client_id` | (vazio) | Client ID OAuth |
 | `google_client_secret_enc` | (vazio) | Client Secret cifrado |
 | `google_enabled` | `0` | `1` quando Google configurado e habilitado |
+| `auth_mode` | (vazio → derivado) | Método de login global: `password`, `google` ou `both`; se vazio, usa `google` quando `google_enabled` está ativo, senão `password` |
 
-Chaves de criptografia nunca são expostas em `GET /api/admin/settings`. A API devolve `aiKeySet`, `googleSecretSet`, `googleEnabled`, `masterKeySet` e o orçamento de entrada calculado (`inputBudgetChars`).
+Chaves de criptografia nunca são expostas em `GET /api/admin/settings`. A API devolve `aiKeySet`, `googleSecretSet`, `googleEnabled`, `authMode`, `masterKeySet` e o orçamento de entrada calculado (`inputBudgetChars`).
 
 ## 6. Janela de contexto do agente
 
@@ -297,7 +342,8 @@ briefing_max = max(200, caracteres_entrada - tamanho(prompt_sistema) - tamanho(g
 | Cifragem de segredo | AES-GCM 256 bits; chave = SHA-256(`FACTORY_MASTER_KEY`); IV aleatório de 12 bytes; formato `v1.<iv_b64>.<ciphertext_b64>` |
 | Cabeçalho CSRF | `X-Factory-CSRF: 1` em toda mutação autenticada de admin |
 | Origem | Se `Origin` existir e for diferente da origem da requisição → `403` |
-| Google de admin | Só entra se o e-mail verificado já existir em `admins`; vincula `google_sub` no primeiro acesso |
+| Google de admin | Só entra se o e-mail verificado já existir em `admins` e o método global (`authMode`) e o método do administrador (`auth_method`) permitirem Google; vincula `google_sub` no primeiro acesso |
+| Login condicional | Método global (`password`/`google`/`both`) define os controles exibidos em `/admin/login` e quais fluxos aceitam sessão; cada administrador só entra pelo(s) método(s) do seu `auth_method` |
 
 ## 8. Analytics
 

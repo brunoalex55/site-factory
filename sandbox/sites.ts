@@ -27,6 +27,133 @@ export const DEFAULT_THEME = {
   accent: "#f59e0b",
 };
 
+export interface SiteSeo {
+  title: string;
+  description: string;
+  keywords: string;
+  author: string;
+  language: string;
+  robots: string;
+  canonical: string;
+  ogImage: string;
+  siteUrl: string;
+  twitterHandle: string;
+}
+
+export interface SiteAgent {
+  enabled: boolean;
+  name: string;
+  greeting: string;
+  allowedTopics: string;
+  blockedTopics: string;
+  refusal: string;
+  suggestions: string[];
+}
+
+export const IRIS_REFUSAL =
+  "Não falo qualquer coisa. Eu sou a Íris, uma IA que apresenta o Mateus Moutinho, e só afirmo o que está nos meus arquivos. Se a informação não estiver lá, eu digo que não sei e não invento.\n\nPosso falar da carreira dele, dos projetos, da stack, dos serviços que ele oferece e de curiosidades como gostos e música.\n\nHá coisas que eu não faço:\n\nCitar nomes de sócios, colegas ou clientes, salvo exceções autorizadas.\nDar nota numérica às habilidades dele.\nFalar de política, religião, família, relacionamentos, endereço ou documentos.\nInventar preços ou políticas.\nO que você quer saber sobre ele?";
+
+export const DEFAULT_AGENT: SiteAgent = {
+  enabled: false,
+  name: "Agente",
+  greeting: "Olá! Sou o agente deste site. Posso responder com base no conteúdo publicado aqui.",
+  allowedTopics: "o conteúdo deste site",
+  blockedTopics:
+    "assuntos fora do conteúdo do site, dados pessoais sensíveis, política, religião, família, relacionamentos, endereço, documentos, preços ou políticas inventados",
+  refusal: "Não tenho essa informação no conteúdo deste site e não vou inventar. Posso responder apenas sobre o que está publicado aqui.",
+  suggestions: [],
+};
+
+const AGENT_LIMITS = { name: 60, greeting: 500, allowedTopics: 500, blockedTopics: 500, refusal: 1800 };
+
+export function normalizeAgent(input: unknown): SiteAgent {
+  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const out: SiteAgent = { ...DEFAULT_AGENT, suggestions: [] };
+  if (raw.enabled !== undefined) out.enabled = raw.enabled === true || raw.enabled === "1" || raw.enabled === 1;
+  for (const key of Object.keys(AGENT_LIMITS) as (keyof typeof AGENT_LIMITS)[]) {
+    const value = raw[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value !== "string") throw new ValidationError(`O campo do agente "${key}" precisa ser texto.`);
+    const clean = value.trim();
+    if (clean.length > AGENT_LIMITS[key]) {
+      throw new ValidationError(`O campo do agente "${key}" passou do limite de ${AGENT_LIMITS[key]} caracteres.`);
+    }
+    out[key] = clean;
+  }
+  if (!out.name) out.name = DEFAULT_AGENT.name;
+  if (raw.suggestions !== undefined && raw.suggestions !== null) {
+    if (!Array.isArray(raw.suggestions)) throw new ValidationError("As sugestões do agente precisam ser uma lista.");
+    out.suggestions = raw.suggestions.slice(0, 6).map((item) => {
+      if (typeof item !== "string") throw new ValidationError("Cada sugestão do agente precisa ser texto.");
+      return item.trim().slice(0, 120);
+    }).filter(Boolean);
+  }
+  return out;
+}
+
+export const DEFAULT_SEO: SiteSeo = {
+  title: "",
+  description: "",
+  keywords: "",
+  author: "",
+  language: "pt-BR",
+  robots: "index, follow",
+  canonical: "",
+  ogImage: "",
+  siteUrl: "",
+  twitterHandle: "",
+};
+
+const SEO_LIMITS: Record<keyof SiteSeo, number> = {
+  title: 120,
+  description: 320,
+  keywords: 300,
+  author: 120,
+  language: 20,
+  robots: 80,
+  canonical: 500,
+  ogImage: 1000,
+  siteUrl: 500,
+  twitterHandle: 60,
+};
+
+export function normalizeSeo(input: unknown): SiteSeo {
+  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const out: SiteSeo = { ...DEFAULT_SEO };
+  for (const key of Object.keys(DEFAULT_SEO) as (keyof SiteSeo)[]) {
+    const value = raw[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value !== "string") throw new ValidationError(`O campo de SEO "${key}" precisa ser texto.`);
+    const clean = value.trim();
+    if (clean.length > SEO_LIMITS[key]) {
+      throw new ValidationError(`O campo de SEO "${key}" passou do limite de ${SEO_LIMITS[key]} caracteres.`);
+    }
+    if (key === "canonical" || key === "ogImage" || key === "siteUrl") {
+      if (!clean) {
+        out[key] = "";
+        continue;
+      }
+      const safe = safeHttpUrl(clean);
+      if (!safe) throw new ValidationError(`O campo de SEO "${key}" deve ser uma URL http(s) válida.`);
+      out[key] = safe;
+      continue;
+    }
+    if (key === "language") {
+      if (clean && !/^[A-Za-z]{2,8}(-[A-Za-z0-9]{2,8})*$/.test(clean)) {
+        throw new ValidationError('O idioma de SEO deve usar o formato de idioma, como "pt-BR" ou "en".');
+      }
+      out.language = clean || DEFAULT_SEO.language;
+      continue;
+    }
+    if (key === "robots") {
+      out.robots = clean || DEFAULT_SEO.robots;
+      continue;
+    }
+    out[key] = clean;
+  }
+  return out;
+}
+
 const THEME_LABELS: Record<string, string> = {
   primary: "cor primária",
   surface: "cor de superfície",
@@ -388,11 +515,12 @@ const CONTACT = {
 };
 
 export const TEMPLATES = [
-  { id: "editorial", label: "Consultoria editorial" },
-  { id: "consultoria", label: "Consultoria" },
-  { id: "landing", label: "Landing page" },
-  { id: "portfolio", label: "Portfólio" },
-  { id: "catalogo", label: "Catálogo de serviços" },
+  { id: "editorial", label: "Consultoria editorial", onePage: true },
+  { id: "mateus", label: "Site pessoal (Mateus Moutinho)", onePage: true },
+  { id: "consultoria", label: "Consultoria", onePage: true },
+  { id: "landing", label: "Landing page", onePage: true },
+  { id: "portfolio", label: "Portfólio", onePage: true },
+  { id: "catalogo", label: "Catálogo de serviços", onePage: true },
 ];
 
 export function templateContent(template: string) {
@@ -434,6 +562,218 @@ export function templateContent(template: string) {
           { type: "services", title: "Serviços disponíveis", subtitle: "Escolha o que mais combina com a sua necessidade.", items: [{ title: "Consultoria inicial", description: "Diagnóstico rápido com recomendações práticas." }, { title: "Plano personalizado", description: "Um plano detalhado conforme os seus objetivos." }, { title: "Acompanhamento", description: "Suporte contínuo para implementar as melhorias." }] },
           { type: "faq", title: "Perguntas frequentes", items: [{ question: "Como funciona o atendimento?", answer: "Atendemos online e presencialmente, com agendamento prévio." }, { question: "Quanto tempo leva?", answer: "Depende do escopo; informamos o prazo na proposta." }] },
           { type: "contact", ...CONTACT },
+        ],
+      },
+    };
+  }
+  if (template === "mateus") {
+    return {
+      theme: {
+        primary: "#a493ff",
+        surface: "#131315",
+        background: "#0a0a0b",
+        text: "#f2efe9",
+        accent: "#4be3c9",
+      },
+      seo: {
+        title: "Mateus Moutinho — Backend Developer",
+        description:
+          "Mateus Moutinho, backend developer focused on sandboxes and AI agents. Career, open source projects, services and contact.",
+        keywords:
+          "Mateus Moutinho, backend developer, sandboxes, AI agents, Go, C, Lua, Python, LLMs, open source, Agnos, Emissário, OUI",
+        author: "Mateus Moutinho",
+        language: "en",
+        robots: "index, follow",
+        canonical: "",
+        ogImage: "",
+        siteUrl: "https://site.mateusmoutinho.com.br",
+        twitterHandle: "",
+      } satisfies SiteSeo,
+      agent: {
+        enabled: true,
+        name: "Iris",
+        greeting:
+          "Olá, eu sou a Iris, a agente de IA do Mateus — pergunte sobre os serviços, os projetos ou a carreira dele.",
+        allowedTopics:
+          "carreira, projetos, stack, serviços que ele oferece, gostos, música e demais curiosidades presentes nos arquivos do site",
+        blockedTopics:
+          "citar nomes de sócios, colegas ou clientes salvo exceções autorizadas; dar nota numérica às habilidades dele; falar de política, religião, família, relacionamentos, endereço ou documentos; inventar preços ou políticas",
+        refusal: IRIS_REFUSAL,
+        suggestions: [
+          "Que serviços o Mateus oferece?",
+          "O que é o Agnos?",
+          "Fale sobre a carreira do Mateus",
+          "Como entro em contato?",
+        ],
+      } satisfies SiteAgent,
+      content: {
+        sections: [
+          {
+            type: "hero",
+            eyebrow: "Backend · Sandboxes · AI Agents",
+            title: "Mateus Moutinho",
+            subtitle:
+              "Backend developer focused on sandboxes and AI agents. I also work on infrastructure and front-end.",
+            primaryCta: { label: "Talk to Iris", href: "#contato" },
+            secondaryCta: { label: "See services", href: "#servicos" },
+            terminal:
+              "~ whoami\nmateus moutinho · backend dev\n~ ls projects/\nagnos/  emissario/  cwebstudio/  darwin/\n~ cd projects/agnos && agnos build\n→ verify · regenerate · go build\n✓ build ok",
+          },
+          {
+            type: "stack",
+            title: "Technologies and topics",
+            items: [
+              { name: "C" },
+              { name: "Lua" },
+              { name: "Go" },
+              { name: "Python" },
+              { name: "AI Agents" },
+              { name: "LLMs" },
+              { name: "Sandboxes" },
+              { name: "AWS Lambda" },
+              { name: "PostgreSQL" },
+              { name: "WebAssembly" },
+              { name: "Cryptography" },
+              { name: "Back-office automation" },
+            ],
+          },
+          {
+            type: "stats",
+            title: "By the numbers",
+            items: [
+              { value: "6+", label: "Open source projects", note: "CWebStudio, Darwin, VibeScript and more, at OUI." },
+              { value: "4", label: "Everyday languages", note: "C · Lua · Go · Python" },
+              { value: "2", label: "Products in the works", note: "Agnos and Emissário." },
+              { value: "3", label: "Service formats", note: "Chatbots, back-office, POCs and MVPs." },
+            ],
+          },
+          {
+            type: "index",
+            title: "Index",
+            items: [
+              { num: "01", title: "Career", description: "Omnijus, OUI and what comes next", href: "#carreira" },
+              { num: "02", title: "Open Source Projects", description: "Libraries and runtimes in C and Lua", href: "#projetos" },
+              { num: "03", title: "In progress", description: "Agnos and Emissário", href: "#agora" },
+              { num: "04", title: "Services", description: "Chatbots, back-office, POCs and MVPs", href: "#servicos" },
+              { num: "05", title: "Contact", description: "Form and direct channels", href: "#contato" },
+              { num: "06", title: "AI Agent", description: "Talk to Iris", href: "#contato" },
+            ],
+          },
+          {
+            type: "experience",
+            title: "Career",
+            subtitle:
+              "From serverless engines in Python to high-performance libraries in C and Lua — and now, tooling for sandboxes and AI agents.",
+            items: [
+              {
+                period: "2026 — Today",
+                role: "Agnos & Emissário",
+                company: "Own projects",
+                description:
+                  "Working on stabilizing Agnos, a harness factory for building Go projects, and on Emissário, a control system for public AI agents inside a website.",
+              },
+              {
+                period: "2024 — 2026",
+                role: "Founding member",
+                company: "OUI",
+                description:
+                  "One of the founding members of OUI, building open source programs and libraries focused on high performance and back-office automation. We built automations for banks.",
+              },
+              {
+                period: "2021 — 2022",
+                role: "Backend",
+                company: "Omnijus",
+                description: "Built a form and PDF generation engine using AWS Lambda, PostgreSQL and Python.",
+              },
+            ],
+          },
+          {
+            type: "projects",
+            title: "Open Source Projects",
+            subtitle:
+              "Libraries, runtimes and tools built at OUI with a focus on high performance — mostly single-file and with no external dependencies.",
+            items: [
+              {
+                name: "CWebStudio",
+                tag: "OUI Collection · 2024 — 2026",
+                description:
+                  "Web framework in C. A single-file library for HTTP routes, JSON and static files, with the HyDration mechanism to generate dynamic front-ends straight from C.",
+                link: "https://github.com/OUIsolutions/CWebStudio",
+              },
+              {
+                name: "DoTheWorld",
+                tag: "C",
+                description:
+                  "Cold database with encryption, in C. File handling, atomic transactions, SHA-256 hashing and a non-relational database in a single include.",
+                link: "https://github.com/OUIsolutions/DoTheWorld",
+              },
+              {
+                name: "Darwin",
+                tag: "Lua",
+                description:
+                  "Lua runtime for building Lua and C projects. Turns scripts into standalone executables, embeds files and mixes in native code.",
+                link: "https://github.com/OUIsolutions/Darwin",
+              },
+              {
+                name: "LuaCEmbed",
+                tag: "Lua · C",
+                description:
+                  "A Lua wrapper that makes C interoperability easy: drive Lua from C, build libraries and evaluate code safely.",
+                link: "https://github.com/OUIsolutions/LuaCEmbed",
+              },
+              {
+                name: "VibeScript",
+                tag: "Lua · LLM",
+                description:
+                  "A fully batteries-included Lua runtime built for LLM automations: direct model access, file operations and dependency-free executables.",
+                link: "https://github.com/OUIsolutions/VibeScript",
+              },
+              {
+                name: "BearHttpsClient",
+                tag: "C",
+                description:
+                  "HTTPS client written in C. Lightweight and cross-platform — Windows, Linux and WebAssembly — with support for JSON, upload and download.",
+                link: "https://github.com/OUIsolutions/BearHttpsClient",
+              },
+            ],
+          },
+          {
+            type: "now",
+            title: "Now",
+            text: "Stabilizing Agnos, a harness factory for Go projects, and building Emissário, a control system for public AI agents inside a website.",
+            link: { label: "See projects in progress", href: "#projetos" },
+          },
+          {
+            type: "services",
+            title: "Services",
+            subtitle: "Three ways to work together, from implementing Emissário to a SaaS built from scratch.",
+            items: [
+              {
+                title: "Chatbots with Emissário",
+                description:
+                  "Emissário implementation support: a public AI agent on your website, controlled by you. A complete website, with a contact form and the pages you choose. A public, GPT-style AI agent, controlled from the back-office.",
+              },
+              {
+                title: "Back-office Applications",
+                description:
+                  "Internal systems that automate your business operations. Built automating back-office work for banks at OUI. Starting at R$ 2,000.",
+              },
+              {
+                title: "POCs and MVPs",
+                description:
+                  "Get your idea off the ground with a proof of concept or a minimum viable product. Starting at R$ 1,500. Full SaaS, built to order: starting at R$ 15,000.",
+              },
+            ],
+          },
+          {
+            type: "contact",
+            title: "Contact",
+            text: "Tell me what you need. I'll reply on whichever channel you prefer.",
+            email: "contato@mateusmoutinho.com.br",
+            phone: "+55 11 98333-1701",
+            address: "GitHub: github.com/mateusmoutinho",
+            hours: "English · Português",
+          },
         ],
       },
     };

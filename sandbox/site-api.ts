@@ -1,7 +1,7 @@
 import type { Deps } from "../deps/index.ts";
 import type { Db } from "./db.ts";
 import { requireAdmin, requireAdminMutation } from "./api.ts";
-import { AgentError, generateSiteContent } from "./agent.ts";
+import { AgentError, answerPublicAgent, generateSiteContent, generateSiteDesign } from "./agent.ts";
 import { recordView } from "./analytics.ts";
 import { renderSite, renderSiteNotFound } from "./render.ts";
 import {
@@ -42,6 +42,7 @@ export function registerSiteApi(server: Deps["server"], deps: Deps, db: Db): voi
       templates: TEMPLATES,
       sections: SECTION_SCHEMAS,
       theme: DEFAULT_THEME,
+      onePage: true,
     });
   });
 
@@ -153,6 +154,28 @@ export function registerSiteApi(server: Deps["server"], deps: Deps, db: Db): voi
     }
   });
 
+  server.route("POST", "/api/admin/sites/:id/ai-design", async (request, params) => {
+    const guard = await requireAdminMutation(request, db);
+    if (!guard.ok) return guard.response;
+    const site = await getSiteById(db, params.id ?? "");
+    if (!site) return error("Site não encontrado.", 404);
+    const body = (await readJson<{ instruction?: unknown }>(request)) ?? {};
+    const instruction = typeof body.instruction === "string" ? body.instruction : "";
+    if (!instruction.trim()) return error("Descreva o que a IA deve criar ou ajustar no site.", 400);
+    try {
+      const design = await generateSiteDesign(deps, db, site, instruction);
+      const updated = await updateSite(db, site.id, {
+        theme: design.theme,
+        seo: design.seo,
+        content: design.content,
+      });
+      return json({ site: publicSite(updated) });
+    } catch (e) {
+      if (e instanceof AgentError) return error(e.message, e.status);
+      return error(messageFor(e), statusFor(e));
+    }
+  });
+
   server.route("GET", "/api/admin/sites/:id/preview", async (request, params) => {
     const guard = await requireAdmin(request, db);
     if (!guard.ok) return guard.response;
@@ -162,7 +185,35 @@ export function registerSiteApi(server: Deps["server"], deps: Deps, db: Db): voi
   });
 }
 
-export function registerPublicSites(server: Deps["server"], db: Db): void {
+export function registerPublicSites(server: Deps["server"], deps: Deps, db: Db): void {
+  server.route("POST", "/api/agent/messages", async (request) => {
+    const body = await readJson<Record<string, unknown>>(request);
+    if (!body) return error("Dados inválidos.", 400);
+    let site = null;
+    if (typeof body.siteId === "string" && body.siteId.trim()) {
+      const guard = await requireAdmin(request, db);
+      if (!guard.ok) return guard.response;
+      site = await getSiteById(db, body.siteId.trim());
+    } else {
+      const slug = typeof body.slug === "string" ? body.slug.trim() : "";
+      if (!slug || slug.length > 80) return error("Informe um site válido.", 400);
+      site = await getSiteBySlug(db, slug);
+      if (!site || site.status !== "published") return error("Site não encontrado ou não publicado.", 404);
+    }
+    if (!site) return error("Site não encontrado.", 404);
+    try {
+      const result = await answerPublicAgent(deps, db, {
+        site,
+        messages: body.messages,
+        message: body.message,
+      });
+      return json(result);
+    } catch (e) {
+      if (e instanceof AgentError) return error(e.message, e.status);
+      return error("Não foi possível falar com o agente público agora.", 502);
+    }
+  });
+
   server.route("GET", "/s/:slug", async (request, params) => {
     const site = await getSiteBySlug(db, params.slug ?? "");
     if (!site || site.status !== "published") {

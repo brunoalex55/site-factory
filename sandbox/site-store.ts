@@ -1,11 +1,17 @@
 import type { Db } from "./db.ts";
 import {
+  DEFAULT_AGENT,
+  DEFAULT_SEO,
   DEFAULT_THEME,
   TEMPLATES,
   ValidationError,
+  normalizeAgent,
   normalizeContent,
+  normalizeSeo,
   normalizeTheme,
   templateContent,
+  type SiteAgent,
+  type SiteSeo,
   validateSlug,
 } from "./sites.ts";
 
@@ -18,6 +24,8 @@ export interface SiteRow {
   is_primary: number;
   theme: string;
   content: string;
+  seo: string;
+  agent: string;
   briefing: string;
   created_at: number;
   updated_at: number;
@@ -34,6 +42,8 @@ export interface Site {
   isPrimary: boolean;
   theme: typeof DEFAULT_THEME;
   content: { sections: Record<string, unknown>[] };
+  seo: SiteSeo;
+  agent: SiteAgent;
   briefing: string;
   createdAt: number;
   updatedAt: number;
@@ -59,6 +69,20 @@ export function toSite(row: SiteRow): Site {
     isPrimary: Boolean(row.is_primary),
     theme: parsed(row.theme, { ...DEFAULT_THEME }),
     content: parsed(row.content, { sections: [] }),
+    seo: (() => {
+      try {
+        return normalizeSeo(parsed(row.seo, {}));
+      } catch {
+        return { ...DEFAULT_SEO };
+      }
+    })(),
+    agent: (() => {
+      try {
+        return normalizeAgent(parsed(row.agent, {}));
+      } catch {
+        return { ...DEFAULT_AGENT, suggestions: [] };
+      }
+    })(),
     briefing: row.briefing,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -77,6 +101,8 @@ export function publicSite(site: Site) {
     isPrimary: site.isPrimary,
     theme: site.theme,
     content: site.content,
+    seo: site.seo,
+    agent: site.agent,
     briefing: site.briefing,
     createdAt: site.createdAt,
     updatedAt: site.updatedAt,
@@ -142,13 +168,16 @@ export async function createSite(
   const template = templateId(input.template);
   const briefing = text(input.briefing, "o briefing", 4000);
   const initial = templateContent(template);
+  const initialSeo = normalizeSeo((initial as { seo?: unknown }).seo ?? {});
+  const initialAgent = normalizeAgent((initial as { agent?: unknown }).agent ?? {});
   const now = Date.now();
   const id = `site_${crypto.randomUUID()}`;
   try {
     await db.query(
-      `INSERT INTO sites (id, slug, name, template, status, is_primary, theme, content, briefing, created_at, updated_at, published_at)
-       VALUES (?, ?, ?, ?, 'draft', 0, ?, ?, ?, ?, ?, NULL)`,
-      id, slug, name, template, JSON.stringify(initial.theme), JSON.stringify(initial.content), briefing, now, now,
+      `INSERT INTO sites (id, slug, name, template, status, is_primary, theme, content, seo, agent, briefing, created_at, updated_at, published_at)
+       VALUES (?, ?, ?, ?, 'draft', 0, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+      id, slug, name, template, JSON.stringify(initial.theme), JSON.stringify(initial.content),
+      JSON.stringify(initialSeo), JSON.stringify(initialAgent), briefing, now, now,
     );
   } catch (e) {
     if (String(e).includes("UNIQUE")) throw new ValidationError("Este endereço já está em uso por outro site.");
@@ -172,6 +201,8 @@ export async function updateSite(db: Db, id: string, input: Record<string, unkno
   if (input.slug !== undefined) add("slug", validateSlug(input.slug));
   if (input.theme !== undefined) add("theme", JSON.stringify(normalizeTheme(input.theme)));
   if (input.content !== undefined) add("content", JSON.stringify(normalizeContent(input.content)));
+  if (input.seo !== undefined) add("seo", JSON.stringify(normalizeSeo(input.seo)));
+  if (input.agent !== undefined) add("agent", JSON.stringify(normalizeAgent(input.agent)));
   if (input.briefing !== undefined) add("briefing", text(input.briefing, "o briefing", 4000));
 
   if (assignments.length > 0) {

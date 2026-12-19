@@ -161,8 +161,15 @@ export function renderSetupPage(options: {
 
 export function renderLoginPage(options: {
   siteName: string;
-  googleEnabled: boolean;
+  authMode: "password" | "google" | "both";
 }): string {
+  const showPassword = options.authMode !== "google";
+  const showGoogle = options.authMode !== "password";
+  const intro = options.authMode === "google"
+    ? "Entre com sua conta Google autorizada para acessar o painel."
+    : options.authMode === "both"
+      ? "Use seu e-mail e senha ou sua conta Google para entrar."
+      : "Use seu e-mail e senha para entrar.";
   return layout({
     title: `Entrar — ${options.siteName}`,
     script: "login.js",
@@ -176,8 +183,8 @@ export function renderLoginPage(options: {
   <section class="card narrow">
     <span class="eyebrow">Painel administrativo</span>
     <h1>Entrar no painel</h1>
-    <p class="muted">Use seu e-mail e senha ou, se configurado, sua conta Google.</p>
-
+    <p class="muted">${intro}</p>
+    ${showPassword ? `
     <form id="loginForm" class="form" novalidate>
       <label class="field">
         <span>E-mail</span>
@@ -189,9 +196,8 @@ export function renderLoginPage(options: {
       </label>
       <div id="formError" class="alert alert-error" role="alert" hidden></div>
       <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Entrar</button>
-    </form>
-    ${options.googleEnabled ? `
-    <div class="divider"><span>ou</span></div>
+    </form>` : ""}
+    ${showGoogle ? `${showPassword ? `<div class="divider"><span>ou</span></div>` : ""}
     <a class="btn btn-ghost btn-block" href="/auth/google/start?purpose=admin">Entrar com Google</a>` : ""}
     <p class="hint center">Após 8 tentativas erradas, o acesso fica bloqueado temporariamente por 15 minutos.</p>
   </section>

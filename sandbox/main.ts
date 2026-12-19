@@ -1,11 +1,11 @@
 import type { Deps } from "../deps/index.ts";
-import { adminCount, getAdminSession, googleConfigured } from "./auth.ts";
+import { adminCount, getAdminSession } from "./auth.ts";
 import { registerApi } from "./api.ts";
 import { openDb } from "./db.ts";
 import { renderAdminPage, renderLanding, renderLoginPage, renderSetupPage } from "./pages.ts";
 import { setupStatus } from "./onboarding.ts";
 import { registerPublicSites, registerSiteApi, renderRootSite } from "./site-api.ts";
-import { readSettings } from "./settings.ts";
+import { effectiveAuthMode, readSettings } from "./settings.ts";
 import { html, redirect } from "./utils.ts";
 
 const NOINDEX = { "X-Robots-Tag": "noindex, nofollow" };
@@ -16,7 +16,7 @@ export default function main(deps: Deps) {
 
   registerApi(server, deps, db);
   registerSiteApi(server, deps, db);
-  registerPublicSites(server, db);
+  registerPublicSites(server, deps, db);
 
   server.route("GET", "/healthz", async () => {
     return Response.json({ ok: true, name: "site-factory" });
@@ -42,8 +42,7 @@ export default function main(deps: Deps) {
     if ((await adminCount(db)) === 0) return redirect("/setup");
     if (await getAdminSession(request, db)) return redirect("/admin");
     const settings = await readSettings(db);
-    const google = await googleConfigured(db);
-    return html(renderLoginPage({ siteName: settings.site_name, googleEnabled: google.enabled }), 200, NOINDEX);
+    return html(renderLoginPage({ siteName: settings.site_name, authMode: effectiveAuthMode(settings) }), 200, NOINDEX);
   });
 
   server.route("GET", "/admin", async (request) => {
