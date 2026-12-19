@@ -34,7 +34,7 @@ Publicar um site novo normalmente exige repetir várias etapas para cada projeto
 
 ### É
 
-- Uma **fábrica de sites baseada em seções** (hero, serviços, diferenciais, sobre, depoimentos, FAQ, chamada para ação, contato), combinadas em modelos como Consultoria, Landing page, Portfólio e Catálogo de serviços.
+- Uma **fábrica de sites baseada em seções** (hero, serviços, diferenciais, sobre, depoimentos, FAQ, chamada para ação, contato), combinadas em modelos como Consultoria editorial (visual escuro/serifado com indicadores, temas/tecnologias, índice, carreira/experiência, projetos/open source e agora/em andamento), Consultoria, Landing page, Portfólio e Catálogo de serviços.
 - Um **painel administrativo** em português, pensado para uma pessoa leiga, com modos padrão seguros e opções avançadas escondidas.
 - Um **ambiente único de produção** (multi-site lógico): todos os sites vivem no mesmo Worker e no mesmo banco, isolados por registro, slug e domínio.
 
@@ -53,7 +53,7 @@ Publicar um site novo normalmente exige repetir várias etapas para cada projeto
 | **Redoma** | Motor/template em TypeScript sobre o qual o Factory é construído. Não é um ambiente separado; é o código-base. |
 | **Site** | Registro com `slug`, nome, modelo, tema, conteúdo JSON, briefing e status (`draft` ou `published`). |
 | **Seção** | Bloco de conteúdo tipado (ex.: `hero`, `services`, `faq`) com campos validados. |
-| **Modelo (template)** | Conjunto inicial de seções e cores para um tipo de site (Consultoria, Landing, Portfólio, Catálogo). |
+| **Modelo (template)** | Conjunto inicial de seções e cores para um tipo de site (Consultoria editorial, Consultoria, Landing, Portfólio, Catálogo). |
 | **Tema** | Cores do site (primária, fundo, superfície, texto e destaque), validadas como hexadecimal. |
 | **Briefing** | Texto curto que descreve o negócio, usado pelo agente de IA para gerar ou regenerar o conteúdo. |
 | **Agente construtor** | Módulo do backoffice que chama um provedor compatível com OpenAI e devolve JSON validado nas seções permitidas. |
@@ -63,7 +63,7 @@ Publicar um site novo normalmente exige repetir várias etapas para cada projeto
 | **Publicado / rascunho** | `published` aparece para visitantes; `draft` só aparece na prévia do backoffice. |
 | **Analytics sem cookies** | Registro de visualização no banco: site, caminho, dia, país, dispositivo e referenciador; sem IP armazenado. |
 | **Chave mestra** | Segredo `FACTORY_MASTER_KEY` do Worker, usado para criptografar/descriptografar segredos guardados no banco (chave de IA, segredo do Google). |
-| **Assistente local** | Programa em Node executado no computador que abre `http://localhost:4321`, guia a configuração e publica. |
+| **Assistente local** | Programa em Node executado no computador que abre `http://localhost:4321`, guia a configuração e publica. Opcionalmente atua como **orquestrador de componentes Moljud**, publicando Chancela, task-manager, finance-manager e moljud-research como Workers separados. |
 | **Ambiente** | Onde uma parte do sistema roda: computador local (assistente/desenvolvimento), GitHub (código e deploy) e Cloudflare (produção). |
 
 ## 6. Pessoas e casos de uso
@@ -83,7 +83,7 @@ O sistema tem **um ambiente de produção com todos os sites** e ambientes de ap
 
 1. **Computador local:** assistente gráfico (`localhost:4321`) usado uma vez para configurar e publicar; `npm run dev` para desenvolvimento com dados locais separados.
 2. **GitHub (privado):** código-fonte, histórico, Secrets e GitHub Actions; cada push na `main` testa e publica.
-3. **Cloudflare (produção):** Worker `site-factory`, banco SQLite do Durable Object, painel `/admin` e todos os sites.
+3. **Cloudflare (produção):** Worker `site-factory`, banco SQLite do Durable Object, painel `/admin` e todos os sites; opcionalmente, outros Workers Moljud (Chancela e apps) publicados pelo orquestrador do assistente, cada um com URL, banco e secrets próprios.
 4. **Serviços externos:** provedor de IA (OpenAI, OpenRouter, Groq etc.) e Google (login opcional). Não guardam os dados do Factory além do que é enviado nas chamadas.
 
 Detalhes de acesso e endereços estão em [Produto e experiência](03-produto-e-experiencia.md) e [Implantação](04-implantacao-e-operacao.md).

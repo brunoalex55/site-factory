@@ -501,6 +501,10 @@ export interface ValidatedApply {
   setupPayload: SetupPayload;
   address: { kind: AddressKind; hostname: string; url: string; zoneId: string | null };
   confirmDomainReplace: boolean;
+  /** Componentes escolhidos e ordem de publicação (aditivo: payloads antigos ganham o preset mínimo). */
+  components: ComponentId[];
+  plan: OrchestrationPlan;
+  integrations: IntegrationInput;
 }
 
 export function validateApplyInput(
@@ -570,6 +574,17 @@ export function validateApplyInput(
   if (password !== null) setupPayload.password = password;
   if (google !== null) setupPayload.google = google;
 
+  // Plano e integrações são aditivos: sem `components`/`preset` o resultado é o
+  // mesmo de antes (Redoma + Site Factory), e as validações acima continuam
+  // com a mesma ordem e as mesmas mensagens.
+  const plan = planOrchestration({
+    components: input.components,
+    preset: input.preset,
+    productionName: context.productionName,
+    target,
+  });
+  const integrations = validateIntegrations(input, { components: plan.components, adminEmail: email });
+
   return {
     target,
     workerName,
@@ -585,6 +600,9 @@ export function validateApplyInput(
       zoneId: resolved.zone?.id ?? null,
     },
     confirmDomainReplace: input.confirmDomainReplace === true,
+    components: plan.components,
+    plan,
+    integrations,
   };
 }
 
@@ -830,4 +848,748 @@ export function friendlyDeployError(
         ? "Confira o token, o Account ID e o nome do Worker de sandbox, e tente novamente."
         : "Confira o token, o Account ID e se o projeto está com as dependências instaladas (npm install). Rode npm run test no projeto para ver erros de configuração.",
   };
+}
+
+// ---------------------------------------------------------------------------
+// Orquestrador configurável do ecossistema Moljud (Fase 5).
+//
+// Regras puras: catálogo de componentes, presets, plano de publicação,
+// integrações opcionais entre os Workers e checklist de passos manuais. Nada
+// aqui toca a rede ou o disco; `setup.ts` e o agente principal consomem estes
+// resultados. Cada componente é sempre um Worker separado: não existe monorepo
+// nem cópia de código entre eles.
+// ---------------------------------------------------------------------------
+
+export type ComponentId =
+  | "redoma"
+  | "site-factory"
+  | "chancela"
+  | "task-manager"
+  | "finance-manager"
+  | "moljud-research";
+
+export interface ComponentSecretDefinition {
+  name: string;
+  label: string;
+  required: boolean;
+}
+
+export interface ComponentDefinition {
+  id: ComponentId;
+  label: string;
+  description: string;
+  kind: "engine" | "worker";
+  /** URL .git do repositório remoto; null para Redoma e Site Factory (locais). */
+  repo: string | null;
+  branch: string | null;
+  /** Pasta relativa dentro de `.data/orchestrator`; null para local/engine. */
+  directory: string | null;
+  /** Nome base do Worker; null para o motor. */
+  workerName: string | null;
+  dependsOn: ComponentId[];
+  secrets: ComponentSecretDefinition[];
+  healthPath: string;
+  requiresR2: boolean;
+  manualSteps: string[];
+}
+
+export interface PresetDefinition {
+  id: string;
+  label: string;
+  description: string;
+  components: ComponentId[];
+}
+
+const COMPONENT_IDS: ComponentId[] = [
+  "redoma",
+  "site-factory",
+  "chancela",
+  "task-manager",
+  "finance-manager",
+  "moljud-research",
+];
+
+function isComponentId(value: string): value is ComponentId {
+  return (COMPONENT_IDS as string[]).includes(value);
+}
+
+type AppComponentId = "task-manager" | "finance-manager" | "moljud-research";
+
+function isAppComponentId(value: ComponentId): value is AppComponentId {
+  return value === "task-manager" || value === "finance-manager" || value === "moljud-research";
+}
+
+export const COMPONENT_CATALOG: ComponentDefinition[] = [
+  {
+    id: "redoma",
+    label: "Redoma (motor)",
+    description:
+      "Motor que executa o Worker: rotas, banco SQLite do Durable Object e arquivos estáticos. É a base de todos os componentes.",
+    kind: "engine",
+    repo: null,
+    branch: null,
+    directory: null,
+    workerName: null,
+    dependsOn: [],
+    secrets: [],
+    healthPath: "/healthz",
+    requiresR2: false,
+    manualSteps: [],
+  },
+  {
+    id: "site-factory",
+    label: "Site Factory",
+    description:
+      "Fábrica de sites dinâmicos com backoffice em /admin, agente de IA opcional e analytics sem cookies. Pode ser publicado sozinho.",
+    kind: "worker",
+    repo: null,
+    branch: null,
+    directory: null,
+    workerName: "site-factory",
+    dependsOn: ["redoma"],
+    secrets: [
+      { name: "FACTORY_MASTER_KEY", label: "Chave-mestra do Site Factory", required: true },
+      { name: "FACTORY_SETUP_TOKEN", label: "Token de configuração inicial", required: true },
+    ],
+    healthPath: "/healthz",
+    requiresR2: false,
+    manualSteps: [],
+  },
+  {
+    id: "chancela",
+    label: "Chancela",
+    description:
+      "Central de login (SSO) e cadastro de apps da Moljud. Exige credenciais Google e é a base de autenticação dos demais apps.",
+    kind: "worker",
+    repo: "https://github.com/Moljud-Open-Source/Chancela.git",
+    branch: "main",
+    directory: "chancela",
+    workerName: "chancela",
+    dependsOn: ["redoma"],
+    secrets: [
+      { name: "CHANCELA_INTERNAL_AUTH_TYPE", label: "Tipo de autenticação interna (google)", required: true },
+      { name: "CHANCELA_GOOGLE_CLIENT_ID", label: "Client ID do Google", required: true },
+      { name: "CHANCELA_GOOGLE_CLIENT_SECRET", label: "Client Secret do Google", required: true },
+      { name: "CHANCELA_FIRST_ROOT_EMAIL", label: "E-mail do administrador raiz", required: true },
+    ],
+    healthPath: "/healthz",
+    requiresR2: false,
+    manualSteps: [
+      "Criar as credenciais OAuth no Google Cloud para o Chancela (tipo Web) e cadastrar o redirect https://<endereço-do-chancela>/auth/google/callback.",
+      "Entrar no painel do Chancela com o e-mail raiz e cadastrar cada app da Moljud para gerar a credencial chk_….",
+    ],
+  },
+  {
+    id: "task-manager",
+    label: "Task Manager",
+    description: "Gestão de tarefas da Moljud com login pelo SSO do Chancela.",
+    kind: "worker",
+    repo: "https://github.com/Moljud-Open-Source/task-manager.git",
+    branch: "main",
+    directory: "task-manager",
+    workerName: "task-manager",
+    dependsOn: ["redoma", "chancela"],
+    secrets: [
+      { name: "CHANCELA_URL", label: "Endereço público do Chancela", required: true },
+      { name: "CHANCELA_API_KEY", label: "Credencial chk_… do app no Chancela", required: true },
+    ],
+    healthPath: "/healthz",
+    requiresR2: false,
+    manualSteps: [],
+  },
+  {
+    id: "finance-manager",
+    label: "Finance Manager",
+    description: "Gestão financeira da Moljud com login pelo SSO do Chancela e e-mails via Resend.",
+    kind: "worker",
+    repo: "https://github.com/Moljud-Open-Source/finance-manager.git",
+    branch: "main",
+    directory: "finance-manager",
+    workerName: "finance-manager",
+    dependsOn: ["redoma", "chancela"],
+    secrets: [
+      { name: "CHANCELA_URL", label: "Endereço público do Chancela", required: true },
+      { name: "CHANCELA_API_KEY", label: "Credencial chk_… do app no Chancela", required: true },
+      { name: "RESEND_API_KEY", label: "Chave da API do Resend (opcional)", required: false },
+    ],
+    healthPath: "/healthz",
+    requiresR2: false,
+    manualSteps: [],
+  },
+  {
+    id: "moljud-research",
+    label: "Moljud Research",
+    description:
+      "Pesquisa e arquivos da Moljud com login pelo SSO do Chancela e armazenamento no R2.",
+    kind: "worker",
+    repo: "https://github.com/Moljud-Open-Source/moljud-research.git",
+    branch: "main",
+    directory: "moljud-research",
+    workerName: "moljud-research",
+    dependsOn: ["redoma", "chancela"],
+    secrets: [
+      { name: "CHANCELA_URL", label: "Endereço público do Chancela", required: true },
+      { name: "CHANCELA_API_KEY", label: "Credencial chk_… do app no Chancela", required: true },
+    ],
+    healthPath: "/healthz",
+    requiresR2: true,
+    manualSteps: [
+      "Ativar o R2 na conta Cloudflare e criar o bucket research-files.",
+      "Conferir se o Worker do Moljud Research tem o binding FILES apontando para research-files.",
+    ],
+  },
+];
+
+export const COMPONENTS: Record<ComponentId, ComponentDefinition> = Object.fromEntries(
+  COMPONENT_CATALOG.map((component) => [component.id, component]),
+) as Record<ComponentId, ComponentDefinition>;
+
+export const ORCHESTRATION_PRESETS: PresetDefinition[] = [
+  {
+    id: "minimal",
+    label: "Somente Redoma + Site Factory",
+    description:
+      "Publica o Site Factory sozinho, sobre o motor Redoma. Não inclui login pelo Chancela nem os apps da Moljud.",
+    components: ["redoma", "site-factory"],
+  },
+  {
+    id: "consultancy",
+    label: "Site de consultoria + Chancela",
+    description:
+      "Publica o Site Factory e o Chancela, com login Google no Chancela para o painel administrativo.",
+    components: ["redoma", "site-factory", "chancela"],
+  },
+  {
+    id: "full",
+    label: "Stack completa da Moljud",
+    description:
+      "Publica o Site Factory, o Chancela e todos os apps que usam o SSO do Chancela: Task Manager, Finance Manager e Moljud Research.",
+    components: ["redoma", "site-factory", "chancela", "task-manager", "finance-manager", "moljud-research"],
+  },
+];
+
+const PRESET_ALIASES: Record<string, string> = {
+  minimal: "minimal",
+  minimo: "minimal",
+  "so-redoma": "minimal",
+  "somente-redoma": "minimal",
+  "somente-redoma-factory": "minimal",
+  "redoma-site-factory": "minimal",
+  "apenas-site-factory": "minimal",
+  "site-factory": "minimal",
+  consultancy: "consultancy",
+  consultoria: "consultancy",
+  "site-consultoria": "consultancy",
+  "site-de-consultoria": "consultancy",
+  "consultoria-editorial": "consultancy",
+  full: "full",
+  all: "full",
+  complete: "full",
+  completo: "full",
+  completa: "full",
+  stack: "full",
+  "stack-completa": "full",
+  "stack-completa-da-moljud": "full",
+  tudo: "full",
+};
+
+function normalizePresetId(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function resolvePreset(raw: unknown): PresetDefinition {
+  const text = typeof raw === "string" ? normalizePresetId(raw) : "";
+  const id = text ? PRESET_ALIASES[text] ?? text : "";
+  const preset = ORCHESTRATION_PRESETS.find((item) => item.id === id);
+  if (!preset) {
+    const received = typeof raw === "string" ? raw.trim() : String(raw);
+    throw new WizardError(
+      `Preset desconhecido: ${JSON.stringify(received)}. Escolha entre: minimal, consultancy ou full.`,
+      400,
+    );
+  }
+  return preset;
+}
+
+export type OrchestrationStepKind =
+  | "check"
+  | "clone"
+  | "install"
+  | "rename"
+  | "deploy"
+  | "secrets"
+  | "setup"
+  | "domain"
+  | "health";
+
+export interface OrchestrationStep {
+  /** Ex.: "redoma:check", "site-factory:deploy", "chancela:clone". */
+  key: string;
+  component: ComponentId;
+  kind: OrchestrationStepKind;
+  label: string;
+  /** Chaves de passos anteriores que precisam terminar antes deste. */
+  dependsOn: string[];
+}
+
+export interface OrchestrationPlan {
+  /** Em ordem topológica (Redoma primeiro; Chancela antes dos apps). */
+  components: ComponentId[];
+  presetId: string | null;
+  steps: OrchestrationStep[];
+  manualSteps: string[];
+}
+
+interface StepSpec {
+  kind: OrchestrationStepKind;
+  suffix: string;
+  label: string;
+}
+
+function stepSpecsFor(component: ComponentDefinition): StepSpec[] {
+  if (component.id === "redoma") {
+    return [{ kind: "check", suffix: "check", label: "Conferir o motor Redoma" }];
+  }
+  if (component.id === "site-factory") {
+    return [
+      { kind: "secrets", suffix: "secrets", label: "Gerar os segredos do Site Factory" },
+      { kind: "deploy", suffix: "deploy", label: "Publicar o Site Factory" },
+      { kind: "secrets", suffix: "worker-secrets", label: "Gravar os segredos no Site Factory" },
+      { kind: "setup", suffix: "setup", label: "Criar o administrador do Site Factory" },
+      { kind: "domain", suffix: "domain", label: "Preparar o endereço do Site Factory" },
+      { kind: "health", suffix: "health", label: "Conferir o Site Factory" },
+    ];
+  }
+  return [
+    { kind: "clone", suffix: "clone", label: `Obter o repositório ${component.label}` },
+    { kind: "install", suffix: "install", label: `Instalar dependências do ${component.label}` },
+    { kind: "rename", suffix: "rename", label: `Ajustar o nome do Worker ${component.label}` },
+    { kind: "deploy", suffix: "deploy", label: `Publicar o ${component.label}` },
+    { kind: "secrets", suffix: "secrets", label: `Gravar os segredos no ${component.label}` },
+    { kind: "health", suffix: "health", label: `Conferir o ${component.label}` },
+  ];
+}
+
+/** Ordem topológica estável: deps antes, empate resolvido pela ordem do catálogo. */
+function topologicalOrder(selected: Set<ComponentId>): ComponentId[] {
+  const order: ComponentId[] = [];
+  const visited = new Set<ComponentId>();
+  const visit = (id: ComponentId): void => {
+    if (visited.has(id) || !selected.has(id)) return;
+    visited.add(id);
+    for (const dependency of COMPONENTS[id].dependsOn) visit(dependency);
+    order.push(id);
+  };
+  for (const component of COMPONENT_CATALOG) visit(component.id);
+  return order;
+}
+
+export function planOrchestration(input: {
+  components?: unknown;
+  preset?: unknown;
+  productionName?: string;
+  target?: "production" | "sandbox";
+}): OrchestrationPlan {
+  const explicitComponents = input.components !== undefined && input.components !== null;
+  const presetProvided =
+    input.preset !== undefined &&
+    input.preset !== null &&
+    !(typeof input.preset === "string" && input.preset.trim() === "");
+
+  let chosen: ComponentId[] = [];
+  let presetId: string | null = null;
+
+  if (explicitComponents) {
+    if (!Array.isArray(input.components)) {
+      throw new WizardError(
+        "A lista de componentes escolhidos é inválida. Selecione os componentes novamente.",
+        400,
+      );
+    }
+    if (input.components.length === 0) {
+      throw new WizardError("Escolha ao menos um componente.", 400);
+    }
+    for (const item of input.components) {
+      const text = typeof item === "string" ? item.trim() : "";
+      if (!text || !isComponentId(text)) {
+        const received = typeof item === "string" ? text : String(item);
+        throw new WizardError(
+          `Componente desconhecido: ${JSON.stringify(received)}. Componentes disponíveis: ${COMPONENT_IDS.join(", ")}.`,
+          400,
+        );
+      }
+      if (!chosen.includes(text)) chosen.push(text);
+    }
+  } else if (presetProvided) {
+    const preset = resolvePreset(input.preset);
+    chosen = [...preset.components];
+    presetId = preset.id;
+  } else {
+    chosen = ["site-factory"];
+  }
+
+  // A Redoma é o motor: entra sozinha sempre que houver outro componente.
+  if (!chosen.includes("redoma")) chosen.unshift("redoma");
+
+  // Dependências explícitas: não adicionamos o Chancela em silêncio porque o
+  // assistente precisa avisar que o app não funciona sem o SSO dele.
+  for (const id of chosen) {
+    const definition = COMPONENTS[id];
+    if (definition.dependsOn.includes("chancela") && !chosen.includes("chancela")) {
+      throw new WizardError(
+        `O componente ${definition.label} depende do Chancela para o login (SSO). ` +
+          `Inclua o Chancela na seleção ou remova o ${definition.label}.`,
+        400,
+      );
+    }
+  }
+
+  const selected = new Set(chosen);
+  const order = topologicalOrder(selected);
+
+  const steps: OrchestrationStep[] = [];
+  const lastStepOf = new Map<ComponentId, string>();
+  for (const id of order) {
+    const definition = COMPONENTS[id];
+    const dependencyTerminals = definition.dependsOn
+      .filter((dependency) => order.includes(dependency))
+      .map((dependency) => lastStepOf.get(dependency))
+      .filter((key): key is string => typeof key === "string" && key !== "");
+    let previous: string | null = null;
+    for (const spec of stepSpecsFor(definition)) {
+      const key = `${id}:${spec.suffix}`;
+      const dependsOn = previous === null ? [...dependencyTerminals] : [previous];
+      steps.push({
+        key,
+        component: id,
+        kind: spec.kind,
+        label: spec.label,
+        dependsOn,
+      });
+      previous = key;
+    }
+    if (previous !== null) lastStepOf.set(id, previous);
+  }
+
+  const manualSteps: string[] = [
+    "Cada componente escolhido vira um Worker separado na Cloudflare, com segredos e endereço próprios; não use monorepo nem cópia de pastas entre os projetos.",
+  ];
+  if (selected.has("site-factory")) {
+    manualSteps.push(
+      "Publique o Site Factory e guarde o endereço gerado: ele será usado no /admin e nas integrações dos outros componentes.",
+    );
+  }
+  if (selected.has("chancela")) {
+    manualSteps.push(
+      "O Chancela exige login Google: crie as credenciais OAuth no Google Cloud e cadastre o redirect https://<endereço-do-chancela>/auth/google/callback.",
+    );
+  }
+  const apps = order.filter(isAppComponentId);
+  if (apps.length > 0) {
+    const labels = apps.map((id) => COMPONENTS[id].label).join(", ");
+    manualSteps.push(
+      `Os apps ${labels} usam o SSO do Chancela: cadastre cada app no painel do Chancela para gerar a credencial chk_… e grave CHANCELA_URL e CHANCELA_API_KEY no Worker do app.`,
+    );
+  }
+  if (selected.has("moljud-research")) {
+    manualSteps.push(
+      "O Moljud Research exige R2: ative o R2 na conta Cloudflare e crie o bucket research-files antes de publicar.",
+    );
+  }
+
+  return { components: order, presetId, steps, manualSteps };
+}
+
+export interface IntegrationInput {
+  chancelaUrl: string | null;
+  chancelaGoogle: { clientId: string; clientSecret: string } | null;
+  chancelaRootEmail: string | null;
+  chancelaApiKeys: Partial<Record<AppComponentId, string>>;
+  resendApiKey: string | null;
+}
+
+function trimmedText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function parseChancelaUrl(value: unknown): string | null {
+  const text = trimmedText(value);
+  if (!text) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(text);
+  } catch {
+    throw new WizardError(
+      "O endereço do Chancela precisa ser uma URL http(s) válida (ex.: https://chancela.exemplo.com).",
+      400,
+      "Informe apenas o endereço público do Worker do Chancela, sem espaços.",
+    );
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new WizardError(
+      "O endereço do Chancela precisa começar com http:// ou https://.",
+      400,
+      "Use o endereço público do Worker do Chancela, como https://chancela.exemplo.com.",
+    );
+  }
+  return text.replace(/\/+$/, "");
+}
+
+// Aceita campos do payload do assistente: chancelaUrl, chancelaGoogleClientId,
+// chancelaGoogleClientSecret, chancelaRootEmail, resendApiKey, e chancelaApiKeys
+// (objeto) ou chancelaKeyTask / chancelaKeyFinance / chancelaKeyResearch.
+export function validateIntegrations(
+  input: Record<string, unknown>,
+  context: { components: ComponentId[]; adminEmail: string },
+): IntegrationInput {
+  const chancelaUrl = parseChancelaUrl(input.chancelaUrl);
+
+  const clientId = trimmedText(input.chancelaGoogleClientId);
+  const clientSecret = trimmedText(input.chancelaGoogleClientSecret);
+  let chancelaGoogle: { clientId: string; clientSecret: string } | null = null;
+  if (clientId || clientSecret) {
+    if (!clientId || !clientSecret) {
+      throw new WizardError(
+        "Informe o Client ID e o Client Secret do Google do Chancela (ou deixe os dois em branco).",
+        400,
+        "As duas credenciais ficam no Google Cloud, em APIs e serviços → Credenciais → ID do cliente OAuth.",
+      );
+    }
+    if (clientId.length > 500) {
+      throw new WizardError("O Client ID do Google do Chancela é longo demais.", 400);
+    }
+    if (clientSecret.length > 2000) {
+      throw new WizardError("O Client Secret do Google do Chancela é longo demais.", 400);
+    }
+    chancelaGoogle = { clientId, clientSecret };
+  }
+
+  const rootEmailRaw = trimmedText(input.chancelaRootEmail);
+  let chancelaRootEmail: string | null = null;
+  if (rootEmailRaw) {
+    const email = validEmail(rootEmailRaw);
+    if (!email) {
+      throw new WizardError(
+        "Informe um e-mail válido para o administrador raiz do Chancela.",
+        400,
+      );
+    }
+    chancelaRootEmail = email;
+  }
+
+  const resendRaw = trimmedText(input.resendApiKey);
+  if (resendRaw.length > 2000) {
+    throw new WizardError("A chave da API do Resend é longa demais.", 400);
+  }
+  const resendApiKey = resendRaw || null;
+
+  const providedKeys: Record<string, unknown> = {};
+  const objectKeys = input.chancelaApiKeys;
+  if (objectKeys !== null && typeof objectKeys === "object" && !Array.isArray(objectKeys)) {
+    const record = objectKeys as Record<string, unknown>;
+    for (const id of ["task-manager", "finance-manager", "moljud-research"] as const) {
+      if (record[id] !== undefined && record[id] !== null) providedKeys[id] = record[id];
+    }
+  }
+  const flatKeys: Record<AppComponentId, unknown> = {
+    "task-manager": input.chancelaKeyTask,
+    "finance-manager": input.chancelaKeyFinance,
+    "moljud-research": input.chancelaKeyResearch,
+  };
+  for (const id of ["task-manager", "finance-manager", "moljud-research"] as const) {
+    const current = trimmedText(providedKeys[id]);
+    if (!current) providedKeys[id] = flatKeys[id];
+  }
+
+  const chancelaApiKeys: Partial<Record<AppComponentId, string>> = {};
+  for (const id of ["task-manager", "finance-manager", "moljud-research"] as const) {
+    // Só validamos e guardamos chaves dos apps realmente escolhidos: dados de
+    // componentes fora do plano não são propagados.
+    if (!context.components.includes(id)) continue;
+    const raw = providedKeys[id];
+    if (raw === undefined || raw === null) continue;
+    if (typeof raw !== "string") {
+      throw new WizardError(
+        `A credencial do Chancela para o ${COMPONENTS[id].label} é inválida.`,
+        400,
+      );
+    }
+    const key = raw.trim();
+    if (!key) continue;
+    if (/\s/.test(key)) {
+      throw new WizardError(
+        `A credencial do Chancela para o ${COMPONENTS[id].label} não pode conter espaços.`,
+        400,
+        "Copie a chave chk_… inteira do painel do Chancela, sem espaços.",
+      );
+    }
+    if (key.length > 500) {
+      throw new WizardError(
+        `A credencial do Chancela para o ${COMPONENTS[id].label} é longa demais.`,
+        400,
+      );
+    }
+    chancelaApiKeys[id] = key;
+  }
+
+  // `context.adminEmail` não é usado aqui de propósito: o fallback de
+  // CHANCELA_FIRST_ROOT_EMAIL fica em componentSecrets/buildManualChecklist,
+  // onde o valor final é montado.
+  return { chancelaUrl, chancelaGoogle, chancelaRootEmail, chancelaApiKeys, resendApiKey };
+}
+
+export function componentWorkerName(
+  component: ComponentId,
+  productionName: string,
+  target: "production" | "sandbox",
+): string {
+  const definition = COMPONENTS[component];
+  if (!definition || definition.kind === "engine") return "";
+  if (component === "site-factory") {
+    return target === "sandbox" ? sandboxWorkerName(productionName) : productionName;
+  }
+  const base = definition.workerName ?? component;
+  return target === "sandbox" ? `${base}-sandbox` : base;
+}
+
+export interface RuntimeSecretContext {
+  masterKey: string;
+  setupToken: string;
+  adminEmail: string;
+  integrations: IntegrationInput;
+  /** URL efetiva do Chancela já publicada, quando houver. */
+  chancelaUrl?: string | null;
+}
+
+export interface ComponentSecretValues {
+  /** Apenas segredos com valor disponível. */
+  values: Record<string, string>;
+  /** Nomes de segredos obrigatórios sem valor (viram passo manual). */
+  missing: string[];
+}
+
+export function componentSecrets(
+  component: ComponentId,
+  context: RuntimeSecretContext,
+): ComponentSecretValues {
+  const values: Record<string, string> = {};
+  const missing: string[] = [];
+  const definition = COMPONENTS[component];
+  if (!definition || definition.kind === "engine") return { values, missing };
+
+  if (component === "site-factory") {
+    if (context.masterKey) values.FACTORY_MASTER_KEY = context.masterKey;
+    if (context.setupToken) values.FACTORY_SETUP_TOKEN = context.setupToken;
+    return { values, missing };
+  }
+
+  if (component === "chancela") {
+    values.CHANCELA_INTERNAL_AUTH_TYPE = "google";
+    const google = context.integrations.chancelaGoogle;
+    if (google && google.clientId) values.CHANCELA_GOOGLE_CLIENT_ID = google.clientId;
+    else missing.push("CHANCELA_GOOGLE_CLIENT_ID");
+    if (google && google.clientSecret) values.CHANCELA_GOOGLE_CLIENT_SECRET = google.clientSecret;
+    else missing.push("CHANCELA_GOOGLE_CLIENT_SECRET");
+    const rootEmail = (context.integrations.chancelaRootEmail || context.adminEmail || "").trim();
+    if (rootEmail) values.CHANCELA_FIRST_ROOT_EMAIL = rootEmail;
+    else missing.push("CHANCELA_FIRST_ROOT_EMAIL");
+    return { values, missing };
+  }
+
+  if (isAppComponentId(component)) {
+    const chancelaUrl = (context.chancelaUrl || context.integrations.chancelaUrl || "").trim();
+    if (chancelaUrl) values.CHANCELA_URL = chancelaUrl;
+    else missing.push("CHANCELA_URL");
+    const apiKey = (context.integrations.chancelaApiKeys[component] ?? "").trim();
+    if (apiKey) values.CHANCELA_API_KEY = apiKey;
+    else missing.push("CHANCELA_API_KEY");
+    if (component === "finance-manager") {
+      const resend = (context.integrations.resendApiKey ?? "").trim();
+      if (resend) values.RESEND_API_KEY = resend;
+    }
+  }
+
+  return { values, missing };
+}
+
+export interface ManualChecklistContext {
+  adminEmail: string;
+  workerUrls?: Partial<Record<ComponentId, string>>;
+  integrations?: IntegrationInput;
+  deployed?: Partial<Record<ComponentId, boolean>>;
+}
+
+export function buildManualChecklist(
+  plan: OrchestrationPlan,
+  context: ManualChecklistContext,
+): string[] {
+  const items: string[] = [];
+  const seen = new Set<string>();
+  const add = (text: string): void => {
+    const item = text.trim();
+    if (!item || seen.has(item)) return;
+    seen.add(item);
+    items.push(item);
+  };
+
+  const selected = new Set(plan.components);
+  const integrations = context.integrations;
+  const chancelaUrl = (context.workerUrls?.chancela || integrations?.chancelaUrl || "").trim();
+  const chancelaBase = chancelaUrl || "https://<endereço-do-chancela>";
+  const rootEmail = (integrations?.chancelaRootEmail || context.adminEmail || "").trim();
+  const apps = plan.components.filter(isAppComponentId);
+
+  // Passos manuais declarados no catálogo (credenciais Google, R2, etc.).
+  for (const id of plan.components) {
+    for (const step of COMPONENTS[id].manualSteps) add(step);
+  }
+
+  if (selected.has("chancela")) {
+    add(
+      rootEmail
+        ? `Entre em ${chancelaUrl || "no endereço do Chancela"} com o e-mail ${rootEmail} e conclua o primeiro login como administrador raiz do Chancela.`
+        : `Entre em ${chancelaUrl || "no endereço do Chancela"} com o e-mail do administrador e conclua o primeiro login como administrador raiz do Chancela.`,
+    );
+    if (!integrations?.chancelaGoogle) {
+      add(
+        `Grave CHANCELA_GOOGLE_CLIENT_ID e CHANCELA_GOOGLE_CLIENT_SECRET no Worker do Chancela; ` +
+          `o redirect autorizado no Google Cloud é ${chancelaBase}/auth/google/callback.`,
+      );
+    }
+    for (const id of apps) {
+      const label = COMPONENTS[id].label;
+      add(
+        `No painel do Chancela, cadastre o app ${label} com as URLs/sites permitidos dele e copie a credencial chk_… gerada.`,
+      );
+      if (!integrations?.chancelaApiKeys?.[id]) {
+        add(
+          `Grave a credencial CHANCELA_API_KEY no Worker ${label} com a chave chk_… gerada no painel do Chancela.`,
+        );
+      }
+    }
+  }
+
+  if (apps.length > 0 && !chancelaUrl) {
+    const labels = apps.map((id) => COMPONENTS[id].label).join(", ");
+    add(
+      `Informe o endereço público do Chancela (CHANCELA_URL) nos Workers ${labels} ou publique o Chancela primeiro.`,
+    );
+  }
+
+  if (selected.has("site-factory")) {
+    const siteBase = (context.workerUrls?.["site-factory"] ?? "").trim();
+    add(
+      `Acesse ${siteBase ? `${siteBase}/admin` : "o /admin do Site Factory"}, entre como administrador, ` +
+        'crie um site com o modelo "Consultoria editorial" e publique.',
+    );
+  }
+
+  return items;
 }

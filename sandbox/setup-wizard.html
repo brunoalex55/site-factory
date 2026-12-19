@@ -94,6 +94,86 @@
         <p id="targetHint" class="hint"></p>
       </fieldset>
 
+      <fieldset id="componentBox" class="choice-box component-box">
+        <legend>O que você quer publicar?</legend>
+        <p class="hint">Cada componente vira um Worker separado na sua conta Cloudflare, com endereço e segredos próprios. O Site Factory pode ser publicado sozinho; o Chancela e os apps da Moljud são opcionais.</p>
+        <label class="field" for="presetSelect">
+          <span>Conjunto de componentes</span>
+          <select id="presetSelect"></select>
+          <small id="presetDescription"></small>
+        </label>
+        <div id="componentList" class="component-list" role="group" aria-label="Componentes para publicar"></div>
+        <p id="componentHint" class="hint" aria-live="polite"></p>
+      </fieldset>
+
+      <details id="integrationsBox" class="integrations-box">
+        <summary>Integrações (opcional)</summary>
+        <p class="hint">Estes dados ficam apenas na memória deste assistente e nunca são gravados em arquivos do repositório. Tudo aqui é opcional: o que ficar em branco pode ser cadastrado depois no painel da Cloudflare ou no painel do Chancela.</p>
+        <div class="form">
+          <div id="integrationChancela" class="grid-2" hidden>
+            <label class="field" for="chancelaUrl">
+              <span>Endereço do Chancela já existente</span>
+              <input type="url" id="chancelaUrl" autocomplete="off" spellcheck="false" placeholder="https://chancela.exemplo.workers.dev">
+              <small>Se ficar vazio, o assistente usa o endereço do Chancela publicado nesta mesma execução.</small>
+            </label>
+            <label class="field" for="chancelaRootEmail">
+              <span>E-mail raiz do Chancela</span>
+              <input type="email" id="chancelaRootEmail" autocomplete="off" placeholder="admin@exemplo.com">
+              <small>Se ficar vazio, usa o e-mail do administrador informado na tela 2.</small>
+            </label>
+          </div>
+
+          <div id="integrationGoogle" class="grid-2" hidden>
+            <label class="field" for="chancelaGoogleClientId">
+              <span>Client ID do Google (Chancela)</span>
+              <input type="text" id="chancelaGoogleClientId" autocomplete="off" spellcheck="false" placeholder="xxxx.apps.googleusercontent.com">
+            </label>
+            <label class="field" for="chancelaGoogleClientSecret">
+              <span>Client Secret do Google (Chancela)</span>
+              <div class="input-with-button">
+                <input type="password" id="chancelaGoogleClientSecret" autocomplete="off" spellcheck="false">
+                <button type="button" class="btn btn-small btn-ghost" data-toggle-target="chancelaGoogleClientSecret">Mostrar</button>
+              </div>
+            </label>
+            <p class="hint">Necessários para o login Google do Chancela. Podem ficar em branco e ser cadastrados depois no painel da Cloudflare; o final mostrará o passo manual.</p>
+          </div>
+
+          <div id="integrationKeys" class="grid-2" hidden>
+            <label class="field" id="integrationKeyTask" for="chancelaKeyTask" hidden>
+              <span>Credencial do app Task Manager (chk_…)</span>
+              <div class="input-with-button">
+                <input type="password" id="chancelaKeyTask" autocomplete="off" spellcheck="false" placeholder="chk_…">
+                <button type="button" class="btn btn-small btn-ghost" data-toggle-target="chancelaKeyTask">Mostrar</button>
+              </div>
+            </label>
+            <label class="field" id="integrationKeyFinance" for="chancelaKeyFinance" hidden>
+              <span>Credencial do app Finance Manager (chk_…)</span>
+              <div class="input-with-button">
+                <input type="password" id="chancelaKeyFinance" autocomplete="off" spellcheck="false" placeholder="chk_…">
+                <button type="button" class="btn btn-small btn-ghost" data-toggle-target="chancelaKeyFinance">Mostrar</button>
+              </div>
+            </label>
+            <label class="field" id="integrationKeyResearch" for="chancelaKeyResearch" hidden>
+              <span>Credencial do app Moljud Research (chk_…)</span>
+              <div class="input-with-button">
+                <input type="password" id="chancelaKeyResearch" autocomplete="off" spellcheck="false" placeholder="chk_…">
+                <button type="button" class="btn btn-small btn-ghost" data-toggle-target="chancelaKeyResearch">Mostrar</button>
+              </div>
+            </label>
+            <p class="hint">Cada app recebe uma credencial chk_… gerada no painel do Chancela. Pode ficar em branco: o Worker é publicado e o passo manual aparece no final para cadastrar a chave depois.</p>
+          </div>
+
+          <label class="field" id="integrationResend" for="resendApiKey" hidden>
+            <span>Chave da API do Resend (opcional)</span>
+            <div class="input-with-button">
+              <input type="password" id="resendApiKey" autocomplete="off" spellcheck="false" placeholder="re_…">
+              <button type="button" class="btn btn-small btn-ghost" data-toggle-target="resendApiKey">Mostrar</button>
+            </div>
+            <small>Usada pelo Finance Manager para enviar e-mails. Pode ser cadastrada depois no painel da Cloudflare.</small>
+          </label>
+        </div>
+      </details>
+
       <div class="form-actions form-actions-end">
         <button type="button" class="btn btn-primary" id="validateBtn">Validar token e continuar</button>
       </div>
@@ -230,6 +310,8 @@
         <div><dt>Ambiente</dt><dd id="sumEnvironment">Local (localhost)</dd></div>
         <div><dt>Conta Cloudflare</dt><dd id="sumAccount"></dd></div>
         <div><dt>Destino</dt><dd id="sumTarget"></dd></div>
+        <div><dt>Componentes selecionados</dt><dd id="sumComponents"></dd></div>
+        <div><dt>Integrações</dt><dd id="sumIntegrations"></dd></div>
         <div><dt>Endereço escolhido</dt><dd id="sumAddress"></dd></div>
         <div><dt>Ajuste de domínio</dt><dd id="sumAdjustment"></dd></div>
         <div><dt>Administrador</dt><dd id="sumAdmin"></dd></div>
@@ -237,6 +319,7 @@
       </dl>
 
       <div class="alert alert-warn">Os segredos do Worker (FACTORY_MASTER_KEY e FACTORY_SETUP_TOKEN) serão gerados na memória deste assistente e gravados direto no Worker. Eles não serão salvos em arquivos do repositório.</div>
+      <div class="alert alert-warn">Cada componente selecionado vira um Worker separado na sua conta Cloudflare. Passos manuais do Chancela (login Google, chaves de app) e do R2 aparecerão ao final da publicação.</div>
 
       <div id="error4" class="alert alert-error" role="alert" hidden></div>
 
@@ -256,6 +339,14 @@
         <h2>Publicação concluída</h2>
         <p id="finalMessage" class="muted"></p>
         <div id="finalNotice" class="alert alert-warn" hidden></div>
+        <div id="finalComponents" class="final-components" hidden>
+          <h3>Componentes publicados</h3>
+          <ul class="component-results" id="finalComponentList"></ul>
+        </div>
+        <div id="finalManual" class="final-manual" hidden>
+          <h3>Passos manuais pendentes</h3>
+          <ul class="manual-checklist" id="finalManualList"></ul>
+        </div>
         <div class="form-actions">
           <a id="openAdminLink" class="btn btn-primary" target="_blank" rel="noopener">Abrir painel</a>
           <a id="openSiteLink" class="btn btn-ghost" target="_blank" rel="noopener">Ver site</a>
@@ -263,7 +354,8 @@
         </div>
       </div>
       <div class="form-actions" id="retryActions" hidden>
-        <button type="button" class="btn btn-primary" id="retryPublishBtn">Voltar ao resumo</button>
+        <button type="button" class="btn btn-primary" id="resumePublishBtn" hidden>Retomar publicação</button>
+        <button type="button" class="btn btn-ghost" id="retryPublishBtn">Voltar ao resumo</button>
       </div>
       <div id="closeMessage" class="alert alert-ok" hidden role="status">Assistente encerrado. Você já pode fechar esta aba.</div>
     </div>

@@ -24,14 +24,14 @@ This is deliberate: **the Factory repository holds only the Factory; Moljud repo
 |---|---|---|---|
 | Redoma engine (`redoma/` and `deps/`) | `Moljud-Open-Source/Redoma` (main) | `npm install` runs `scripts/bootstrap.mjs` (preinstall) and downloads the folders if missing; `npm run update` updates them later, with the user's confirmation | **No** (`.gitignore`); exists only as a downloaded local copy |
 | Factory code (`sandbox/`, docs, `scripts/bootstrap.mjs`) | This private `site-factory` repository | Written here and versioned on GitHub | Yes, this is the project |
-| Chancela, task-manager, finance-manager, moljud-research | Their own Moljud repositories | **Not** downloaded into the Factory in the MVP. If used, they run as separate Workers/services, each from its own repository/version | No |
+| Chancela, task-manager, finance-manager, moljud-research | Their own Moljud repositories | Optionally, the local wizard orchestrator clones each one into `.data/orchestrator/` (gitignored) and deploys them as separate Workers, each with its own URL/database/secrets and from its own repository/version. They never enter `sandbox/` | No |
 | Generated sites | Briefing + template + AI/editing | Records in the Worker's SQLite database | They are data, not repositories |
 
 The wizard/configurator is an **orchestrator**, not a bundler of every repository:
 
 - ensures the Redoma engine has been downloaded (bootstrap) and, when the user confirms, updates it to the latest version;
 - deploys the Factory from this repository's `main` branch (push → GitHub Actions → Cloudflare);
-- optionally, in the future, may deploy other Moljud Workers **separately**, each from its own repository, linking them only by URL/key (e.g. Chancela for SSO). That never merges code or databases;
+- optionally deploys other Moljud Workers **separately** (Chancela, task-manager, finance-manager, moljud-research) through presets or custom selection, each from its own repository, with per-component deploy, secrets and health check, linking them only by URL/key (e.g. Chancela for SSO). That never merges code or databases;
 - never copies code from another repository into `sandbox/` and never silently replaces production code without tests.
 
 The detailed flow is in [Repositories, versions and updates](06-repositories-and-updates.md).
@@ -70,9 +70,9 @@ The detailed flow is in [Repositories, versions and updates](06-repositories-and
 | `analytics.ts` | View recording and aggregate queries (sites, pages, countries, devices and AI usage) |
 | `pages.ts` | HTML for `/setup`, login and admin shell (pt-BR copy) |
 | `utils.ts` | HTTP helpers, escaping, cookies, URL validation and security/CSP headers |
-| `setup-core.ts` (Node) | Pure local wizard helpers: Cloudflare API, DNS, address, secrets, domain attach and deploy |
+| `setup-core.ts` (Node) | Pure local wizard helpers: Cloudflare API, DNS, address, secrets, domain attach, deploy and optional Moljud component orchestration (clone in `.data/orchestrator/`, dependencies, resume) |
 | `setup.ts` (Node) | Local server at `127.0.0.1:4321`; **not** imported by the Worker |
-| `setup-wizard.{html,js,css}` (Node) | Wizard screens 1–4, served by `setup.ts` |
+| `setup-wizard.{html,js,css}` (Node) | Wizard screens 1–4, served by `setup.ts` (includes orchestrator component/preset selection) |
 | `deploy-target.ts`, `deploy-sandbox.ts` (Node) | Sandbox Worker naming/target and separate deploy |
 | `public/assets/admin.js`, `factory.css`, `setup.js`, `login.js` | Backoffice, `/setup` wizard and login UI |
 | `public/robots.txt` | Blocks private areas from search engines |
@@ -159,6 +159,8 @@ sequenceDiagram
     S-->>U: Open https://<address>/admin
 ```
 
+When the preset includes other Moljud components, the wizard also clones each selected repository into `.data/orchestrator/` (gitignored), deploys each one as a separate Worker (topological order; Chancela before the SSO apps) and runs a `/healthz` health check per component, resuming completed steps. The Chancela dashboard, Google OAuth and the research R2 bucket `research-files` remain manual.
+
 Screen details are in [Product and experience](03-product-and-experience.md) and operations in [Deployment and operations](04-deployment-and-operations.md).
 
 ## 6. Data model
@@ -187,7 +189,7 @@ Migrations are a SQL list executed once, in order; to evolve the schema, append 
 - `/auth/google/*` → OAuth flow.
 - `/assets/*` → static CSS/JS; `robots.txt` blocks private areas.
 
-Isolation in the MVP is logical: same Worker and database, records separated by `site_id`/`slug`. Sites cannot reach the backoffice and never mix content; each site renders only its own JSON. Physical isolation per site/client (another Worker/account) is future work; the project already offers a separate sandbox/staging Worker (`npm run deploy:sandbox`) for testing without affecting production, with its own database and secrets (see [Deployment and operations](04-deployment-and-operations.md)).
+Isolation in the MVP is logical: same Worker and database, records separated by `site_id`/`slug`. Sites cannot reach the backoffice and never mix content; each site renders only its own JSON. Physical isolation per site/client (another Worker/account) is future work; the project already offers a separate sandbox/staging Worker (`npm run deploy:sandbox`) for testing without affecting production, with its own database and secrets (see [Deployment and operations](04-deployment-and-operations.md)). Optionally, the orchestrator deploys other Moljud components as separate Workers, each with its own URL, SQLite database and secrets.
 
 ## 8. Cloudflare limits and design decisions
 
@@ -222,6 +224,7 @@ Isolation in the MVP is logical: same Worker and database, records separated by 
 | 3 | Settings, encrypted AI key, builder agent, context, AI usage and analytics | **Done** |
 | 4 | Local wizard `127.0.0.1:4321` with screens 1-4, Cloudflare validation, secrets, domain and deploy | **Done** |
 | 5 | Domains, GitHub Actions, hardening (CSP/headers/robots/noindex) and polish | **Done** |
+| 6 | Editorial consultancy template (`editorial`/`consultoria`) and optional Moljud component orchestrator in the local wizard | **Done** |
 
 > **Out of scope:** virtual store, checkout, payments, products, coupons, shipping, orders and customer accounts are not part of this Factory. In the future, commerce will be handled by a separate unified broker.
 

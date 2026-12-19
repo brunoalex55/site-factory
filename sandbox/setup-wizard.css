@@ -51,8 +51,41 @@
 .job-steps .step-message { display: block; color: var(--muted); font-size: 0.84rem; margin-top: 0.12rem; overflow-wrap: anywhere; }
 .final-box { display: grid; gap: 0.7rem; background: #f7fdf9; border: 1px solid #bfe6d1; border-radius: 12px; padding: 1rem; }
 .final-box h2 { margin: 0; color: var(--ok); }
+.final-box h3 { margin: 0; font-size: 0.98rem; }
 .final-box p { margin: 0; }
 .final-box .alert { margin: 0; }
+
+/* Componentes e integrações (tela 1) */
+.component-box { display: grid; gap: 0.65rem; }
+.component-box > .hint { margin: 0; }
+.component-list { display: grid; gap: 0.5rem; }
+.component-card { display: flex; gap: 0.6rem; align-items: flex-start; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 0.65rem 0.75rem; cursor: pointer; }
+.component-card:has(input:checked), .component-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+.component-card:focus-within { outline: 3px solid rgba(36, 87, 214, 0.28); outline-offset: 1px; }
+.component-card input[type="checkbox"] { margin-top: 0.25rem; accent-color: var(--primary); flex: 0 0 auto; width: 1rem; height: 1rem; }
+.component-body { display: grid; gap: 0.15rem; min-width: 0; }
+.component-title { font-weight: 650; font-size: 0.92rem; }
+.component-desc { color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
+.component-meta { color: var(--muted); font-size: 0.78rem; font-weight: 600; }
+.integrations-box { background: #fbfcff; border: 1px solid var(--line); border-radius: 10px; padding: 0.65rem 0.8rem; }
+.integrations-box > summary { cursor: pointer; font-weight: 650; color: var(--primary-dark); }
+.integrations-box > .hint { margin: 0.5rem 0 0; }
+.integrations-box .form { margin-top: 0.75rem; }
+.integrations-box .grid-2 > .hint { grid-column: 1 / -1; margin: 0; }
+.integrations-box .form > .hint { margin: 0; }
+
+/* Resultado por componente e passos manuais (tela 4) */
+.final-components, .final-manual { display: grid; gap: 0.45rem; }
+.component-results, .manual-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.component-result { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.7rem; display: grid; gap: 0.18rem; font-size: 0.88rem; }
+.component-result.warning { border-color: #f0d49b; background: var(--warn-soft); }
+.component-result.error { border-color: #f1c5bf; background: var(--danger-soft); }
+.component-result-head { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: space-between; }
+.component-result a { font-size: 0.82rem; overflow-wrap: anywhere; }
+.component-result-message { color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+.badge.err { background: var(--danger-soft); color: var(--danger); border-color: #f1c5bf; }
+.manual-checklist li { display: flex; gap: 0.45rem; align-items: flex-start; font-size: 0.88rem; background: #fff; border: 1px solid #f0d49b; border-radius: 9px; padding: 0.55rem 0.65rem; }
+.manual-checklist li::before { content: "☐"; flex: 0 0 auto; color: var(--warn); line-height: 1.25; }
 
 @media (max-width: 640px) {
   .wizard-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }

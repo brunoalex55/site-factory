@@ -141,6 +141,83 @@ Depois do primeiro deploy de sandbox, cadastre os secrets próprios dele (`FACTO
 - Secrets do sandbox são independentes: trocar ou revogar um no sandbox não afeta a produção (e vice-versa). Para isolamento total, use uma `FACTORY_MASTER_KEY` só do sandbox; ela só precisa ser estável dentro dele.
 - O assistente local reutiliza as mesmas funções de escolha de nome/destino e oferece a opção **Sandbox / homologação** na tela 1; o caminho pelos comandos acima continua disponível e o assistente nunca usa o mesmo nome da produção.
 
+### E. Orquestrador de componentes Moljud (opcional)
+
+O assistente local (`npm run setup`) também funciona como **orquestrador de componentes Moljud**: nele você escolhe quais componentes da stack publicar e o assistente conduz clone, instalação, deploy, secrets e health check de cada um. É **opcional**: publicar apenas **Redoma (motor) + Site Factory** continua funcionando exatamente como descrito nas seções A a D; quem não escolhe outros componentes não muda nada no fluxo atual.
+
+**Catálogo de componentes e presets**
+
+| Componente | Papel | Dependências / observações |
+|---|---|---|
+| **Redoma** (motor) | Motor compartilhado do Site Factory e base dos demais componentes | Incluído automaticamente como motor sempre que qualquer componente é selecionado |
+| **Site Factory** | Este repositório: painel `/admin`, sites e analytics | Depende do Redoma; mantém criação de administrador e vínculo de domínio pelo assistente |
+| **Chancela** | Login/SSO central dos apps Moljud | **Obrigatório** para task-manager, finance-manager e moljud-research; login via Google OAuth |
+| **task-manager** | Gestão de tarefas | Depende do Chancela (SSO) |
+| **finance-manager** | Gestão financeira | Depende do Chancela (SSO); aceita `RESEND_API_KEY` opcional para e-mail |
+| **moljud-research** | Pesquisa/arquivos | Depende do Chancela (SSO); exige R2 com bucket `research-files` |
+
+Presets disponíveis na tela de escolha:
+
+- **Somente Redoma + Site Factory** — fluxo padrão, sem os demais componentes.
+- **Site de consultoria + Chancela** — Site Factory (para o site editorial de consultoria) e Chancela.
+- **Stack completa da Moljud** — todos os componentes.
+- **Personalizado** — o usuário marca/desmarca componentes; dependências obrigatórias (Chancela e Redoma) são incluídas e exibidas automaticamente.
+
+**Regras de publicação**
+
+- Cada repositório é publicado como **Worker separado** (nunca monorepo nem cópia de código), com **URL, banco Durable Object/SQLite e secrets próprios**. Alterar ou republicar um componente não compartilha banco nem segredos com os outros.
+- A ordem de publicação é **topológica**: o Chancela é publicado antes dos apps que dependem dele; o Redoma é tratado como motor e incluído automaticamente.
+- O Site Factory pode ser publicado sozinho (preset “Somente Redoma + Site Factory”) ou junto com o restante da stack.
+
+**Fluxo por componente**
+
+Para cada componente selecionado, o assistente executa e registra as etapas:
+
+1. **Clone** do repositório em `.data/orchestrator/<componente>/` — pasta local **ignorada pelo Git** (nada é versionado no repositório do Factory).
+2. **`npm install`** no clone, baixando dependências (e o Redoma via bootstrap quando aplicável).
+3. **Ajuste do nome do Worker** quando necessário (`npm run rename`), para não colidir com Workers existentes.
+4. **`npm run deploy`** para publicar o Worker desse componente.
+5. **Gravação de secrets via API da Cloudflare** (secrets do Worker daquele componente).
+6. **Health check** em `GET /healthz` do endereço publicado, com resultado verde/vermelho por componente.
+
+O **Site Factory** mantém o comportamento já documentado: o assistente cria o primeiro administrador (`POST /api/setup`) e tenta vincular o domínio personalizado escolhido, exatamente como nas seções A a D.
+
+**Secrets e integrações**
+
+| Onde | Nome | Para quê |
+|---|---|---|
+| Chancela | `CHANCELA_INTERNAL_AUTH_TYPE` | Tipo de autenticação interna do Chancela |
+| Chancela | `CHANCELA_GOOGLE_CLIENT_ID` | Client ID do OAuth Google usado no login do Chancela |
+| Chancela | `CHANCELA_GOOGLE_CLIENT_SECRET` | Client Secret do OAuth Google do Chancela |
+| Chancela | `CHANCELA_FIRST_ROOT_EMAIL` | E-mail root inicial que entra via Google OAuth |
+| Apps (task-manager, finance-manager, moljud-research) | `CHANCELA_URL` | URL pública do Worker do Chancela |
+| Apps | `CHANCELA_API_KEY` | Credencial `chk_…` criada no painel do Chancela para cada app |
+| finance-manager (opcional) | `RESEND_API_KEY` | Envio de e-mail via Resend |
+| moljud-research | Bucket R2 `research-files` | Armazenamento de arquivos do research (exigência do app) |
+
+- O assistente coleta os valores em memória e grava os secrets diretamente no Worker pela **API/secrets da Cloudflare**. **Nada é gravado em arquivos do repositório**; os clones ficam apenas em `.data/orchestrator/`, que é ignorado pelo Git.
+- O **login do Chancela é via Google OAuth**: as credenciais Google (Client ID/Secret) precisam ser criadas manualmente no Google Cloud. O assistente não cria projetos, credenciais nem usuários no Google Cloud.
+- O **Moljud Research exige R2**, com o bucket `research-files` criado e ativado na conta Cloudflare. O assistente não cria nem ativa o bucket.
+
+**Tolerância a falhas e retomada**
+
+- O progresso é mostrado **por componente e por etapa** (clone, instalação, deploy, secrets, health check).
+- Uma falha fica **isolada no componente**: o que já foi publicado não é desfeito nem apagado, e os demais componentes seguem o fluxo quando possível (respeitando dependências).
+- O botão **“Retomar publicação”** reaproveita as etapas já concluídas (clone, deploy, secrets etc.) e continua apenas do ponto pendente, sem refazer tudo.
+- No final, o assistente mostra o **resultado por componente** (status, endereço e health check) e um **checklist de passos manuais** com o que ainda depende do usuário.
+
+**Passos manuais inevitáveis**
+
+O orquestrador **não automatiza** o painel do Chancela nem o Google Cloud. Depois do deploy, ainda é manual:
+
+1. Entrar no **Chancela** com o e-mail root via **Google OAuth** (concluindo o consentimento no Google).
+2. No painel do Chancela, cadastrar os **apps/sites** (task-manager, finance-manager, moljud-research e, se usado, o próprio Site Factory como site) e **copiar a credencial `chk_…`** de cada um.
+3. Gravar `CHANCELA_API_KEY` nos Workers dos apps — pelo assistente (informando a credencial) ou pelos secrets da Cloudflare — e garantir `CHANCELA_URL` correto em cada app.
+4. Criar e ativar o **bucket R2 `research-files`** para o moljud-research.
+5. No Site Factory, entrar em `/admin` e criar o **site editorial** (modelo **Consultoria editorial** ou **Consultoria**) com o conteúdo desejado.
+
+O restante já é feito pelo assistente: clone, install, rename quando necessário, deploy dos Workers, gravação de secrets e health check `/healthz` por componente.
+
 ## 4. Segredos do Worker
 
 | Nome | Para quê | Onde fica | Quem define |
@@ -251,6 +328,12 @@ Salve a chave, clique em **Testar conexão** e ajuste prompt/modelo/contexto. O 
 | `/setup` bloqueado | Já existe administrador | Entrar por `/admin/login`; recuperação de senha administrativa ainda é evolução (definir senha via banco não é suportado) |
 | `npm install` não baixa `redoma/` e `deps/` | Git ausente, sem internet ou `updateFrom` inválido | Instalar Git, conferir a conexão e `package.json` → `redoma.updateFrom`; rodar `npm run bootstrap` |
 | Testes no Windows falham com `EPERM` na pasta temporária | Limpeza do runtime local no Windows (Redoma) | Problema conhecido do motor no Windows; reportar/atualizar Redoma; testes do app ainda rodam antes da limpeza |
+| Orquestrador falha ao clonar componente | Git ausente no computador ou sem internet | Instalar Git, conferir a conexão e clicar em **Retomar publicação** |
+| Orquestrador falha ao publicar só um Worker | Token Cloudflare sem permissão **Workers Scripts: Edit** naquele Worker/conta | Conferir escopos do token e Account ID; gerar novo token se preciso e usar **Retomar publicação** |
+| App não sobe porque “Chancela não publicado” | Dependência fora de ordem: app tentou subir sem o Chancela no ar | Publicar o Chancela primeiro; o assistente respeita a ordem topológica — usar **Retomar publicação** |
+| moljud-research falha por R2 ausente | Bucket `research-files` não criado/ativado na Cloudflare | Criar e ativar o bucket R2 `research-files` e retomar a publicação |
+| App recebe 401/403 do Chancela | Credencial `chk_…` não cadastrada no painel do Chancela ou `CHANCELA_API_KEY` errada/ausente | Cadastrar o app no painel do Chancela, copiar a credencial `chk_…` e gravá-la no Worker do app (ou informar no assistente) |
+| Publicação parou no meio (rede, deploy ou health check) | Falha isolada em um componente | O que já foi publicado permanece no ar; clicar em **Retomar publicação** para reaproveitar as etapas concluídas |
 
 ## 13. Checklist de entrada no ar
 
@@ -266,3 +349,7 @@ Salve a chave, clique em **Testar conexão** e ajuste prompt/modelo/contexto. O 
 - [ ] Analytics conferido após abrir o site publicado
 - [ ] Domínio (se usado) vinculado e HTTPS ativo
 - [ ] Tokens expostos anteriormente revogados
+- [ ] (Opcional) Componentes Moljud escolhidos no orquestrador e publicados como Workers separados, com health check `/healthz` verde por componente
+- [ ] (Opcional) Chancela publicado, root Google configurado (`CHANCELA_FIRST_ROOT_EMAIL`) e apps cadastrados com credencial `chk_…` gravada em `CHANCELA_API_KEY` + `CHANCELA_URL` nos Workers
+- [ ] (Opcional) Bucket R2 `research-files` criado/ativado para o moljud-research e `RESEND_API_KEY` definido no finance-manager se usado
+- [ ] (Opcional) Site editorial (**Consultoria editorial** ou **Consultoria**) criado e publicado no `/admin`

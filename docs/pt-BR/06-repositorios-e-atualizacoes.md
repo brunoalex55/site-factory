@@ -15,10 +15,10 @@ O configurador atua como **orquestrador**, não como agregador de repositórios:
 - **baixa o motor Redoma** quando o projeto ainda não o tem (`npm install`, que roda `scripts/bootstrap.mjs` antes de instalar as dependências) ou quando o usuário força (`npm run bootstrap -- --force`);
 - **atualiza o motor** quando o usuário confirma (`npm run update`), substituindo apenas `redoma/` e `deps/`;
 - **publica o código do Factory** a partir deste repositório privado (`site-factory`), sempre pela branch `main` e depois dos testes;
-- **não baixa** Chancela, task-manager, finance-manager ou moljud-research para dentro do Factory no MVP. Se algum dia forem usados, serão **Workers separados**, cada um publicado do seu próprio repositório e conectados por URL/chave;
+- **não baixa** Chancela, task-manager, finance-manager ou moljud-research para dentro do Factory. Quando selecionados no orquestrador opcional do assistente local, cada um é clonado em `.data/orchestrator/` (pasta local ignorada pelo Git, fora do repositório do Factory) e publicado como **Worker separado**, com URL, banco e secrets próprios, a partir do seu próprio repositório;
 - **sites criados são dados** no banco SQLite do Worker (não são baixados de repositório nem geram deploy).
 
-Em resumo: o Git guarda o Factory; o Redoma é uma dependência de build baixada para o disco; os sites são dados no banco.
+Em resumo: o Git guarda o Factory; o Redoma é uma dependência de build baixada para o disco; os clones do orquestrador ficam em `.data/orchestrator/` (fora do Git); os sites são dados no banco.
 
 ## 2. Papel de cada repositório
 
@@ -27,8 +27,9 @@ Em resumo: o Git guarda o Factory; o Redoma é uma dependência de build baixada
 | `Moljud-Open-Source/Redoma` | Motor e template TypeScript para Cloudflare Workers/Linux (servidor, banco, arquivos, cron, secrets, testes, deploy) | **Não** | Baixado para `redoma/` e `deps/` por `scripts/bootstrap.mjs` no `npm install`; atualizado por `npm run update` (decisão do usuário) |
 | `redoma/` e `deps/` (locais) | Cópia baixada do motor e do contrato | **Não** (`.gitignore`) | Presentes somente na máquina/CI depois do bootstrap; nunca editados manualmente; qualquer alteração é perdida no próximo update |
 | `site-factory` (este projeto, privado) | Aplicação Factory: `sandbox/`, `scripts/bootstrap.mjs`, documentação e configuração | É o próprio projeto | Escrito aqui; publicado por GitHub Actions/`npm run deploy` |
-| `Moljud-Open-Source/Chancela` | Identidade/login/permissões centralizados (Google OAuth, apps, tokens) | Não no MVP | Opcional no futuro como **outro Worker**, separado; o Factory usaria login próprio + link para SSO |
-| `Moljud-Open-Source/task-manager`, `finance-manager`, `moljud-research` | Aplicações completas construídas sobre Redoma/Chancela | Não | Referência de padrões e, quando muito, itens de catálogo; se instaladas, cada uma roda como Worker próprio |
+| `.data/orchestrator/` (local) | Clones locais dos repositórios Moljud selecionados no orquestrador do assistente (`redoma`, `site-factory`, `chancela`, `task-manager`, `finance-manager`, `moljud-research`) | **Não** (`.gitignore`) | Criada sob demanda pelo assistente local; cada clone é usado para `npm install`/deploy do seu próprio Worker e nunca faz parte do repositório do Factory |
+| `Moljud-Open-Source/Chancela` | Identidade/login/permissões centralizados (Google OAuth, apps, tokens) | Não | Opcional: publicado pelo orquestrador do assistente como **outro Worker**, separado, com banco e secrets próprios; login via Google OAuth e cadastro manual de apps/credencial `chk_…` no painel |
+| `Moljud-Open-Source/task-manager`, `finance-manager`, `moljud-research` | Aplicações completas construídas sobre Redoma/Chancela | Não | Opcionais: cada uma roda como Worker próprio (dependem do SSO do Chancela); `finance-manager` aceita `RESEND_API_KEY` opcional e `moljud-research` exige bucket R2 `research-files` |
 | `MateusMoutinhoOrg/Emissario`, `MateusMoutinhoOrg/Agnos` | Referências externas de produto (backoffice, agente, gerador de scaffold) | Não | Consulta conceitual; não são dependências |
 | Sites gerados | Configuração/conteúdo no SQLite | — | Criados pelo painel/agente; acessados em `/s/<slug>` ou como site principal |
 
@@ -87,6 +88,7 @@ Os scripts extras do projeto em `package.json` (`deploy:sandbox`, `deploy:sandbo
 ## 5. O que não é feito
 
 - **Não há monorepo** com cópia de Chancela, task-manager, finance-manager ou moljud-research dentro de `sandbox/`.
+- **Não há versionamento dos clones do orquestrador:** os repositórios Moljud selecionados são clonados apenas em `.data/orchestrator/`, pasta local ignorada pelo Git e fora do repositório do Factory; cada componente continua publicado como Worker separado, com URL, banco e secrets próprios.
 - **Não há submódulos Git** desses repositórios no MVP (evita acoplamento e builds maiores; se um dia uma biblioteca compartilhada for necessária, a decisão será explícita — pacote npm ou submódulo — com justificativa).
 - **Não há download de sites a partir de repositórios:** o conteúdo dos sites vem dos modelos internos do Factory e do agente de IA.
 - **Não há deploy automático de mudanças não testadas:** toda publicação passa por `npm run test`/checks do Redoma.
@@ -101,7 +103,7 @@ Os scripts extras do projeto em `package.json` (`deploy:sandbox`, `deploy:sandbo
 | Aplicação Factory (`sandbox/`, docs, scripts) | Branch `main` do repositório privado `site-factory` | A cada push + deploy (GitHub Actions/`npm run deploy`) | Dados no Durable Object e secrets do Worker |
 | Configurações do agente e chaves cifradas | Banco `settings` no Worker | Imediatamente ao salvar no painel | — |
 | Sites e analytics | Bancos `sites`/`views` no Worker | Imediatamente | — |
-| Outros Workers Moljud (se um dia usados) | Repositório próprio de cada um | Quando cada um for publicado do seu repositório | Banco próprio de cada Worker |
+| Outros Workers Moljud (opcionais, via orquestrador) | Repositório próprio de cada um | Quando cada um for publicado pelo assistente/orquestrador a partir do seu repositório | Banco próprio de cada Worker; clones locais em `.data/orchestrator/` |
 
 **Como fixar a versão do motor:** em `package.json`, use:
 
@@ -118,14 +120,14 @@ Troque `main` por uma tag ou commit para fixar a versão. O bootstrap e o `npm r
 
 **Estabilidade x novidade:** para produção, a recomendação é publicar apenas commits testados (o pipeline já roda os testes) e atualizar o motor Redoma em janela tranquila, revisando o diff mostrado pelo `npm run update`. Se for necessário fixar uma versão, use tags/commits do repositório em `updateFrom` em vez de perseguir `main` automaticamente.
 
-## 7. Outros Workers da Moljud no futuro (opcional)
+## 7. Outros Workers da Moljud (opcional)
 
-Se o projeto evoluir para usar o Chancela (login central) ou outros apps da Moljud, o padrão continua sem agregação:
+O assistente local já oferece o orquestrador opcional de componentes Moljud, mantendo o padrão sem agregação:
 
-1. Cada repositório é publicado como **seu próprio Worker** na Cloudflare (ou na conta indicada pelo cliente).
-2. O Factory guarda apenas a URL e as credenciais de integração (ex.: `CHANCELA_URL` e uma chave `chk_…` em secrets), nunca o código do outro projeto.
-3. Cada um tem seu próprio banco e ciclo de atualização; a integração é por HTTP.
-4. O assistente local pode, no futuro, oferecer publicar esses Workers separadamente — sempre a partir do repositório oficial de cada um e com confirmação.
+1. Cada repositório selecionado (`redoma`, `site-factory`, `chancela`, `task-manager`, `finance-manager`, `moljud-research`) é clonado em `.data/orchestrator/` (ignorado pelo Git) e publicado como **seu próprio Worker** na Cloudflare, com URL, banco e secrets próprios.
+2. O Factory e os apps guardam apenas URL e credenciais de integração (ex.: `CHANCELA_URL` e a chave `chk_…` em `CHANCELA_API_KEY` nos secrets), nunca o código do outro projeto dentro de `sandbox/`.
+3. Cada um tem seu próprio banco e ciclo de atualização; a integração é por HTTP e o login dos apps é via SSO do Chancela (Google OAuth).
+4. As dependências são resolvidas automaticamente (Chancela antes dos apps SSO; Redoma incluído como motor), com deploy e health check `/healthz` por componente, retomada da publicação e checklist de passos manuais. Continuam manuais: cadastrar apps e copiar a credencial `chk_…` no painel do Chancela, configurar o Google OAuth/Google Cloud e criar/ativar o bucket R2 `research-files` do moljud-research.
 
 ## 8. Segurança da cadeia de suprimentos
 
@@ -145,4 +147,4 @@ Se o projeto evoluir para usar o Chancela (login central) ou outros apps da Molj
 - `redoma/` e `deps/` nunca são editados manualmente e nunca são commitados; se o motor precisar mudar, a mudança acontece no repositório oficial do Redoma e chega por `npm run update`/`bootstrap`.
 - O deploy é o único momento em que o Worker muda de versão; criar/editar/publicar sites é operação de banco em tempo de execução.
 - Novos recursos do Factory (ex.: uploads em R2, chat público, domínios por site) entram como novas migrações e rotas neste repositório, sem importar repositórios inteiros da Moljud.
-- O assistente local (`npm run setup`) é a camada de conveniência sobre esse modelo: valida token, garante que o motor foi baixado, publica o Factory, configura secrets e cria o administrador. O mesmo configurador atende aos dois ambientes (Local e Cloudflare Create Application) por meio do radio de ambiente.
+- O assistente local (`npm run setup`) é a camada de conveniência sobre esse modelo: valida token, garante que o motor foi baixado, publica o Factory, configura secrets e cria o administrador; opcionalmente, atua como orquestrador de componentes Moljud (presets, dependências, Workers separados e retomada). O mesmo configurador atende aos dois ambientes (Local e Cloudflare Create Application) por meio do radio de ambiente.

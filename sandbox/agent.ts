@@ -1,7 +1,7 @@
 import type { Deps } from "../deps/index.ts";
 import type { Db } from "./db.ts";
 import { readEncryptedSetting, readSettings, inputBudgetChars, type SettingsRow } from "./settings.ts";
-import { SECTION_SCHEMAS, ValidationError, normalizeContent } from "./sites.ts";
+import { SECTION_SCHEMAS, TEMPLATES, ValidationError, normalizeContent } from "./sites.ts";
 
 export class AgentError extends Error {
   status: number;
@@ -11,7 +11,7 @@ export class AgentError extends Error {
   }
 }
 
-function schemaGuide(): string {
+export function schemaGuide(): string {
   const lines = SECTION_SCHEMAS.map((section) => {
     const fields = section.fields.map((field) => {
       if (field.type === "list") {
@@ -23,7 +23,8 @@ function schemaGuide(): string {
     });
     return `- ${section.type}: ${fields.join("; ")}`;
   });
-  return `Seções permitidas (cada tipo no máximo uma vez, até 12 seções):\n${lines.join("\n")}\n\nFormato de resposta: {"sections":[{"type":"hero",...}]}. Não inclua HTML, scripts ou texto fora do JSON.`;
+  const templates = TEMPLATES.map((template) => `${template.id} (${template.label})`).join(", ");
+  return `Modelos de site disponíveis: ${templates}.\n\nSeções permitidas (cada tipo no máximo uma vez, até 12 seções):\n${lines.join("\n")}\n\nFormato de resposta: {"sections":[{"type":"hero",...}]}. Não inclua HTML, scripts ou texto fora do JSON.`;
 }
 
 export function prepareBriefing(text: string, settings: SettingsRow): string {

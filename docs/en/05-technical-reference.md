@@ -46,6 +46,7 @@ CREATE TABLE sessions (
   expires_at INTEGER NOT NULL,
   created_at INTEGER NOT NULL
 );
+CREATE INDEX idx_sessions_expires ON sessions (expires_at);
 
 CREATE TABLE login_attempts (
   key TEXT PRIMARY KEY,
@@ -106,6 +107,7 @@ CREATE TABLE agent_usage (
   error TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL
 );
+CREATE INDEX idx_agent_usage_created ON agent_usage (created_at);
 
 ```
 
@@ -138,7 +140,7 @@ API error format: `{ "error": "message" }` with an appropriate status (400 valid
 |---|---|---|
 | GET | `/admin` | Backoffice shell (redirects to `/admin/login` without session) |
 | GET | `/api/admin/overview` | Counters (sites, published, views in 30 days and today), checklist and agent state |
-| GET | `/api/admin/meta` | Templates, section schema and presets |
+| GET | `/api/admin/meta` | Templates, section schema and default theme |
 | GET | `/api/admin/sites` | Site list with view counts |
 | POST | `/api/admin/sites` | Creates site `{ name, slug?, template?, briefing? }` |
 | GET | `/api/admin/sites/:id` | Full site |
@@ -156,7 +158,8 @@ API error format: `{ "error": "message" }` with an appropriate status (400 valid
 | PUT | `/api/admin/admins/:id` | Updates name, role and/or resets password (`password`) |
 | DELETE | `/api/admin/admins/:id` | Removes administrator; never yourself or the last administrator |
 | POST | `/api/auth/change-password` | `{ currentPassword?, newPassword }`; requires session and CSRF |
-| GET | `/api/admin/analytics?days=30&siteId=` | View series/totals for the panel |
+| GET | `/api/admin/analytics?days=30&siteId=` | View series/totals for the panel (`days` accepts 7, 30 or 90; default 30) |
+| GET | `/api/admin/ai/usage` | AI agent usage summary (requests, tokens, failures and models) |
 
 ## 4. Site format (JSON)
 
@@ -218,11 +221,17 @@ Colors must be `#rrggbb` (6-digit hex). Text over the primary color is chosen au
 
 ### Supported sections
 
-Each type may appear at most once; maximum 12 sections per site. Server-side size limits per field (short text ~160 chars, titles ~200, descriptions/paragraphs ~4,000; lists up to 20 items).
+Each type may appear at most once; maximum 12 sections per site. Server-side size limits per field (short text ~160 chars, titles ~200, descriptions/paragraphs ~4,000; lists up to 20 items). The schema below is the same one exposed by `GET /api/admin/meta` (`SECTION_SCHEMAS`) and used by the admin editor and the AI agent schema guide.
 
 | Type | Fields |
 |---|---|
-| `hero` | `eyebrow` (optional), `title` (required), `subtitle` (optional), `primaryCta` `{label, href}`, `secondaryCta` `{label, href}`, `image` (optional URL) |
+| `hero` | `eyebrow` (optional), `title` (required), `subtitle` (optional), `primaryCta` `{label, href}`, `secondaryCta` `{label, href}`, `image` (optional URL), `terminal` (optional; multiline text, up to 1,000 chars, rendered as a terminal block in the editorial theme) |
+| `stats` | `title` (optional), `subtitle` (optional), `items` `[{value (required, up to 24), label (required, up to 80), note (optional, up to 200)}]` |
+| `stack` | `title` (optional), `items` `[{name (required, up to 60)}]` |
+| `index` | `title` (optional), `items` `[{num (optional, up to 4), title (required, up to 120), description (optional, up to 240), href (optional, up to 500; anchor or safe URL)}]` |
+| `experience` | `title` (required), `subtitle` (optional), `items` `[{period (optional, up to 60), role (required, up to 160), company (optional, up to 160), description (optional, up to 1,000)}]` |
+| `projects` | `title` (required), `subtitle` (optional), `items` `[{name (required, up to 160), description (optional, up to 1,000), tag (optional, up to 80), link (optional http(s) URL)}]` |
+| `now` | `title` (required), `text` (required, up to 1,200), `link` `{label, href}` (optional) |
 | `services` | `title`, `subtitle` (optional), `items` `[{title, description}]` |
 | `features` | `title`, `subtitle` (optional), `items` `[{title, description}]` |
 | `about` | `title`, `body` (required; paragraphs separated by a blank line), `image` (optional URL) |
@@ -231,12 +240,16 @@ Each type may appear at most once; maximum 12 sections per site. Server-side siz
 | `cta` | `title`, `text`, `button` `{label, href}` |
 | `contact` | `title`, `text` (optional), `email`, `phone`, `address`, `hours` (optional) |
 
-Allowed `href` URLs: start with `#`, `/`, `http://`, `https://`, `mailto:` or `tel:`; anything else (e.g. `javascript:`) is rejected. Images: `http(s)` only.
+Allowed `href` URLs: start with `#`, `/`, `http://`, `https://`, `mailto:` or `tel:`; anything else (e.g. `javascript:`) is rejected. Images and `projects`/`now` links: `http(s)`/safe URLs only. The `index` `href` is free text in the schema and is sanitized as a safe link by the renderer (anchors `#...` or allowed URLs).
+
+Editorial usage: `hero.terminal` uses newline-separated lines (e.g. `$ whoami` followed by the content) to compose the terminal block; `stats` highlights numbers/indicators with value, label and note; `stack` lists topics/technologies; `index` builds a numbered table of contents with shortcuts to other sections; `experience` is a career timeline; `projects` lists projects/open source with an optional tag and link; `now` highlights what is currently in progress with an optional link.
 
 ### Slugs and templates
 
 - Slug: `^[a-z0-9][a-z0-9-]{0,58}[a-z0-9]$` (2–60 chars), no reserved words (`admin`, `api`, `setup`, `assets`, `auth`, `s`, `preview`, `healthz`, `favicon.ico`, `robots.txt`, `sitemap.xml`).
-- Starting templates (name/template): `consultoria` (Consultancy), `landing` (Landing page), `portfolio` (Portfolio), `catalogo` (Service catalog). Each template defines starting sample sections and a default palette; the admin can add, remove and reorder sections.
+- Starting templates (name/template): `editorial` (Editorial consultancy), `consultoria` (Consultancy), `landing` (Landing page), `portfolio` (Portfolio), `catalogo` (Service catalog). Each template defines starting sample sections and a default palette; the admin can add, remove and reorder sections.
+- **Editorial visual (templates `editorial` and `consultoria`):** dark theme and serif/display typography, with block-based reading. The starting content of `editorial` and `consultoria` uses the palette `primary #e8e3d8`, `surface #121214`, `background #0a0a0b`, `text #f4f2ee`, `accent #d7b56d` and the sections `hero` (with `terminal`), `stack`, `stats`, `index`, `experience`, `projects`, `now`, `services` and `contact`. The renderer/admin editor treat both templates with the same editorial visual and allow editing, adding, removing and reordering any section.
+- **Compatibility:** the classic `landing`, `portfolio` and `catalogo` templates keep their previous palette and visual, and every classic section type remains accepted and normalized. No database migration is needed: `sites.template` still stores the template identifier and content stays in JSON; the editor builds fields from the API schema, so the new types appear automatically without a contract change.
 
 ## 5. Settings (`settings`)
 
@@ -254,7 +267,7 @@ Allowed `href` URLs: start with `#`, `/`, `http://`, `https://`, `mailto:` or `t
 | `google_client_secret_enc` | (empty) | Encrypted Client Secret |
 | `google_enabled` | `0` | `1` when Google is configured and enabled |
 
-Encryption keys are never exposed in `GET /api/admin/settings`. The API returns `aiKeySet`, `googleSecretSet`, `googleEnabled` and the computed input budget.
+Encryption keys are never exposed in `GET /api/admin/settings`. The API returns `aiKeySet`, `googleSecretSet`, `googleEnabled`, `masterKeySet` and the computed input budget (`inputBudgetChars`).
 
 ## 6. Agent context window
 
@@ -299,24 +312,123 @@ Standalone Node program, independent from the Worker, run with `node sandbox/set
 
 | Local route | Purpose |
 |---|---|
-| `GET /` | Wizard page (screens 1-4) with the **Setup environment** radio: `Local (localhost)` selected by default or `Cloudflare (Create Application)` (instructions only) |
-| `POST /api/validate-cloudflare` | Validates token (`GET /user/tokens/verify`), lists accounts (`GET /accounts`), discovers the `workers.dev` subdomain (`GET /accounts/{id}/workers/subdomain`) and zones (`GET /zones`) |
+| `GET /` | Wizard page (screens 1-4 + component/integration selection) with the **Setup environment** radio: `Local (localhost)` selected by default or `Cloudflare (Create Application)` (instructions only) |
+| `GET /api/orchestration-options` | Public orchestrator catalog without secrets: `{ presets, components }` (presets `minimal`/`consultancy`/`full` and catalog with repositories, branches, dependencies, secrets and manual steps) |
+| `POST /api/validate-cloudflare` | Validates token (`GET /user/tokens/verify`), lists accounts (`GET /accounts`), discovers the `workers.dev` subdomain (`GET /accounts/{id}/workers/subdomain`) and zones (`GET /zones`); also returns `targets` (production/sandbox) and `orchestration: { presets, components }` |
 | `POST /api/check-address` | Resolves the address (`workers`, `subdomain` or `apex`) and lists conflicting DNS records (`A`, `AAAA`, `CNAME`) |
-| `POST /api/apply` | Confirms screen 4, generates secrets in memory, deploys (`npm run deploy` or sandbox script), stores Worker secrets, creates the admin via `POST /api/setup` with `X-Setup-Token`, tries to attach a custom domain and checks `/healthz` |
-| `GET /api/job/:id` | Publishing steps and state (friendly pt-BR errors, no stack traces) |
+| `POST /api/apply` | Confirms screen 4, validates `components`/`preset`/integrations and builds the plan; accepts `resumeJobId` to resume a previous job; generates secrets in memory and runs the per-component plan (clone/install/rename/deploy/secrets/setup/domain/health), returning `202 { jobId, startedAt }` |
+| `GET /api/job/:id` | Per-component steps and state; `final.components` (status, Worker, URL, message) and `final.manualSteps` (manual steps checklist); friendly pt-BR errors, no stack traces |
 | `POST /api/close` | Shuts down the local server at the end |
 
 Rules: credentials stay in memory; nothing written into repository files; exits at the end; never acts without confirmation on screen 4. The environment radio does not change the set of configurable options; it only explains where setup runs and how secrets/deploy are handled. On the published Worker (`/setup`), the same component appears with the **Cloudflare (Create Application)** radio selected.
 
 In addition to the environment radio, the wizard offers a **deployment target** (`Production` or `Sandbox/staging`), reusing the helpers in `sandbox/deploy-target.ts` (name `<production>-sandbox`, never equal to production) and the same Worker code; deploying to Sandbox never changes the production Worker. The sandbox target has its own secrets, address and `/setup`; the manual path `npm run deploy:sandbox` / `npm run secret:sandbox` remains available. Details in [Deployment and operations](04-deployment-and-operations.md#d-separate-sandboxstaging-worker-optional-recommended).
 
+### 9.1 Moljud component orchestrator
+
+The wizard can also publish the Moljud stack as **separate Workers**, each with its own repository, Durable Object/SQLite database, URL and secrets (never a monorepo or code copy between projects). The choice is optional: without `components`/`preset`, the plan remains Redoma + Site Factory.
+
+#### Component catalog
+
+| Id | Kind / repository (branch) | Local directory | Worker | Dependencies | Worker secrets | Health / notes |
+|---|---|---|---|---|---|---|
+| `redoma` | Local engine (downloaded by bootstrap into `redoma/` and `deps/`) | — | — | — | — | `GET /healthz`; always included as the base |
+| `site-factory` | Local Worker (this repository) | — | `site-factory` (or production/sandbox name) | `redoma` | `FACTORY_MASTER_KEY`, `FACTORY_SETUP_TOKEN` | `GET /healthz`; keeps `POST /api/setup`, custom domain and admin |
+| `chancela` | `https://github.com/Moljud-Open-Source/Chancela.git` (`main`) | `chancela` | `chancela` | `redoma` | `CHANCELA_INTERNAL_AUTH_TYPE` (`google`), `CHANCELA_GOOGLE_CLIENT_ID`, `CHANCELA_GOOGLE_CLIENT_SECRET`, `CHANCELA_FIRST_ROOT_EMAIL` | `GET /healthz`; manual Google OAuth and panel steps |
+| `task-manager` | `https://github.com/Moljud-Open-Source/task-manager.git` (`main`) | `task-manager` | `task-manager` | `redoma`, `chancela` | `CHANCELA_URL`, `CHANCELA_API_KEY` (`chk_…`) | `GET /healthz`; SSO through Chancela |
+| `finance-manager` | `https://github.com/Moljud-Open-Source/finance-manager.git` (`main`) | `finance-manager` | `finance-manager` | `redoma`, `chancela` | `CHANCELA_URL`, `CHANCELA_API_KEY` (`chk_…`), `RESEND_API_KEY` (optional) | `GET /healthz`; SSO through Chancela |
+| `moljud-research` | `https://github.com/Moljud-Open-Source/moljud-research.git` (`main`) | `moljud-research` | `moljud-research` | `redoma`, `chancela` | `CHANCELA_URL`, `CHANCELA_API_KEY` (`chk_…`) | `GET /healthz`; `requiresR2: true` (bucket `research-files`) |
+
+Each definition (`ComponentDefinition`) has `id`, `label`, `description`, `kind` (`engine` or `worker`), `repo`, `branch`, `directory`, `workerName`, `dependsOn`, `secrets` (`[{name, label, required}]`), `healthPath` (`/healthz`), `requiresR2` and `manualSteps`. On Sandbox, `componentWorkerName` derives `<workerBase>-sandbox` for cloned components and uses `sandboxWorkerName` for Site Factory; the Redoma engine does not produce a Worker.
+
+#### Presets and resolution
+
+| Preset | Label | Components |
+|---|---|---|
+| `minimal` | Redoma + Site Factory only | `redoma`, `site-factory` |
+| `consultancy` | Consultancy site + Chancela | `redoma`, `site-factory`, `chancela` |
+| `full` | Full Moljud stack | `redoma`, `site-factory`, `chancela`, `task-manager`, `finance-manager`, `moljud-research` |
+
+`planOrchestration` rules:
+
+- Explicit `components` take precedence over `preset`; with neither, the default is `["site-factory"]` (which gains `redoma` and matches `minimal`, with `presetId: null`).
+- `preset` is normalized (accent-insensitive, lowercase, hyphens) and accepts pt-BR/EN aliases (`consultoria`, `consultoria-editorial`, `site-consultoria`, `stack`, `stack-completa`, `all`, `completo`, `tudo`, `so-redoma`, `apenas-site-factory` etc.); unknown preset → `400`.
+- `redoma` is added automatically whenever any component is selected; empty list, non-array or unknown component → `400`.
+- Required dependencies are **not added silently**: selecting `task-manager`, `finance-manager` or `moljud-research` without `chancela` returns `400` explaining that the app depends on Chancela for SSO. Duplicate dependencies are removed and the order is stable topological (dependencies first; ties resolved by catalog order: Redoma, Site Factory, Chancela, task-manager, finance-manager, moljud-research).
+
+#### Plan format (`OrchestrationPlan`)
+
+```ts
+type ComponentId = "redoma" | "site-factory" | "chancela" | "task-manager" | "finance-manager" | "moljud-research";
+type OrchestrationStepKind = "check" | "clone" | "install" | "rename" | "deploy" | "secrets" | "setup" | "domain" | "health";
+
+interface OrchestrationStep {
+  key: string;                 // e.g. "redoma:check", "chancela:clone", "task-manager:deploy"
+  component: ComponentId;
+  kind: OrchestrationStepKind;
+  label: string;
+  dependsOn: string[];         // keys of previous steps
+}
+
+interface OrchestrationPlan {
+  components: ComponentId[];   // topological order
+  presetId: string | null;
+  steps: OrchestrationStep[];
+  manualSteps: string[];
+}
+```
+
+Steps generated per component:
+
+- `redoma`: `redoma:check` (checks the local engine).
+- `site-factory`: `site-factory:secrets` (generates secrets in memory), `site-factory:deploy`, `site-factory:worker-secrets`, `site-factory:setup`, `site-factory:domain`, `site-factory:health`.
+- Other components (`chancela` and apps): `<id>:clone`, `<id>:install`, `<id>:rename`, `<id>:deploy`, `<id>:secrets`, `<id>:health`.
+
+Each step depends on the previous step of the same component; the first step of a component depends on the last step of its dependencies (for example, `task-manager:clone` depends on `redoma:check` and `chancela:health`). Initial `manualSteps` list the general notices (separate Workers; Site Factory URL; Chancela Google login; app `chk_…` credential; `research-files` R2 bucket).
+
+#### Extended `validateApplyInput` (`plan` and `integrations`)
+
+`ValidatedApply` keeps `target`, `workerName`, `email`, `mode`, `password`, `google`, `setupPayload`, `address` and `confirmDomainReplace`, and adds:
+
+- `components: ComponentId[]` — plan components in topological order.
+- `plan: OrchestrationPlan` — full plan generated by `planOrchestration({ components, preset, productionName, target })`.
+- `integrations: IntegrationInput` — validated integrations: `chancelaUrl`, `chancelaGoogle { clientId, clientSecret }`, `chancelaRootEmail`, `chancelaApiKeys` (per app) and `resendApiKey`.
+
+The `POST /api/apply` payload accepts, in addition to the old fields, `components?`, `preset?`, `chancelaUrl`, `chancelaGoogleClientId`, `chancelaGoogleClientSecret`, `chancelaRootEmail`, `chancelaApiKeys` (object `{ "task-manager"?: string, "finance-manager"?: string, "moljud-research"?: string }`) or the flat fields `chancelaKeyTask`, `chancelaKeyFinance`, `chancelaKeyResearch`, and `resendApiKey?`. Old payloads without these fields remain valid and yield `components: ["redoma", "site-factory"]`, `presetId: null` and empty integrations; the order and messages of existing validations (screen 4 confirmation, environment, email, sign-in, address) are preserved.
+
+Integration validation (`validateIntegrations`): `chancelaUrl` when provided must be an `http(s)` URL (trailing slashes stripped); `chancelaGoogleClientId` and `chancelaGoogleClientSecret` must be provided together (or both blank) with 500/2,000-character limits; `chancelaRootEmail` must be a valid email; `chk_…` keys are only validated/stored for apps actually present in the plan, without whitespace and up to 500 characters; `resendApiKey` is optional (up to 2,000 characters).
+
+Secrets assembled by `componentSecrets`:
+
+- `site-factory`: `FACTORY_MASTER_KEY` (32 random bytes base64) and `FACTORY_SETUP_TOKEN` (32 random bytes base64url), generated in the wizard's memory (or reused from a resumed job).
+- `chancela`: `CHANCELA_INTERNAL_AUTH_TYPE=google`; `CHANCELA_GOOGLE_CLIENT_ID` and `CHANCELA_GOOGLE_CLIENT_SECRET` (when provided); `CHANCELA_FIRST_ROOT_EMAIL` uses `chancelaRootEmail` or falls back to the Site Factory administrator email.
+- Apps (`task-manager`, `finance-manager`, `moljud-research`): `CHANCELA_URL` (the newly published Chancela Worker URL takes precedence, otherwise the provided URL) and `CHANCELA_API_KEY` (the app's `chk_…` credential). `finance-manager` receives `RESEND_API_KEY` only when provided.
+- Missing required secrets do not abort the deploy: the `secrets` step returns `warning`, and pending names become manual checklist items (store them in the Cloudflare dashboard for that Worker).
+
+#### `.data/orchestrator/` directory, execution and isolation
+
+- Clones live in `.data/orchestrator/<directory>/` (or `<component.id>`), inside `.data/`, which is already gitignored; nothing is copied into `sandbox/` or committed. `redoma` and `site-factory` are local and are not cloned.
+- Per-component steps: `clone` (when `package.json` is missing at the destination, `git clone --depth 1 --branch <branch> <repo> <dir>`; if the folder already has `package.json`, it is reused); `install` (`npm install --no-audit --no-fund` when there is no `node_modules`); `rename` (checks the `name` in `wrangler.jsonc` and calls `npm run rename -- <workerName>` if different); `deploy` (`npm run deploy` in the component directory with `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` in the environment; Site Factory uses the existing Redoma/sandbox flow); `secrets` (`PUT /accounts/{accountId}/workers/scripts/{workerName}/secrets` for each secret); `health` (`GET <workersDevUrl>/healthz` with retries). Site Factory also runs `setup` (`POST /api/setup` with `X-Setup-Token`) and `domain` (Custom Domain, keeping `workers.dev` if it fails).
+- Jobs stay in process memory (cleaned after 24 hours). A failure is **isolated per component**: running/pending steps of that component become `error`, but already published components stay up; independent components continue. If Chancela is unavailable (neither `workerUrls.chancela` nor a provided `chancelaUrl`), dependent apps fail with a message explaining they depend on Chancela.
+- `GET /api/job/:id` exposes `state` (`running`/`done`/`error`), `steps` (`key`, `label`, `status` `pending|running|done|warning|error`, `message`), `final` (when done: `url`, `adminUrl`, `siteUrl`, `customDomainActive`, `workerName`, `target`, `notice`, `components: [{ id, label, status, workerName, url, message }]`, `manualSteps`) and `error: { message, hint }`.
+- **Resume:** `POST /api/apply` with `resumeJobId` looks up the previous job in memory; if missing, it returns `404` advising to publish again. For components still in the plan, it copies secrets, already obtained URLs (`workerUrls`), `deployed` state, non-error results and manual warnings; steps previously `done`/`warning` are marked `done` (“Already completed in the previous attempt.”) and skipped, continuing only from the pending point. The **“Resume publishing”** button on screen 4 uses this path.
+- **Manual checklist:** `job.final.manualSteps` is the deduplicated union of `plan.manualSteps`, `buildManualChecklist` (depends on `adminEmail`, `workerUrls`, `integrations` and `deployed`) and `manualWarnings` (pending secrets). Depending on the plan it includes: registering the app in the Chancela panel and copying the `chk_…` credential (created manually in the panel, never generated by the wizard); storing `CHANCELA_API_KEY`/`CHANCELA_URL` in app Workers when not provided; completing the first root sign-in via Google and, if Google credentials are missing, storing them with redirect `https://<chancela>/auth/google/callback`; enabling R2 and creating/binding the `research-files` (`FILES`) bucket for `moljud-research`; opening Site Factory `/admin` and creating/publishing a site with the “Consultoria editorial” template.
+
+#### Wizard and orchestrator security
+
+- Cloudflare token, passwords, generated secrets, Google keys, `chk_…` and `RESEND_API_KEY` live only in the Node process memory; wizard sessions are an in-memory map with an `HttpOnly; SameSite=Strict` cookie. Nothing is written to `.dev.vars`, `wrangler.jsonc`, `.data` or any repository file.
+- Child processes use `spawn` with `shell: false`, fixed/validated arguments (never shell strings), `cwd` restricted to the project/`.data/orchestrator`, an ephemeral environment with the token only in the deploy process and `windowsHide`; outputs are size-limited and secrets are redacted (`***`) before building error messages/hints.
+- The local server only accepts `Host` `127.0.0.1:4321`/`localhost:4321` and checks `Origin` when present; external requests receive `403`. Responses carry `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`; the HTML uses a restrictive CSP (`default-src 'none'; script-src 'self'; ... frame-ancestors 'none'`) and the Worker's public/private pages keep their own CSP and HTML escaping (see sections 2, 4 and 7), without using `innerHTML` for user content.
+- URLs and names are validated on the server; body limits (1 MB) and list/field limits prevent abusive payloads.
+
 ## 10. Tests (`sandbox/*.test.ts`)
 
 - **auth:** single setup, creation with password and/or Google, correct/wrong login, lock after 8 failures, cookie/attributes, logout, password change, CSRF, blocked access to `/api/admin/*`, multiple administrators, removal respecting the last admin, Google linking for admin.
-- **sites:** template creation, duplicate/reserved slug, content/theme/URL validation, update, publish/unpublish/primary, delete, preview and render with HTML escaping.
+- **sites:** template creation (including `editorial` and `consultoria` with the editorial visual), duplicate/reserved slug, content/theme/URL validation including the new section types (`stats`, `stack`, `index`, `experience`, `projects`, `now` and `hero.terminal`), update, publish/unpublish/primary, delete, preview and render with HTML escaping.
 - **agent:** no key, encrypted key never returned, success with mocked `http.fetch`, invalid response, provider error, briefing trimmed by budget, usage logging.
 - **analytics:** view recorded only on published sites and bots ignored, aggregations by period/site/page/country/device, day filters with fallback, AI usage (requests, failures, tokens, models), cron cleanup with 365-day retention.
-- **render:** every section renders, invalid colors rejected, no script injection, data escaped.
+- **render:** every section (classic and editorial) renders, invalid colors rejected, no script injection, data escaped.
 - **headers:** CSP, `X-Frame-Options`, `nosniff`, `X-Robots-Tag`/`noindex` meta on `/setup`, login and `/admin`, and static `robots.txt`.
 - **deploy-target:** `<production>-sandbox` name derivation, 50-character limit, rejection of production-equal or invalid names, deploy/secret options and Wrangler arguments targeting the sandbox Worker without changing production.
 - **setup-core:** token/accounts/zones validation, address resolution and DNS conflicts, screen-4 payload validation, secret storage, admin creation, domain attach with confirmation, `/healthz` and deploy error translation.
+- **orchestrator:** coherent catalog and presets, alias resolution and `components` precedence, automatic Redoma inclusion, Chancela dependency error, topological ordering and step chaining, Worker names in production/sandbox, integration and per-component secret validation, deduplicated manual checklist and `validateApplyInput` backward compatible with old payload plus `plan`/`integrations`.

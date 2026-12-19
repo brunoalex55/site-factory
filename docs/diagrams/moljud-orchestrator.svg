@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 920" width="1240" height="920" role="img" aria-label="Moljud orchestrator flow" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1240" height="920" fill="#f8fafc"/>
+  <text x="620" y="34" font-size="20" font-weight="800" fill="#0f172a" text-anchor="middle">Orquestrador Moljud / Moljud orchestrator — Workers separados por componente</text>
+
+  <!-- BAND 1: flow from local wizard to topological plan -->
+  <g>
+    <rect x="30" y="58" width="1180" height="292" rx="16" fill="#eff6ff60" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="8 6"/>
+    <text x="46" y="82" font-size="13" font-weight="700" fill="#2563eb" text-anchor="start">FLUXO NO ASSISTENTE LOCAL / LOCAL WIZARD FLOW — http://127.0.0.1:4321</text>
+  </g>
+
+  <g>
+    <rect x="50" y="98" width="240" height="232" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="50" y="98" width="6" height="232" rx="3" fill="#2563eb"/>
+    <text x="173" y="126" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Assistente local</text>
+    <text x="173" y="146" font-size="11.5" font-weight="700" fill="#334155" text-anchor="middle">127.0.0.1:4321</text>
+    <text x="173" y="164" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">node sandbox/setup.ts</text>
+    <text x="173" y="179" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">ou npm run setup</text>
+    <text x="173" y="201" font-size="11" fill="#475569" text-anchor="middle">Token, senhas, chaves e</text>
+    <text x="173" y="216" font-size="11" fill="#475569" text-anchor="middle">segredos só em memória;</text>
+    <text x="173" y="231" font-size="11" fill="#475569" text-anchor="middle">nada vai para arquivo do</text>
+    <text x="173" y="246" font-size="11" fill="#475569" text-anchor="middle">repositório.</text>
+    <text x="173" y="268" font-size="10.5" fill="#64748b" text-anchor="middle">Host/Origin validados</text>
+    <text x="173" y="282" font-size="10.5" fill="#64748b" text-anchor="middle">GET /api/orchestration-options</text>
+  </g>
+  <line x1="290" y1="150" x2="318" y2="150" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="320" y="98" width="250" height="232" rx="12" fill="#faf5ff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="320" y="98" width="6" height="232" rx="3" fill="#7c3aed"/>
+    <text x="448" y="126" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Presets e componentes</text>
+    <text x="448" y="148" font-size="11.5" fill="#334155" text-anchor="middle">minimal: Redoma + Site Factory</text>
+    <text x="448" y="164" font-size="11.5" fill="#334155" text-anchor="middle">consultancy: + Chancela</text>
+    <text x="448" y="180" font-size="11.5" fill="#334155" text-anchor="middle">full: + task-manager,</text>
+    <text x="448" y="195" font-size="11.5" fill="#334155" text-anchor="middle">finance-manager, moljud-research</text>
+    <text x="448" y="217" font-size="11.5" fill="#334155" text-anchor="middle">ou checkboxes personalizados</text>
+    <text x="448" y="238" font-size="11" fill="#475569" text-anchor="middle">componentes explícitos &gt; preset;</text>
+    <text x="448" y="253" font-size="11" fill="#475569" text-anchor="middle">sem escolha = Redoma + Site Factory</text>
+    <text x="448" y="274" font-size="10.5" fill="#64748b" text-anchor="middle">presets/aliases normalizados</text>
+    <text x="448" y="288" font-size="10.5" fill="#64748b" text-anchor="middle">(desconhecido → 400)</text>
+  </g>
+  <line x1="570" y1="150" x2="598" y2="150" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="600" y="98" width="250" height="232" rx="12" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="600" y="98" width="6" height="232" rx="3" fill="#d97706"/>
+    <text x="728" y="126" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Validação de dependências</text>
+    <text x="728" y="148" font-size="11.5" fill="#334155" text-anchor="middle">Redoma entra sempre (motor)</text>
+    <text x="728" y="164" font-size="11.5" fill="#334155" text-anchor="middle">task-manager, finance-manager</text>
+    <text x="728" y="180" font-size="11.5" fill="#334155" text-anchor="middle">e moljud-research exigem</text>
+    <text x="728" y="196" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="middle">Chancela na seleção (SSO)</text>
+    <text x="728" y="218" font-size="11.5" fill="#334155" text-anchor="middle">Dependência não é adicionada</text>
+    <text x="728" y="233" font-size="11.5" fill="#334155" text-anchor="middle">em silêncio: falta → erro 400</text>
+    <text x="728" y="255" font-size="11" fill="#475569" text-anchor="middle">Integrações validadas:</text>
+    <text x="728" y="270" font-size="10.5" fill="#64748b" text-anchor="middle">Chancela URL, Google OAuth, e-mail raiz,</text>
+    <text x="728" y="284" font-size="10.5" fill="#64748b" text-anchor="middle">chk_… por app e RESEND_API_KEY</text>
+  </g>
+  <line x1="850" y1="150" x2="878" y2="150" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="880" y="98" width="310" height="232" rx="12" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="880" y="98" width="6" height="232" rx="3" fill="#059669"/>
+    <text x="1035" y="126" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Plano topológico</text>
+    <text x="1035" y="148" font-size="11.5" fill="#334155" text-anchor="middle">POST /api/apply → 202 { jobId }</text>
+    <text x="1035" y="166" font-size="11.5" fill="#334155" text-anchor="middle">OrchestrationPlan: components,</text>
+    <text x="1035" y="182" font-size="11.5" fill="#334155" text-anchor="middle">steps (key, dependsOn) e manualSteps</text>
+    <text x="1035" y="204" font-size="11.5" fill="#334155" text-anchor="middle">Ordem estável: Redoma → Site Factory</text>
+    <text x="1035" y="220" font-size="11.5" fill="#334155" text-anchor="middle">→ Chancela → apps</text>
+    <text x="1035" y="242" font-size="11" fill="#475569" text-anchor="middle">Cada passo depende do anterior do</text>
+    <text x="1035" y="257" font-size="11" fill="#475569" text-anchor="middle">mesmo componente e do último passo</text>
+    <text x="1035" y="272" font-size="11" fill="#475569" text-anchor="middle">das suas dependências.</text>
+    <text x="1035" y="292" font-size="10.5" fill="#64748b" text-anchor="middle">GET /api/job/:id acompanha os passos</text>
+  </g>
+
+  <!-- connector from band 1 down to band 2 -->
+  <line x1="1035" y1="330" x2="1035" y2="374" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+
+  <!-- BAND 2: per-component execution -->
+  <g>
+    <rect x="30" y="376" width="1180" height="336" rx="16" fill="#faf5ff70" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="8 6"/>
+    <text x="46" y="400" font-size="13" font-weight="700" fill="#7c3aed" text-anchor="start">POR COMPONENTE / PER COMPONENT — mesmo fluxo para cada Worker; falha isolada não derruba os já publicados</text>
+  </g>
+
+  <g>
+    <rect x="50" y="414" width="175" height="126" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="50" y="414" width="6" height="126" rx="3" fill="#2563eb"/>
+    <text x="140" y="438" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1. clone</text>
+    <text x="140" y="457" font-size="10" fill="#334155" text-anchor="middle">git clone --depth 1</text>
+    <text x="140" y="471" font-size="10" font-weight="700" fill="#334155" text-anchor="middle">.data/orchestrator/&lt;dir&gt;</text>
+    <text x="140" y="487" font-size="10" fill="#475569" text-anchor="middle">reaproveita se já tem</text>
+    <text x="140" y="501" font-size="10" fill="#475569" text-anchor="middle">package.json; pasta em</text>
+    <text x="140" y="515" font-size="10" fill="#475569" text-anchor="middle">.data é ignorada pelo Git</text>
+  </g>
+  <line x1="225" y1="477" x2="241" y2="477" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="243" y="414" width="175" height="126" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="243" y="414" width="6" height="126" rx="3" fill="#7c3aed"/>
+    <text x="333" y="438" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">2. install / rename</text>
+    <text x="333" y="457" font-size="10" fill="#334155" text-anchor="middle">npm install</text>
+    <text x="333" y="471" font-size="10" fill="#334155" text-anchor="middle">--no-audit --no-fund</text>
+    <text x="333" y="487" font-size="10" fill="#334155" text-anchor="middle">npm run rename --</text>
+    <text x="333" y="501" font-size="10" fill="#334155" text-anchor="middle">&lt;workerName&gt; se o nome</text>
+    <text x="333" y="515" font-size="10" fill="#475569" text-anchor="middle">do wrangler.jsonc divergir</text>
+  </g>
+  <line x1="418" y1="477" x2="434" y2="477" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="436" y="414" width="175" height="126" rx="12" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="436" y="414" width="6" height="126" rx="3" fill="#d97706"/>
+    <text x="526" y="438" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">3. deploy</text>
+    <text x="526" y="457" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">npm run deploy</text>
+    <text x="526" y="474" font-size="10" fill="#334155" text-anchor="middle">Workers separados na</text>
+    <text x="526" y="488" font-size="10" fill="#334155" text-anchor="middle">Cloudflare (um por</text>
+    <text x="526" y="502" font-size="10" fill="#334155" text-anchor="middle">componente, banco e URL</text>
+    <text x="526" y="516" font-size="10" fill="#334155" text-anchor="middle">próprios) com token no</text>
+    <text x="526" y="530" font-size="10" fill="#334155" text-anchor="middle">ambiente só deste processo</text>
+  </g>
+  <line x1="611" y1="477" x2="627" y2="477" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="629" y="414" width="175" height="126" rx="12" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="629" y="414" width="6" height="126" rx="3" fill="#059669"/>
+    <text x="719" y="438" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">4. secrets via API</text>
+    <text x="719" y="457" font-size="9.5" fill="#334155" text-anchor="middle">PUT /accounts/{id}/workers/</text>
+    <text x="719" y="470" font-size="9.5" fill="#334155" text-anchor="middle">scripts/{worker}/secrets</text>
+    <text x="719" y="487" font-size="10" font-weight="700" fill="#334155" text-anchor="middle">só em memória</text>
+    <text x="719" y="502" font-size="10" fill="#475569" text-anchor="middle">obrigatório sem valor →</text>
+    <text x="719" y="516" font-size="10" fill="#475569" text-anchor="middle">warning + item manual</text>
+  </g>
+  <line x1="804" y1="477" x2="820" y2="477" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="822" y="414" width="175" height="126" rx="12" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="822" y="414" width="6" height="126" rx="3" fill="#0891b2"/>
+    <text x="912" y="438" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">5. health check</text>
+    <text x="912" y="457" font-size="10" font-weight="700" fill="#334155" text-anchor="middle">GET /healthz</text>
+    <text x="912" y="474" font-size="10" fill="#334155" text-anchor="middle">no endereço workers.dev</text>
+    <text x="912" y="488" font-size="10" fill="#334155" text-anchor="middle">com tentativas; grava a</text>
+    <text x="912" y="502" font-size="10" fill="#334155" text-anchor="middle">URL do Worker para os</text>
+    <text x="912" y="516" font-size="10" fill="#334155" text-anchor="middle">componentes dependentes</text>
+  </g>
+  <line x1="997" y1="477" x2="1013" y2="477" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="1015" y="414" width="175" height="126" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="1015" y="414" width="6" height="126" rx="3" fill="#475569"/>
+    <text x="1105" y="438" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">6. resultado</text>
+    <text x="1105" y="457" font-size="10" fill="#334155" text-anchor="middle">status por componente:</text>
+    <text x="1105" y="471" font-size="10" fill="#334155" text-anchor="middle">done · warning · error</text>
+    <text x="1105" y="487" font-size="10" fill="#334155" text-anchor="middle">erro isolado: passos do</text>
+    <text x="1105" y="501" font-size="10" fill="#334155" text-anchor="middle">componente falham, os já</text>
+    <text x="1105" y="515" font-size="10" fill="#334155" text-anchor="middle">publicados continuam no ar</text>
+  </g>
+
+  <!-- extra cards inside band 2 -->
+  <g>
+    <rect x="50" y="560" width="360" height="126" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="50" y="560" width="6" height="126" rx="3" fill="#2563eb"/>
+    <text x="233" y="585" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">Site Factory — passos próprios</text>
+    <text x="233" y="604" font-size="10.5" fill="#334155" text-anchor="middle">site-factory:secrets (gera FACTORY_MASTER_KEY e</text>
+    <text x="233" y="618" font-size="10.5" fill="#334155" text-anchor="middle">FACTORY_SETUP_TOKEN em memória) → deploy →</text>
+    <text x="233" y="632" font-size="10.5" fill="#334155" text-anchor="middle">worker-secrets → setup (POST /api/setup com</text>
+    <text x="233" y="646" font-size="10.5" fill="#334155" text-anchor="middle">X-Setup-Token) → domain (Custom Domain;</text>
+    <text x="233" y="660" font-size="10.5" fill="#334155" text-anchor="middle">mantém workers.dev se falhar) → health</text>
+    <text x="233" y="675" font-size="10" fill="#64748b" text-anchor="middle">Redoma é local e só executa redoma:check</text>
+  </g>
+
+  <g>
+    <rect x="430" y="560" width="360" height="126" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="430" y="560" width="6" height="126" rx="3" fill="#7c3aed"/>
+    <text x="613" y="585" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">Retomada / resume</text>
+    <text x="613" y="604" font-size="11" fill="#334155" text-anchor="middle">POST /api/apply com resumeJobId</text>
+    <text x="613" y="620" font-size="11" fill="#334155" text-anchor="middle">copia segredos, URLs (workerUrls), estado</text>
+    <text x="613" y="636" font-size="11" fill="#334155" text-anchor="middle">deployed, resultados não-erro e warnings</text>
+    <text x="613" y="652" font-size="11" fill="#334155" text-anchor="middle">pula passos done/warning e continua do</text>
+    <text x="613" y="668" font-size="11" fill="#334155" text-anchor="middle">ponto pendente (botão Retomar publicação)</text>
+    <text x="613" y="680" font-size="10" fill="#64748b" text-anchor="middle">job ausente/expirado (24 h) → 404</text>
+  </g>
+
+  <g>
+    <rect x="810" y="560" width="380" height="126" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="810" y="560" width="6" height="126" rx="3" fill="#d97706"/>
+    <text x="1003" y="585" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">Checklist manual / manual steps</text>
+    <text x="1003" y="604" font-size="11" fill="#334155" text-anchor="middle">final.manualSteps = união sem duplicatas de</text>
+    <text x="1003" y="620" font-size="11" fill="#334155" text-anchor="middle">plan.manualSteps + buildManualChecklist +</text>
+    <text x="1003" y="636" font-size="11" fill="#334155" text-anchor="middle">manualWarnings (segredos pendentes)</text>
+    <text x="1003" y="654" font-size="11" fill="#334155" text-anchor="middle">exibido na tela 4 junto com components</text>
+    <text x="1003" y="670" font-size="11" fill="#334155" text-anchor="middle">(id, label, status, workerName, url, message)</text>
+  </g>
+
+  <!-- BAND 3: manual highlights -->
+  <g>
+    <rect x="30" y="730" width="1180" height="136" rx="16" fill="#fffbeb80" stroke="#d97706" stroke-width="1.5" stroke-dasharray="8 6"/>
+    <text x="46" y="754" font-size="13" font-weight="700" fill="#b45309" text-anchor="start">PASSOS MANUAIS EM DESTAQUE / MANUAL HIGHLIGHTS — nada disso é gerado ou criado pelo assistente</text>
+  </g>
+
+  <g>
+    <rect x="50" y="764" width="360" height="88" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="50" y="764" width="6" height="88" rx="3" fill="#d97706"/>
+    <text x="233" y="786" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">Chancela — OAuth Google e login raiz</text>
+    <text x="233" y="804" font-size="10.5" fill="#334155" text-anchor="middle">Criar credenciais OAuth (Web) no Google Cloud</text>
+    <text x="233" y="818" font-size="10.5" fill="#334155" text-anchor="middle">redirect https://&lt;chancela&gt;/auth/google/callback</text>
+    <text x="233" y="832" font-size="10.5" fill="#334155" text-anchor="middle">concluir o primeiro login como admin raiz</text>
+  </g>
+
+  <g>
+    <rect x="430" y="764" width="360" height="88" rx="12" fill="#fff7ed" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="430" y="764" width="6" height="88" rx="3" fill="#ea580c"/>
+    <text x="613" y="786" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">Credencial chk_… é manual no painel</text>
+    <text x="613" y="804" font-size="10.5" fill="#334155" text-anchor="middle">cadastrar cada app no painel do Chancela</text>
+    <text x="613" y="818" font-size="10.5" font-weight="700" fill="#9a3412" text-anchor="middle">copiar a chk_… (nunca gerada pelo assistente)</text>
+    <text x="613" y="832" font-size="10.5" fill="#334155" text-anchor="middle">gravar CHANCELA_API_KEY/CHANCELA_URL no app</text>
+  </g>
+
+  <g>
+    <rect x="810" y="764" width="380" height="88" rx="12" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="810" y="764" width="6" height="88" rx="3" fill="#0891b2"/>
+    <text x="1003" y="786" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">R2 bucket research-files (moljud-research)</text>
+    <text x="1003" y="804" font-size="10.5" fill="#334155" text-anchor="middle">ativar R2 na conta e criar o bucket research-files</text>
+    <text x="1003" y="818" font-size="10.5" fill="#334155" text-anchor="middle">conferir o binding FILES no Worker</text>
+    <text x="1003" y="832" font-size="10.5" fill="#334155" text-anchor="middle">o assistente não cria o bucket nem ativa o R2</text>
+  </g>
+
+  <text x="620" y="894" font-size="11" fill="#475569" text-anchor="middle">Cada componente é um Worker separado na Cloudflare, com banco Durable Object/SQLite, URL e secrets próprios — sem monorepo nem cópia de código entre projetos.</text>
+  <text x="620" y="910" font-size="11" fill="#475569" text-anchor="middle">Credenciais (token Cloudflare, senhas, segredos gerados, chaves Google, chk_… e RESEND_API_KEY) ficam apenas na memória do processo Node; nunca em arquivo do repositório.</text>
+</svg>

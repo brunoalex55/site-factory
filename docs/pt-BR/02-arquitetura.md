@@ -24,14 +24,14 @@ Este ponto é deliberado: **o repositório do Factory guarda apenas o Factory; o
 |---|---|---|---|
 | Motor Redoma (`redoma/` e `deps/`) | `Moljud-Open-Source/Redoma` (main) | `npm install` roda `scripts/bootstrap.mjs` (preinstall) e baixa as pastas se faltarem; `npm run update` atualiza depois, com confirmação do usuário | **Não** (`.gitignore`); existe só como cópia local baixada |
 | Código do Factory (`sandbox/`, docs, `scripts/bootstrap.mjs`) | Este repositório privado `site-factory` | Escrito aqui e versionado no GitHub | Sim, é o projeto |
-| Chancela, task-manager, finance-manager, moljud-research | Repositórios próprios da Moljud | **Não** são baixados para dentro do Factory no MVP. Se usados, rodam como Workers/serviços separados, cada um a partir do próprio repositório/versão | Não |
+| Chancela, task-manager, finance-manager, moljud-research | Repositórios próprios da Moljud | Opcionalmente, o orquestrador do assistente local clona cada um em `.data/orchestrator/` (ignorado pelo Git) e publica como Workers separados, cada um com URL/banco/secrets próprios e a partir do próprio repositório/versão. Nunca entram em `sandbox/` | Não |
 | Sites criados | Briefing + modelo + IA/edição | Registros no banco SQLite do Worker | São dados, não repositórios |
 
 O assistente/configurador é um **orquestrador**, não um empacotador de todos os repositórios:
 
 - garante que o motor Redoma foi baixado (bootstrap) e, quando o usuário confirma, atualiza para a versão mais recente;
 - publica o Factory a partir da branch `main` deste repositório (push → GitHub Actions → Cloudflare);
-- opcionalmente, no futuro, pode publicar outros Workers da Moljud **separadamente**, cada um do seu próprio repositório, e apenas conectá-los por URL/chave (ex.: Chancela para SSO). Isso não junta código nem bancos;
+- opcionalmente publica outros Workers da Moljud **separadamente** (Chancela, task-manager, finance-manager, moljud-research) por presets ou seleção personalizada, cada um do seu próprio repositório, com deploy, secrets e health check por componente, e os conecta apenas por URL/chave (ex.: Chancela para SSO). Isso não junta código nem bancos;
 - nunca copia o código de outro repositório para `sandbox/` nem substitui silenciosamente código em produção sem testes.
 
 O fluxo detalhado está em [Repositórios, versões e atualizações](06-repositorios-e-atualizacoes.md).
@@ -70,9 +70,9 @@ O fluxo detalhado está em [Repositórios, versões e atualizações](06-reposit
 | `analytics.ts` | Registro de visualização e consultas agregadas (sites, páginas, países, dispositivos e uso de IA) |
 | `pages.ts` | HTML do assistente `/setup`, login e casca do painel (textos em pt-BR) |
 | `utils.ts` | Helpers HTTP, escaping, cookies, validação de URLs e headers de segurança/CSP |
-| `setup-core.ts` (Node) | Funções puras do assistente local: API Cloudflare, DNS, endereço, segredos, vínculo de domínio e deploy |
+| `setup-core.ts` (Node) | Funções puras do assistente local: API Cloudflare, DNS, endereço, segredos, vínculo de domínio, deploy e orquestração opcional de componentes Moljud (clone em `.data/orchestrator/`, dependências, retomada) |
 | `setup.ts` (Node) | Servidor local em `127.0.0.1:4321`; **não** é importado pelo Worker |
-| `setup-wizard.{html,js,css}` (Node) | Telas 1–4 do assistente local, servidas por `setup.ts` |
+| `setup-wizard.{html,js,css}` (Node) | Telas 1–4 do assistente local, servidas por `setup.ts` (inclui escolha de componentes/presets do orquestrador) |
 | `deploy-target.ts`, `deploy-sandbox.ts` (Node) | Nome/destino do Worker de sandbox e deploy separado |
 | `public/assets/admin.js`, `factory.css`, `setup.js`, `login.js` | Interface do backoffice, assistente `/setup` e login |
 | `public/robots.txt` | Bloqueia áreas privadas para buscadores |
@@ -159,6 +159,8 @@ sequenceDiagram
     S-->>U: Abre https://<endereço>/admin
 ```
 
+Quando o preset inclui outros componentes Moljud, o assistente também clona cada repositório selecionado em `.data/orchestrator/` (ignorado pelo Git), publica cada um como Worker separado (ordem topológica; Chancela antes dos apps SSO) e faz health check `/healthz` por componente, com retomada das etapas concluídas. O painel do Chancela, o Google OAuth e o bucket R2 `research-files` do research continuam manuais.
+
 Detalhes de cada tela em [Produto e experiência](03-produto-e-experiencia.md) e operação em [Implantação e operação](04-implantacao-e-operacao.md).
 
 ## 6. Modelo de dados
@@ -187,7 +189,7 @@ Migrações são uma lista de SQL executada uma vez, em ordem; para evoluir o sc
 - `/auth/google/*` → fluxo OAuth.
 - `/assets/*` → CSS/JS estáticos; `robots.txt` bloqueia áreas privadas.
 
-Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados por `site_id`/`slug`. Não há acesso de um site ao painel nem mistura de conteúdo; cada site é renderizado apenas com o próprio JSON. Isolamento físico por site/cliente (outro Worker/conta) fica para o futuro; o projeto já oferece um Worker separado de sandbox/homologação (`npm run deploy:sandbox`) para testes sem afetar produção, com banco e secrets próprios (ver [Implantação e operação](04-implantacao-e-operacao.md)).
+Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados por `site_id`/`slug`. Não há acesso de um site ao painel nem mistura de conteúdo; cada site é renderizado apenas com o próprio JSON. Isolamento físico por site/cliente (outro Worker/conta) fica para o futuro; o projeto já oferece um Worker separado de sandbox/homologação (`npm run deploy:sandbox`) para testes sem afetar produção, com banco e secrets próprios (ver [Implantação e operação](04-implantacao-e-operacao.md)). Opcionalmente, o orquestrador publica outros componentes Moljud como Workers separados, cada um com URL, banco SQLite e secrets próprios.
 
 ## 8. Restrições da Cloudflare e decisões de projeto
 
@@ -222,6 +224,7 @@ Isolamento no MVP é lógico: mesmo Worker e mesmo banco, registros separados po
 | 3 | Configurações, chave de IA criptografada, agente construtor, contexto, uso de IA e analytics | **Concluída** |
 | 4 | Assistente local `127.0.0.1:4321` com telas 1-4, validação Cloudflare, secrets, domínio e deploy | **Concluída** |
 | 5 | Domínios, GitHub Actions, endurecimento (CSP/headers/robots/noindex) e polimento | **Concluída** |
+| 6 | Modelo editorial de consultoria (`editorial`/`consultoria`) e orquestrador opcional de componentes Moljud no assistente local | **Concluída** |
 
 > **Fora do escopo:** loja virtual, checkout, pagamentos, produtos, cupons, frete, pedidos e contas de cliente não fazem parte deste Factory. No futuro, comércio será tratado por um broker unificado separado.
 

@@ -34,7 +34,7 @@ Launching a new website usually repeats the same steps for every project: create
 
 ### It is
 
-- A **section-based site factory** (hero, services, features, about, testimonials, FAQ, call to action, contact), combined into templates such as Consultancy, Landing page, Portfolio and Service Catalog.
+- A **section-based site factory** (hero, services, features, about, testimonials, FAQ, call to action, contact), combined into templates such as Editorial consultancy (dark/serif visual with indicators, topics/technologies, table of contents, career/experience, projects/open source and now/in progress), Consultancy, Landing page, Portfolio and Service Catalog.
 - An **administrative panel** in Brazilian Portuguese, designed for a non-technical person, with safe defaults and advanced options hidden away.
 - **One production environment** (logical multi-site): every site lives in the same Worker and database, isolated by record, slug and domain.
 
@@ -53,7 +53,7 @@ Launching a new website usually repeats the same steps for every project: create
 | **Redoma** | The TypeScript engine/template the Factory is built on. It is not a separate environment; it is the base code. |
 | **Site** | Record with `slug`, name, template, theme, JSON content, briefing and status (`draft` or `published`). |
 | **Section** | Typed content block (e.g. `hero`, `services`, `faq`) with validated fields. |
-| **Template** | Starting set of sections and colors for a site type (Consultancy, Landing, Portfolio, Catalog). |
+| **Template** | Starting set of sections and colors for a site type (Editorial consultancy, Consultancy, Landing, Portfolio, Catalog). |
 | **Theme** | Site colors (primary, background, surface, text and accent), validated as hex values. |
 | **Briefing** | Short text describing the business, used by the AI agent to generate or regenerate content. |
 | **Builder agent** | Backoffice module that calls an OpenAI-compatible provider and returns JSON validated against the allowed sections. |
@@ -63,7 +63,7 @@ Launching a new website usually repeats the same steps for every project: create
 | **Published / draft** | `published` is visible to visitors; `draft` only appears in backoffice preview. |
 | **Cookie-less analytics** | View records in the database: site, path, day, country, device and referrer; no stored IP address. |
 | **Master key** | Worker secret `FACTORY_MASTER_KEY`, used to encrypt/decrypt secrets stored in the database (AI key, Google secret). |
-| **Local wizard** | Node program run on the computer that opens `http://localhost:4321`, guides setup and deploys. |
+| **Local wizard** | Node program run on the computer that opens `http://localhost:4321`, guides setup and deploys. Optionally acts as a **Moljud component orchestrator**, deploying Chancela, task-manager, finance-manager and moljud-research as separate Workers. |
 | **Environment** | Where a part of the system runs: local computer (wizard/development), GitHub (code and deploy) and Cloudflare (production). |
 
 ## 6. People and use cases
@@ -83,7 +83,7 @@ The system has **one production environment containing every site** plus support
 
 1. **Local computer:** graphical wizard (`localhost:4321`) used once to configure and deploy; `npm run dev` for development with separate local data.
 2. **GitHub (private):** source code, history, Secrets and GitHub Actions; every push to `main` tests and deploys.
-3. **Cloudflare (production):** the `site-factory` Worker, Durable Object SQLite database, `/admin` backoffice and every site.
+3. **Cloudflare (production):** the `site-factory` Worker, Durable Object SQLite database, `/admin` backoffice and every site; optionally, other Moljud Workers (Chancela and apps) deployed through the wizard orchestrator, each with its own URL, database and secrets.
 4. **External services:** AI provider (OpenAI, OpenRouter, Groq etc.) and Google (optional login). They keep no Factory data beyond what is sent in each call.
 
 Access details and addresses are in [Product and experience](03-product-and-experience.md) and [Deployment](04-deployment-and-operations.md).

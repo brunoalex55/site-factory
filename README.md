@@ -8,7 +8,7 @@ O repositório versiona **apenas o Factory** (`sandbox/`, documentação e confi
 
 The repository versions **only the Factory** (`sandbox/`, documentation and configuration). The Redoma engine (`redoma/` and `deps/`) is downloaded on demand by `npm install` / `npm run bootstrap` and stays out of Git. To test/stage without touching production, `npm run deploy:sandbox` deploys the same code to a separate Cloudflare Worker (its own database, secrets and address).
 
-> **Estado do projeto:** Fases 0–5 concluídas — documentação em PT/EN, banco e migrações, autenticação própria (senha e Google), `/setup`, login, painel `/admin`, administradores adicionais, CRUD de sites com modelos, renderizador, prévia e publicação em `/s/<slug>` e site principal; configurações, chave de IA cifrada, agente construtor com controle de contexto, uso de IA e analytics sem cookies; assistente local em `127.0.0.1:4321` com telas 1–4, validação Cloudflare, escolha Produção/Sandbox, secrets, domínio próprio e deploy; aba Domínios, workflow GitHub Actions, headers de segurança/CSP, `robots.txt`, `noindex` em áreas privadas e polimento do painel.
+> **Estado do projeto:** Fases 0–6 concluídas — documentação em PT/EN, banco e migrações, autenticação própria (senha e Google), `/setup`, login, painel `/admin`, administradores adicionais, CRUD de sites com modelos, renderizador, prévia e publicação em `/s/<slug>` e site principal; configurações, chave de IA cifrada, agente construtor com controle de contexto, uso de IA e analytics sem cookies; assistente local em `127.0.0.1:4321` com telas 1–4, validação Cloudflare, escolha Produção/Sandbox, secrets, domínio próprio e deploy; aba Domínios, workflow GitHub Actions, headers de segurança/CSP, `robots.txt`, `noindex` em áreas privadas e polimento do painel. Entregas recentes: modelo de site **Consultoria editorial** (`editorial`; `consultoria` com o mesmo visual escuro/serifado) e **orquestrador opcional de componentes Moljud** no assistente local (presets, dependências, Workers separados por componente, deploy/health check e retomada).
 >
 > Repositório **privado** no GitHub, criado para este projeto.
 
@@ -19,7 +19,7 @@ The repository versions **only the Factory** (`sandbox/`, documentation and conf
 | [01 — Conceito](docs/pt-BR/01-conceito.md) | Problema, proposta, o que o produto é e não é, conceitos e ambientes |
 | [02 — Arquitetura](docs/pt-BR/02-arquitetura.md) | Componentes, tecnologia, fluxos, modelo de dados, fases de entrega |
 | [03 — Produto e experiência](docs/pt-BR/03-produto-e-experiencia.md) | Assistente de configuração, backoffice, agente, analytics e critérios de aceite |
-| [04 — Implantação e operação](docs/pt-BR/04-implantacao-e-operacao.md) | Passo a passo na Cloudflare e GitHub, domínios, Google, custos, segurança e problemas comuns |
+| [04 — Implantação e operação](docs/pt-BR/04-implantacao-e-operacao.md) | Passo a passo na Cloudflare e GitHub, domínios, Google, orquestrador de componentes Moljud, custos, segurança e problemas comuns |
 | [05 — Referência técnica](docs/pt-BR/05-referencia-tecnica.md) | Rotas, schema SQLite, formato JSON dos sites, chaves de configuração, criptografia e contexto |
 | [06 — Repositórios e atualizações](docs/pt-BR/06-repositorios-e-atualizacoes.md) | O que é baixado sob demanda, o que fica fora do Git, motor Redoma, versões e deploy |
 
@@ -30,7 +30,7 @@ The repository versions **only the Factory** (`sandbox/`, documentation and conf
 | [01 — Concept](docs/en/01-concept.md) | Problem, proposal, what the product is and is not, concepts and environments |
 | [02 — Architecture](docs/en/02-architecture.md) | Components, technology, flows, data model, delivery phases |
 | [03 — Product and experience](docs/en/03-product-and-experience.md) | Setup wizard, backoffice, agent, analytics and acceptance criteria |
-| [04 — Deployment and operations](docs/en/04-deployment-and-operations.md) | Step by step on Cloudflare and GitHub, domains, Google, costs, security and troubleshooting |
+| [04 — Deployment and operations](docs/en/04-deployment-and-operations.md) | Step by step on Cloudflare and GitHub, domains, Google, Moljud component orchestrator, costs, security and troubleshooting |
 | [05 — Technical reference](docs/en/05-technical-reference.md) | Routes, SQLite schema, site JSON format, settings keys, cryptography and context |
 | [06 — Repositories and updates](docs/en/06-repositories-and-updates.md) | What is downloaded on demand, what stays out of Git, Redoma engine, versions and deployment |
 
@@ -41,6 +41,7 @@ The repository versions **only the Factory** (`sandbox/`, documentation and conf
 - [Ciclo de vida do site / Site lifecycle](docs/diagrams/site-lifecycle.svg)
 - [Modelo de dados / Data model](docs/diagrams/data-model.svg)
 - [Assistente de configuração / Setup wizard](docs/diagrams/setup-wizard-flow.svg)
+- [Orquestrador Moljud / Moljud orchestrator](docs/diagrams/moljud-orchestrator.svg)
 - [Autenticação e sessão / Authentication and session](docs/diagrams/auth-and-session-flow.svg)
 - [Agente de IA e contexto / AI agent and context](docs/diagrams/ai-context-flow.svg)
 - [Uploads e arquivos / Uploads and files](docs/diagrams/uploads-flow.svg)
@@ -67,11 +68,12 @@ The Factory code lives in `sandbox/`; `redoma/` and `deps/` are downloaded from 
 ## Resumo rápido (PT)
 
 - **Tudo na Cloudflare:** Worker, banco SQLite (Durable Object), assets e deploy. Sem VPS.
-- **Serve para qualquer tipo de site:** institucional, landing page, portfólio, catálogo de serviços, blog e páginas de produto/serviço com FAQ e contato; cada site escolhe o modelo e monta o conteúdo no painel.
+- **Serve para qualquer tipo de site:** institucional, landing page, portfólio, catálogo de serviços, blog e páginas de produto/serviço com FAQ e contato; cada site escolhe o modelo e monta o conteúdo no painel. O modelo **Consultoria editorial** (`editorial`, e `consultoria` com o mesmo visual) usa tema escuro, tipografia serifada/display e seções de abertura, temas/tecnologias, indicadores, índice, carreira/experiência, projetos/open source, agora/em andamento, serviços e contato; landing, portfólio e catálogo mantêm o visual clássico.
 - **Repositório só com o Factory:** `redoma/` e `deps/` não ficam no Git; são baixados no `npm install` (ou `npm run bootstrap`) a partir de `Moljud-Open-Source/Redoma`.
 - **Um ambiente de produção:** o Worker `site-factory` guarda o painel `/admin` e todos os sites (`/s/<slug>` ou site principal em `/`). Criar um site não exige novo deploy.
 - **Homologação isolada opcional:** `npm run deploy:sandbox` publica o mesmo Factory em outro Worker (`site-factory-sandbox` por padrão), com banco SQLite, secrets e endereço próprios; o Worker de produção não é alterado. `npm run secret:sandbox` gerencia os secrets desse Worker.
 - **Assistente local em `localhost:4321`:** abre no navegador, valida o token da Cloudflare, pergunta como você quer entrar (e-mail e senha ou Google), pergunta o endereço e publica.
+- **Orquestrador opcional de componentes Moljud:** o mesmo assistente pode publicar Redoma, Site Factory, Chancela, task-manager, finance-manager e moljud-research pelos presets (Somente Redoma + Site Factory, Site de consultoria + Chancela, Stack completa da Moljud ou personalizado). Cada componente é um Worker separado com URL/banco/secrets próprios, dependências automáticas (Chancela para os apps SSO; Redoma como motor), clone local em `.data/orchestrator/` (ignorado pelo Git), deploy e health check `/healthz` por componente, retomada da publicação e checklist de passos manuais (credencial `chk_…` no painel do Chancela, bucket R2 `research-files`, Google OAuth do Chancela). Credenciais ficam só em memória no assistente.
 - **Login próprio:** senha com hash PBKDF2 e sal, sessão em cookie `HttpOnly`, limite de tentativas; Google OAuth opcional; administradores podem usar Google e/ou senha e gerenciar outros administradores.
 - **Agente de IA:** chave cadastrada no painel e criptografada com AES-GCM; controle de prompt, modelo, temperatura, janela de contexto e consumo.
 - **Analytics sem cookies:** contagem no próprio Worker por site, página, dia, país e dispositivo.
@@ -80,11 +82,12 @@ The Factory code lives in `sandbox/`; `redoma/` and `deps/` are downloaded from 
 ## Quick summary (EN)
 
 - **Everything on Cloudflare:** Worker, SQLite database (Durable Object), assets and deployment. No VPS.
-- **Works for any kind of site:** institutional, landing page, portfolio, service catalog, blog and product/service pages with FAQ and contact; each site picks the template and builds content in the backoffice.
+- **Works for any kind of site:** institutional, landing page, portfolio, service catalog, blog and product/service pages with FAQ and contact; each site picks the template and builds content in the backoffice. The **Editorial consultancy** template (`editorial`, and `consultoria` with the same visual) uses a dark theme, serif/display typography and opening, topics/technologies, indicators, table of contents, career/experience, projects/open source, now/in progress, services and contact sections; landing, portfolio and catalog keep the classic visual.
 - **Repository holds only the Factory:** `redoma/` and `deps/` are not in Git; they are downloaded by `npm install` (or `npm run bootstrap`) from `Moljud-Open-Source/Redoma`.
 - **One production environment:** the `site-factory` Worker hosts the `/admin` backoffice and every site (`/s/<slug>` or the primary site at `/`). Creating a site does not require a new deploy.
 - **Optional isolated staging/sandbox:** `npm run deploy:sandbox` deploys the same Factory to another Worker (`site-factory-sandbox` by default), with its own SQLite database, secrets and address; the production Worker is not changed. `npm run secret:sandbox` manages that Worker's secrets.
 - **Local wizard at `localhost:4321`:** opens in the browser, validates the Cloudflare token, asks how you want to sign in (email and password or Google), asks for the address and deploys.
+- **Optional Moljud component orchestrator:** the same wizard can deploy Redoma, Site Factory, Chancela, task-manager, finance-manager and moljud-research through presets (Redoma + Site Factory only, Consultancy site + Chancela, Full Moljud stack or custom). Each component is a separate Worker with its own URL/database/secrets, automatic dependencies (Chancela for the SSO apps; Redoma as the engine), local clone in `.data/orchestrator/` (gitignored), per-component deploy and `/healthz` health check, publishing resume and a manual steps checklist (`chk_…` credential in the Chancela dashboard, R2 bucket `research-files`, Chancela Google OAuth). Credentials stay in memory only in the wizard.
 - **Own login:** PBKDF2 password hash with salt, `HttpOnly` session cookie, login throttling; optional Google OAuth; administrators can use Google and/or password and manage other administrators.
 - **AI agent:** API key entered in the backoffice and encrypted with AES-GCM; controls for prompt, model, temperature, context window and usage.
 - **Cookie-less analytics:** counted inside the Worker by site, page, day, country and device.

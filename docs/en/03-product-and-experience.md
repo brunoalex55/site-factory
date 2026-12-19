@@ -42,6 +42,16 @@ Environment radio rules:
 
 The wizard is a Node program run on the user's computer (`node sandbox/setup.ts`, or an `iniciar-setup.cmd` shortcut), after `npm install` (which downloads `redoma/` and `deps/` via bootstrap). It starts a server only on `127.0.0.1:4321` and opens the browser. Credentials stay in memory during setup and are never written into the repository.
 
+#### Moljud components (optional orchestrator)
+
+Besides Site Factory, the wizard can publish the other Moljud stack components as separate Workers. The choice is **optional**: staying with **Redoma + Site Factory only** keeps exactly the flow described in the screens below.
+
+- **Presets:** “Redoma + Site Factory only”, “Consultancy site + Chancela”, “Full Moljud stack” and **Custom** (check/uncheck components).
+- **Components:** Redoma (engine, included automatically), Site Factory, Chancela, task-manager, finance-manager and moljud-research.
+- **Dependencies shown on screen:** Chancela is required by task-manager, finance-manager and moljud-research (all of them sign in through Chancela SSO), and Redoma is added automatically as the engine. Selecting a dependent component pulls in and shows its dependency; publishing order is topological (Chancela before the apps).
+- **Optional integrations:** to use Chancela, the wizard asks for the Chancela URL, Google OAuth credentials (Client ID/Secret) and the root email; for each app, it asks for the Chancela URL and the `chk_…`/`CHANCELA_API_KEY` credential when they already exist. finance-manager accepts an optional `RESEND_API_KEY`; moljud-research warns that it requires an R2 bucket named `research-files`.
+- **What is manual:** creating the apps/sites and the `chk_…` credential in the Chancela dashboard, signing in as root through Google OAuth and creating the R2 bucket are not automated by the wizard; the summary and the final checklist explain each step.
+
 #### Screen 1 — Cloudflare
 
 Fields:
@@ -117,8 +127,11 @@ Shows in plain language:
 
 - Cloudflare account and chosen address (and whether a domain change is needed).
 - Administrator email and sign-in method (password or Google).
+- Chosen components (or Redoma + Site Factory only), with included dependencies, publishing order and integrations entered.
 - Notice that secrets will not be written into the repository.
 - **“Publish my site”** button.
+
+While publishing several components, the wizard shows **progress per component** (clone, install, deploy, secrets, `/healthz` health check) and isolates failures: if one component fails, the ones already published stay up. At the end it shows the **result per component** (address and health check) and a **manual steps checklist** (apps/`chk_…` credential in the Chancela dashboard, storing `CHANCELA_API_KEY`, R2 bucket `research-files`, creating the editorial site in `/admin`). If something fails, the **“Resume publishing”** button reuses the steps already completed.
 
 On confirm, the wizard:
 
@@ -168,9 +181,13 @@ Address: `https://<address>/admin`. Without a session, redirects to `/admin/logi
 ### Sites
 
 - List with name, slug, status (Draft/Published), views, actions: Edit, Preview, Publish/Unpublish, Make primary (when published), Delete.
-- **New site:** name, slug (auto-generated from name, editable), type (Consultancy, Landing page, Portfolio, Service catalog), optional briefing textarea, with two buttons:
+- **New site:** name, slug (auto-generated from name, editable), type (Editorial consultancy, Consultancy, Landing page, Portfolio, Service catalog), optional briefing textarea, with two buttons:
   - **Create site** — creates it with the template's starting content.
   - **Create and generate with AI** — creates and calls the agent; if the agent fails, the site stays saved as a draft and the reason is shown.
+- **Templates and visuals:**
+  - **Editorial consultancy (`editorial`)** — editorial consultancy template inspired by consultancy personal/professional sites: dark theme, serif/display typography and block-based reading, with opening/hero, topics/technologies, indicators/metrics, table of contents, career/experience, projects/open source, “now”/in progress, services and contact sections. Every section is editable in the backoffice (add, remove, reorder and edit text/lists).
+  - **Consultancy (`consultoria`)** — uses the same dark/serif editorial visual and the same sections.
+  - **Landing page, Portfolio and Service catalog** — keep the classic visual and the previous set of sections; existing sites do not change.
 - **Site editor:**
   - Name, slug and colors (color pickers with hex).
   - Briefing for the agent + “Generate content with AI” button (warns it replaces current content; asks for confirmation).

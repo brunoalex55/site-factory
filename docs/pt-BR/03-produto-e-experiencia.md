@@ -42,6 +42,16 @@ Regras do radio de ambiente:
 
 O assistente é um programa Node executado no computador do usuário (`node sandbox/setup.ts`, ou um atalho `iniciar-setup.cmd`), depois de `npm install` (que baixa `redoma/` e `deps/` via bootstrap). Ele sobe um servidor apenas em `127.0.0.1:4321` e abre o navegador. As credenciais ficam em memória durante a configuração e nunca são gravadas no repositório.
 
+#### Componentes Moljud (orquestrador opcional)
+
+Além do Site Factory, o assistente pode publicar os demais componentes da stack Moljud como Workers separados. A escolha é **opcional**: continuar com **Somente Redoma + Site Factory** mantém exatamente o fluxo descrito nas telas abaixo.
+
+- **Presets:** “Somente Redoma + Site Factory”, “Site de consultoria + Chancela”, “Stack completa da Moljud” e **Personalizado** (marcar/desmarcar componentes).
+- **Componentes:** Redoma (motor, incluído automaticamente), Site Factory, Chancela, task-manager, finance-manager e moljud-research.
+- **Dependências exibidas na tela:** o Chancela é obrigatório para task-manager, finance-manager e moljud-research (todos usam o SSO do Chancela), e o Redoma entra automaticamente como motor. Marcar um dependente inclui e mostra a dependência; a ordem de publicação é topológica (Chancela antes dos apps).
+- **Integrações opcionais:** para usar o Chancela, o assistente pede a URL do Chancela, as credenciais Google OAuth (Client ID/Secret) e o e-mail root; para cada app, pede a URL do Chancela e a credencial `chk_…`/`CHANCELA_API_KEY` quando já existirem. O finance-manager aceita `RESEND_API_KEY` opcional; o moljud-research avisa que exige um bucket R2 `research-files`.
+- **O que é manual:** a criação dos apps/sites e da credencial `chk_…` no painel do Chancela, o login root via Google OAuth e a criação do bucket R2 não são automatizados pelo assistente; o resumo e o checklist final explicam cada passo.
+
 #### Tela 1 — Cloudflare
 
 Campos:
@@ -117,8 +127,11 @@ Mostra em linguagem simples:
 
 - Conta Cloudflare e endereço escolhido (e se haverá ajuste de domínio).
 - E-mail do administrador e método de entrada (senha ou Google).
+- Componentes escolhidos (ou apenas Redoma + Site Factory), com dependências incluídas, ordem de publicação e integrações informadas.
 - Aviso de que os segredos não serão gravados no repositório.
 - Botão **“Publicar meu site”**.
+
+Durante a publicação de vários componentes, o assistente mostra o **progresso por componente** (clone, instalação, deploy, secrets, health check `/healthz`) e isola falhas: se um componente falhar, os já publicados permanecem no ar. No final aparece o **resultado por componente** (endereço e health check) e um **checklist de passos manuais** (apps/credencial `chk_…` no painel do Chancela, gravar `CHANCELA_API_KEY`, bucket R2 `research-files`, criar o site editorial no `/admin`). Se algo falhar, o botão **“Retomar publicação”** reaproveita as etapas já concluídas.
 
 Ao confirmar, o assistente:
 
@@ -168,9 +181,13 @@ Endereço: `https://<endereço>/admin`. Sem sessão, redireciona para `/admin/lo
 ### Sites
 
 - Lista com nome, slug, status (Rascunho/Publicado), visitas, ações: Editar, Prévia, Publicar/Despublicar, Tornar principal (quando publicado), Excluir.
-- **Novo site:** nome, slug (gerado automaticamente a partir do nome, com opção de editar), tipo (Consultoria, Landing page, Portfólio, Catálogo de serviços), briefing opcional em textarea, com dois botões:
+- **Novo site:** nome, slug (gerado automaticamente a partir do nome, com opção de editar), tipo (Consultoria editorial, Consultoria, Landing page, Portfólio, Catálogo de serviços), briefing opcional em textarea, com dois botões:
   - **Criar site** — cria com o conteúdo inicial do modelo.
   - **Criar e gerar com IA** — cria e chama o agente; se o agente falhar, o site fica salvo como rascunho e aparece o motivo.
+- **Modelos e visuais:**
+  - **Consultoria editorial (`editorial`)** — modelo editorial de consultoria inspirado em sites pessoais/profissionais de consultoria: tema escuro, tipografia serifada/display e leitura em blocos, com seções de abertura, temas/tecnologias, indicadores, índice, carreira/experiência, projetos/open source, “agora”/em andamento, serviços e contato. Todas as seções são editáveis pelo painel (adicionar, remover, reordenar e editar textos/listas).
+  - **Consultoria (`consultoria`)** — usa o mesmo visual editorial escuro/serifado e as mesmas seções.
+  - **Landing page, Portfólio e Catálogo de serviços** — continuam com o visual clássico e o conjunto anterior de seções; nada muda para sites já criados.
 - **Editor do site:**
   - Nome, slug e cores (seletores de cor com hex).
   - Briefing para o agente + botão “Gerar conteúdo com IA” (avisa que substitui o conteúdo atual; pede confirmação).

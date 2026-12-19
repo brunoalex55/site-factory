@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 820" width="1240" height="820" role="img" aria-label="Setup wizard flow" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1110" width="1240" height="1110" role="img" aria-label="Setup wizard flow" font-family="Segoe UI, Arial, sans-serif">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
@@ -10,9 +10,214 @@
       <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.10"/>
     </filter>
   </defs>
-  <rect width="1240" height="820" fill="#f8fafc"/>
-  <text x="620" y="34" font-size="20" font-weight="800" fill="#0f172a" text-anchor="middle" >Assistente local de configuração / Local setup wizard — http://localhost:4321</text><g><rect x="30" y="85" width="270" height="120" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="30" y="85" width="6" height="120" rx="3" fill="#2563eb"/><text x="168" y="126.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >Tela 1 — Cloudflare</text><text x="168" y="144.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >Token (campo senha) + Account ID</text><text x="168" y="160.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >opcional; valida /user/tokens/verify</text><text x="168" y="175.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >descobre conta, workers.dev e zonas</text></g><g><rect x="330" y="85" width="270" height="120" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="330" y="85" width="6" height="120" rx="3" fill="#7c3aed"/><text x="468" y="126.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >Tela 2 — Como entrar?</text><text x="468" y="144.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >e-mail do admin (sempre)</text><text x="468" y="160.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >radio: (•) E-mail e senha</text><text x="468" y="175.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >( ) Login com Google (opcional)</text></g><g><rect x="630" y="85" width="270" height="120" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="630" y="85" width="6" height="120" rx="3" fill="#d97706"/><text x="768" y="126.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >Tela 3 — Endereço</text><text x="768" y="144.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >cartões de escolha:</text><text x="768" y="160.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >workers.dev · subdomínio ·</text><text x="768" y="175.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >domínio principal (avisa conflitos)</text></g><g><rect x="930" y="85" width="280" height="120" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="930" y="85" width="6" height="120" rx="3" fill="#059669"/><text x="1073" y="126.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >Tela 4 — Resumo</text><text x="1073" y="144.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >o que será publicado, e-mail, método,</text><text x="1073" y="160.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >endereço; botão Publicar meu site</text><text x="1073" y="175.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >nada é gravado no repositório</text></g><line x1="300" y1="145" x2="330" y2="145" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><line x1="600" y1="145" x2="630" y2="145" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><line x1="900" y1="145" x2="930" y2="145" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><g><rect x="330" y="235" width="128" height="88" rx="12" fill="#faf5ff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="330" y="235" width="6" height="88" rx="3" fill="#7c3aed"/><text x="397" y="260.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >Senha</text><text x="397" y="278.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >mínimo 8</text><text x="397" y="294.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >confirmar</text><text x="397" y="309.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >mostrar/ocultar</text></g><g><rect x="472" y="235" width="128" height="88" rx="12" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="472" y="235" width="6" height="88" rx="3" fill="#d97706"/><text x="539" y="260.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >Google</text><text x="539" y="278.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >Client ID + Secret</text><text x="539" y="294.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >redirect URI exato</text><text x="539" y="309.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >e-mail admin</text></g><line x1="395" y1="205" x2="394" y2="235" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow)" /><line x1="540" y1="205" x2="536" y2="235" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow)" /><g><rect x="630" y="235" width="88" height="88" rx="12" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="630" y="235" width="6" height="88" rx="3" fill="#059669"/><text x="677" y="261.75" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle" >workers.dev</text><text x="677" y="277.25" font-size="10" font-weight="400" fill="#334155" text-anchor="middle" >grátis</text><text x="677" y="291.25" font-size="10" font-weight="400" fill="#334155" text-anchor="middle" >HTTPS</text><text x="677" y="305.25" font-size="10" font-weight="400" fill="#334155" text-anchor="middle" >0 DNS</text></g><g><rect x="725" y="235" width="88" height="88" rx="12" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="725" y="235" width="6" height="88" rx="3" fill="#0891b2"/><text x="772" y="261.75" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle" >subdomínio</text><text x="772" y="277.25" font-size="10" font-weight="400" fill="#334155" text-anchor="middle" >factory.</text><text x="772" y="291.25" font-size="10" font-weight="400" fill="#334155" text-anchor="middle" >exemplo.com</text><text x="772" y="305.25" font-size="10" font-weight="400" fill="#334155" text-anchor="middle" >token rotas/DNS</text></g><g><rect x="820" y="235" width="88" height="88" rx="12" fill="#fff7ed" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="820" y="235" width="6" height="88" rx="3" fill="#ea580c"/><text x="867" y="261.75" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle" >domínio raiz</text><text x="867" y="277.25" font-size="10" font-weight="400" fill="#334155" text-anchor="middle" >exemplo.com</text><text x="867" y="291.25" font-size="10" font-weight="400" fill="#334155" text-anchor="middle" >pede confirmação</text><text x="867" y="305.25" font-size="10" font-weight="400" fill="#334155" text-anchor="middle" >se houver conflito</text></g><g>
-    <rect x="30" y="360" width="1180" height="300" rx="16" fill="#eff6ff60" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="8 6"/>
-    <text x="46" y="384" font-size="13" font-weight="700" fill="#2563eb" text-anchor="start" >EXECUÇÃO AO CLICAR EM PUBLICAR / EXECUTION</text>
-  </g><g><rect x="55" y="405" width="210" height="120" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="55" y="405" width="6" height="120" rx="3" fill="#7c3aed"/><text x="163" y="446.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >1. Gera segredos</text><text x="163" y="464.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >FACTORY_MASTER_KEY</text><text x="163" y="480.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >FACTORY_SETUP_TOKEN</text><text x="163" y="495.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >aleatórios (32 bytes)</text></g><line x1="265" y1="465" x2="287" y2="465" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><g><rect x="287" y="405" width="210" height="120" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="287" y="405" width="6" height="120" rx="3" fill="#2563eb"/><text x="395" y="446.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >2. Publica o Worker</text><text x="395" y="464.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >npm run deploy com</text><text x="395" y="480.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >token em ambiente, ou</text><text x="395" y="495.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >instrui GitHub Actions</text></g><line x1="497" y1="465" x2="519" y2="465" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><g><rect x="519" y="405" width="210" height="120" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="519" y="405" width="6" height="120" rx="3" fill="#d97706"/><text x="627" y="446.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >3. Grava secrets</text><text x="627" y="464.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >Worker secrets via</text><text x="627" y="480.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >API/CLI da Cloudflare</text><text x="627" y="495.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >sem tocar no repositório</text></g><line x1="729" y1="465" x2="751" y2="465" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><g><rect x="751" y="405" width="210" height="120" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="751" y="405" width="6" height="120" rx="3" fill="#059669"/><text x="859" y="446.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >4. POST /api/setup</text><text x="859" y="464.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >X-Setup-Token; cria admin</text><text x="859" y="480.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >(senha com hash) e salva</text><text x="859" y="495.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >Google cifrado se marcado</text></g><line x1="961" y1="465" x2="983" y2="465" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><g><rect x="983" y="405" width="210" height="120" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="983" y="405" width="6" height="120" rx="3" fill="#0891b2"/><text x="1091" y="446.75" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >5. Domínio + healthz</text><text x="1091" y="464.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >tenta Custom Domain</text><text x="1091" y="480.25" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >se escolhido; testa /healthz</text><text x="1091" y="495.75" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >mantém workers.dev se falhar</text></g><g><rect x="55" y="555" width="1128" height="74" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="55" y="555" width="6" height="74" rx="3" fill="#475569"/><text x="622" y="581.5" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >Resultado / Result</text><text x="622" y="599.5" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >Sucesso: abre https://&lt;endereço&gt;/admin para login.  Falha: mensagem em português com causa provável e próximo passo (sem stack trace);</text><text x="622" y="615" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >mensagens típicas: 'token sem permissão para publicar', 'R2 não ativado para uploads', 'domínio com registro conflitante — confirme no painel'.</text></g><line x1="1070" y1="205" x2="1070" y2="360" stroke="#475569" stroke-width="1.8"  marker-end="url(#arrow)" /><text x="1108" y="290" font-size="11" font-weight="600" fill="#475569" text-anchor="middle" >confirma</text><g><rect x="30" y="690" width="1180" height="90" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)" /><rect x="30" y="690" width="6" height="90" rx="3" fill="#475569"/><text x="623" y="724.5" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle" >Alternativa sem assistente: /setup no endereço publicado</text><text x="623" y="742.5" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >Funciona só enquanto não existe administrador; se FACTORY_SETUP_TOKEN existir, exige o token. Depois do primeiro admin, /setup redireciona para /admin/login.</text><text x="623" y="758" font-size="11.5" font-weight="400" fill="#334155" text-anchor="middle" >Checklist de segurança: assistente escuta apenas 127.0.0.1; credenciais só em memória; token Cloudflare e chaves nunca vão para arquivo do projeto.</text></g>
+  <rect width="1240" height="1110" fill="#f8fafc"/>
+  <text x="620" y="34" font-size="20" font-weight="800" fill="#0f172a" text-anchor="middle">Assistente local de configuração / Local setup wizard — http://127.0.0.1:4321</text>
+
+  <!-- BAND A: input screens and component selection -->
+  <g>
+    <rect x="30" y="56" width="1180" height="336" rx="16" fill="#eff6ff60" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="8 6"/>
+    <text x="46" y="80" font-size="13" font-weight="700" fill="#2563eb" text-anchor="start">ENTRADA / INPUT — ambiente, telas 1–4, presets/componentes, dependências e integrações</text>
+  </g>
+
+  <g>
+    <rect x="50" y="96" width="270" height="132" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="50" y="96" width="6" height="132" rx="3" fill="#2563eb"/>
+    <text x="188" y="124" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Tela 1 — Cloudflare e destino</text>
+    <text x="188" y="142" font-size="11" fill="#334155" text-anchor="middle">token (campo senha) + Account ID opcional</text>
+    <text x="188" y="157" font-size="11" fill="#334155" text-anchor="middle">valida /user/tokens/verify e descobre</text>
+    <text x="188" y="172" font-size="11" fill="#334155" text-anchor="middle">conta, workers.dev e zonas</text>
+    <text x="188" y="187" font-size="11" fill="#334155" text-anchor="middle">radio Ambiente: Local (localhost) ou</text>
+    <text x="188" y="202" font-size="11" fill="#334155" text-anchor="middle">Cloudflare (Create Application)</text>
+    <text x="188" y="217" font-size="11" fill="#334155" text-anchor="middle">destino: Produção ou Sandbox/homologação</text>
+  </g>
+
+  <g>
+    <rect x="330" y="96" width="270" height="132" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="330" y="96" width="6" height="132" rx="3" fill="#7c3aed"/>
+    <text x="468" y="124" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Tela 2 — Como entrar?</text>
+    <text x="468" y="142" font-size="11" fill="#334155" text-anchor="middle">e-mail do admin (sempre)</text>
+    <text x="468" y="157" font-size="11" fill="#334155" text-anchor="middle">radio: (•) E-mail e senha (mínimo 8)</text>
+    <text x="468" y="172" font-size="11" fill="#334155" text-anchor="middle">( ) Login com Google (opcional)</text>
+    <text x="468" y="187" font-size="11" fill="#334155" text-anchor="middle">Google pede Client ID + Secret e</text>
+    <text x="468" y="202" font-size="11" fill="#334155" text-anchor="middle">redirect URI exato</text>
+  </g>
+
+  <g>
+    <rect x="610" y="96" width="270" height="132" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="610" y="96" width="6" height="132" rx="3" fill="#d97706"/>
+    <text x="748" y="124" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Tela 3 — Endereço</text>
+    <text x="748" y="142" font-size="11" fill="#334155" text-anchor="middle">cartões: workers.dev · subdomínio ·</text>
+    <text x="748" y="157" font-size="11" fill="#334155" text-anchor="middle">domínio principal (avisa conflitos)</text>
+    <text x="748" y="172" font-size="11" fill="#334155" text-anchor="middle">POST /api/check-address lista os</text>
+    <text x="748" y="187" font-size="11" fill="#334155" text-anchor="middle">registros conflitantes A / AAAA / CNAME</text>
+    <text x="748" y="202" font-size="11" fill="#334155" text-anchor="middle">destino Sandbox tem endereço próprio</text>
+  </g>
+
+  <g>
+    <rect x="890" y="96" width="270" height="132" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="890" y="96" width="6" height="132" rx="3" fill="#059669"/>
+    <text x="1028" y="124" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Tela 4 — Resumo</text>
+    <text x="1028" y="142" font-size="11" fill="#334155" text-anchor="middle">ambiente, componentes, e-mail, método e</text>
+    <text x="1028" y="157" font-size="11" fill="#334155" text-anchor="middle">endereço; botão Publicar meu site</text>
+    <text x="1028" y="172" font-size="11" fill="#334155" text-anchor="middle">nada é gravado no repositório</text>
+    <text x="1028" y="187" font-size="11" fill="#334155" text-anchor="middle">Retomar publicação quando houver job</text>
+    <text x="1028" y="202" font-size="11" fill="#334155" text-anchor="middle">anterior na memória</text>
+  </g>
+
+  <g>
+    <rect x="50" y="246" width="350" height="132" rx="12" fill="#faf5ff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="50" y="246" width="6" height="132" rx="3" fill="#7c3aed"/>
+    <text x="228" y="270" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">Presets e componentes (tela 1)</text>
+    <text x="228" y="288" font-size="11" fill="#334155" text-anchor="middle">minimal: Redoma + Site Factory</text>
+    <text x="228" y="302" font-size="11" fill="#334155" text-anchor="middle">consultancy: + Chancela</text>
+    <text x="228" y="316" font-size="11" fill="#334155" text-anchor="middle">full: + task-manager, finance-manager e moljud-research</text>
+    <text x="228" y="330" font-size="11" fill="#334155" text-anchor="middle">ou checkboxes personalizados</text>
+    <text x="228" y="344" font-size="11" fill="#334155" text-anchor="middle">componentes explícitos &gt; preset</text>
+    <text x="228" y="358" font-size="10.5" fill="#64748b" text-anchor="middle">GET /api/orchestration-options</text>
+  </g>
+
+  <g>
+    <rect x="420" y="246" width="350" height="132" rx="12" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="420" y="246" width="6" height="132" rx="3" fill="#0891b2"/>
+    <text x="598" y="270" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">Dependências e ordem</text>
+    <text x="598" y="288" font-size="11" fill="#334155" text-anchor="middle">Redoma entra sempre como motor base</text>
+    <text x="598" y="302" font-size="11" fill="#334155" text-anchor="middle">apps SSO (task, finance, research) exigem</text>
+    <text x="598" y="316" font-size="11" font-weight="700" fill="#0e7490" text-anchor="middle">Chancela na seleção — falta → erro 400</text>
+    <text x="598" y="330" font-size="11" fill="#334155" text-anchor="middle">ordem topológica estável (dependências antes)</text>
+    <text x="598" y="344" font-size="11" fill="#334155" text-anchor="middle">dependência nunca é adicionada em silêncio</text>
+    <text x="598" y="358" font-size="10.5" fill="#64748b" text-anchor="middle">catálogo com repositórios, branches e segredos</text>
+  </g>
+
+  <g>
+    <rect x="790" y="246" width="370" height="132" rx="12" fill="#fff7ed" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="790" y="246" width="6" height="132" rx="3" fill="#ea580c"/>
+    <text x="978" y="270" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">Integrações opcionais (tela 1)</text>
+    <text x="978" y="288" font-size="11" fill="#334155" text-anchor="middle">Chancela: URL, Client ID/Secret Google e e-mail raiz</text>
+    <text x="978" y="302" font-size="11" fill="#334155" text-anchor="middle">credenciais chk_… por app (task-manager,</text>
+    <text x="978" y="316" font-size="11" fill="#334155" text-anchor="middle">finance-manager, moljud-research)</text>
+    <text x="978" y="330" font-size="11" fill="#334155" text-anchor="middle">RESEND_API_KEY (finance-manager)</text>
+    <text x="978" y="344" font-size="11" fill="#334155" text-anchor="middle">validadas em validateIntegrations</text>
+    <text x="978" y="358" font-size="10.5" fill="#64748b" text-anchor="middle">valores ficam só na memória do assistente</text>
+  </g>
+
+  <!-- BAND B: execution on publish -->
+  <g>
+    <rect x="30" y="412" width="1180" height="268" rx="16" fill="#eff6ff60" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="8 6"/>
+    <text x="46" y="436" font-size="13" font-weight="700" fill="#2563eb" text-anchor="start">EXECUÇÃO AO CLICAR EM PUBLICAR — POST /api/apply → 202 { jobId } (exige confirmação da tela 4)</text>
+  </g>
+
+  <g>
+    <rect x="50" y="452" width="212" height="132" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="50" y="452" width="6" height="132" rx="3" fill="#7c3aed"/>
+    <text x="159" y="480" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">1. Segredos em memória</text>
+    <text x="159" y="498" font-size="11" fill="#334155" text-anchor="middle">FACTORY_MASTER_KEY (32 bytes)</text>
+    <text x="159" y="513" font-size="11" fill="#334155" text-anchor="middle">FACTORY_SETUP_TOKEN (32 bytes)</text>
+    <text x="159" y="528" font-size="11" fill="#334155" text-anchor="middle">aleatórios; nunca vão para</text>
+    <text x="159" y="543" font-size="11" fill="#334155" text-anchor="middle">arquivo do repositório nem</text>
+    <text x="159" y="558" font-size="11" fill="#334155" text-anchor="middle">para .dev.vars</text>
+  </g>
+  <line x1="262" y1="518" x2="275" y2="518" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="277" y="452" width="212" height="132" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="277" y="452" width="6" height="132" rx="3" fill="#2563eb"/>
+    <text x="386" y="480" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">2. Valida e planeja</text>
+    <text x="386" y="498" font-size="11" fill="#334155" text-anchor="middle">valida components/preset e</text>
+    <text x="386" y="513" font-size="11" fill="#334155" text-anchor="middle">integrações (erro 400 claro)</text>
+    <text x="386" y="528" font-size="11" fill="#334155" text-anchor="middle">gera o plano topológico por</text>
+    <text x="386" y="543" font-size="11" fill="#334155" text-anchor="middle">componente (OrchestrationPlan)</text>
+    <text x="386" y="558" font-size="11" fill="#334155" text-anchor="middle">cada um = Worker separado</text>
+  </g>
+  <line x1="489" y1="518" x2="502" y2="518" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="504" y="452" width="212" height="132" rx="12" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="504" y="452" width="6" height="132" rx="3" fill="#d97706"/>
+    <text x="613" y="480" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">3. Orquestra e publica</text>
+    <text x="613" y="498" font-size="11" fill="#334155" text-anchor="middle">por componente: clone em</text>
+    <text x="613" y="513" font-size="11" fill="#334155" text-anchor="middle">.data/orchestrator/ → install</text>
+    <text x="613" y="528" font-size="11" fill="#334155" text-anchor="middle">→ rename → npm run deploy</text>
+    <text x="613" y="543" font-size="11" fill="#334155" text-anchor="middle">→ secrets via API Cloudflare</text>
+    <text x="613" y="558" font-size="11" fill="#334155" text-anchor="middle">→ health check /healthz</text>
+  </g>
+  <line x1="716" y1="518" x2="729" y2="518" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="731" y="452" width="212" height="132" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="731" y="452" width="6" height="132" rx="3" fill="#059669"/>
+    <text x="840" y="480" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">4. Setup e domínio</text>
+    <text x="840" y="498" font-size="11" fill="#334155" text-anchor="middle">POST /api/setup com</text>
+    <text x="840" y="513" font-size="11" fill="#334155" text-anchor="middle">X-Setup-Token (Site Factory)</text>
+    <text x="840" y="528" font-size="11" fill="#334155" text-anchor="middle">Custom Domain se escolhido;</text>
+    <text x="840" y="543" font-size="11" fill="#334155" text-anchor="middle">mantém workers.dev se falhar</text>
+    <text x="840" y="558" font-size="11" fill="#334155" text-anchor="middle">health check /healthz por Worker</text>
+  </g>
+  <line x1="943" y1="518" x2="956" y2="518" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="958" y="452" width="212" height="132" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="958" y="452" width="6" height="132" rx="3" fill="#0891b2"/>
+    <text x="1067" y="480" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">5. Acompanha o job</text>
+    <text x="1067" y="498" font-size="11" fill="#334155" text-anchor="middle">GET /api/job/:id mostra</text>
+    <text x="1067" y="513" font-size="11" fill="#334155" text-anchor="middle">passos por componente;</text>
+    <text x="1067" y="528" font-size="11" fill="#334155" text-anchor="middle">falha isolada mantém os já</text>
+    <text x="1067" y="543" font-size="11" fill="#334155" text-anchor="middle">publicados no ar; ver diagrama</text>
+    <text x="1067" y="558" font-size="11" fill="#334155" text-anchor="middle">moljud-orchestrator.svg</text>
+  </g>
+
+  <!-- BAND C: resume, result and manual checklist -->
+  <g>
+    <rect x="30" y="700" width="1180" height="170" rx="16" fill="#faf5ff70" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="8 6"/>
+    <text x="46" y="724" font-size="13" font-weight="700" fill="#7c3aed" text-anchor="start">RETOMADA, RESULTADO E CHECKLIST MANUAL — estado final na tela 4 (/api/job/:id → final)</text>
+  </g>
+
+  <g>
+    <rect x="50" y="738" width="350" height="116" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="50" y="738" width="6" height="116" rx="3" fill="#7c3aed"/>
+    <text x="228" y="764" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">Retomada (resumeJobId)</text>
+    <text x="228" y="782" font-size="11" fill="#334155" text-anchor="middle">POST /api/apply com resumeJobId</text>
+    <text x="228" y="796" font-size="11" fill="#334155" text-anchor="middle">copia segredos, URLs e deployed</text>
+    <text x="228" y="810" font-size="11" fill="#334155" text-anchor="middle">pula passos done/warning e continua</text>
+    <text x="228" y="824" font-size="11" fill="#334155" text-anchor="middle">do ponto pendente (botão Retomar</text>
+    <text x="228" y="838" font-size="11" fill="#334155" text-anchor="middle">publicação); job expirado (24 h) → 404</text>
+  </g>
+
+  <g>
+    <rect x="420" y="738" width="350" height="116" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="420" y="738" width="6" height="116" rx="3" fill="#475569"/>
+    <text x="598" y="764" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">Resultado (final)</text>
+    <text x="598" y="782" font-size="11" fill="#334155" text-anchor="middle">Sucesso: url, adminUrl, siteUrl, workerName,</text>
+    <text x="598" y="796" font-size="11" fill="#334155" text-anchor="middle">target, notice, customDomainActive e</text>
+    <text x="598" y="810" font-size="11" fill="#334155" text-anchor="middle">components (id, label, status, workerName,</text>
+    <text x="598" y="824" font-size="11" fill="#334155" text-anchor="middle">url, message) + manualSteps</text>
+    <text x="598" y="838" font-size="11" fill="#334155" text-anchor="middle">Falha: mensagem em pt-BR + dica, sem pilha</text>
+  </g>
+
+  <g>
+    <rect x="790" y="738" width="370" height="116" rx="12" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="790" y="738" width="6" height="116" rx="3" fill="#d97706"/>
+    <text x="978" y="764" font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="middle">Checklist manual (final.manualSteps)</text>
+    <text x="978" y="782" font-size="11" fill="#334155" text-anchor="middle">união sem duplicatas de plan.manualSteps,</text>
+    <text x="978" y="796" font-size="11" fill="#334155" text-anchor="middle">buildManualChecklist e manualWarnings</text>
+    <text x="978" y="810" font-size="11" fill="#334155" text-anchor="middle">credencial chk_… do Chancela: manual no painel</text>
+    <text x="978" y="824" font-size="11" fill="#334155" text-anchor="middle">R2: ativar e criar o bucket research-files</text>
+    <text x="978" y="838" font-size="11" fill="#334155" text-anchor="middle">Google OAuth do Chancela; /admin do Site Factory</text>
+  </g>
+
+  <!-- BAND D: alternative and security -->
+  <g>
+    <rect x="30" y="888" width="1180" height="90" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="30" y="888" width="6" height="90" rx="3" fill="#475569"/>
+    <text x="623" y="918" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Alternativa sem assistente: /setup no endereço publicado</text>
+    <text x="623" y="937" font-size="11.5" fill="#334155" text-anchor="middle">Funciona só enquanto não existe administrador; se FACTORY_SETUP_TOKEN existir, exige o token. Depois do primeiro admin, /setup redireciona para /admin/login.</text>
+    <text x="623" y="954" font-size="11.5" fill="#334155" text-anchor="middle">No Worker publicado (/setup) o mesmo componente aparece com o radio Cloudflare (Create Application) marcado, apenas como instruções.</text>
+  </g>
+
+  <g>
+    <rect x="30" y="994" width="1180" height="78" rx="12" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="30" y="994" width="6" height="78" rx="3" fill="#059669"/>
+    <text x="623" y="1022" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Segurança / Security</text>
+    <text x="623" y="1040" font-size="11.5" fill="#334155" text-anchor="middle">O assistente escuta apenas 127.0.0.1:4321 e valida Host/Origin; credenciais (token Cloudflare, senhas, chaves Google, chk_… e RESEND_API_KEY) ficam só na memória.</text>
+    <text x="623" y="1057" font-size="11.5" fill="#334155" text-anchor="middle">Nenhum segredo, clone ou configuração é gravado em arquivo do repositório; clones de componentes ficam em .data/orchestrator/ (ignorado pelo Git).</text>
+  </g>
 </svg>

@@ -80,6 +80,102 @@ export const SECTION_SCHEMAS: SectionSchema[] = [
       { name: "primaryCta", label: "Botão principal", type: "link" },
       { name: "secondaryCta", label: "Botão secundário", type: "link" },
       { name: "image", label: "Imagem (URL https)", type: "url" },
+      { name: "imageAlt", label: "Texto alternativo da imagem", type: "text", max: 200 },
+      { name: "terminal", label: "Terminal (uma linha por linha)", type: "textarea", max: 1000 },
+    ],
+  },
+  {
+    type: "stats",
+    label: "Indicadores",
+    description: "Números e marcos em destaque.",
+    fields: [
+      { name: "title", label: "Título", type: "text", max: 200 },
+      { name: "subtitle", label: "Subtítulo", type: "text", max: 300 },
+      {
+        name: "items", label: "Indicadores", type: "list", itemLabel: "indicador",
+        itemFields: [
+          { name: "value", label: "Valor", type: "text", max: 24, required: true },
+          { name: "label", label: "Rótulo", type: "text", max: 80, required: true },
+          { name: "note", label: "Nota", type: "textarea", max: 200 },
+        ],
+      },
+    ],
+  },
+  {
+    type: "stack",
+    label: "Temas e tecnologias",
+    description: "Temas, ferramentas e tecnologias de atuação.",
+    fields: [
+      { name: "title", label: "Título", type: "text", max: 200 },
+      {
+        name: "items", label: "Temas", type: "list", itemLabel: "tema",
+        itemFields: [
+          { name: "name", label: "Nome", type: "text", max: 60, required: true },
+        ],
+      },
+    ],
+  },
+  {
+    type: "index",
+    label: "Índice",
+    description: "Lista numerada de atalhos para as seções e temas do site.",
+    fields: [
+      { name: "title", label: "Título", type: "text", max: 200 },
+      {
+        name: "items", label: "Itens", type: "list", itemLabel: "item",
+        itemFields: [
+          { name: "num", label: "Número", type: "text", max: 4 },
+          { name: "title", label: "Título", type: "text", max: 120, required: true },
+          { name: "description", label: "Descrição", type: "textarea", max: 240 },
+          { name: "href", label: "Link interno ou externo (ex.: #servicos)", type: "text", max: 500 },
+        ],
+      },
+    ],
+  },
+  {
+    type: "experience",
+    label: "Carreira / experiência",
+    description: "Trajetória profissional em formato de linha do tempo.",
+    fields: [
+      { name: "title", label: "Título", type: "text", max: 200, required: true },
+      { name: "subtitle", label: "Subtítulo", type: "text", max: 300 },
+      {
+        name: "items", label: "Experiências", type: "list", itemLabel: "experiência",
+        itemFields: [
+          { name: "period", label: "Período", type: "text", max: 60 },
+          { name: "role", label: "Cargo", type: "text", max: 160, required: true },
+          { name: "company", label: "Empresa", type: "text", max: 160 },
+          { name: "description", label: "Descrição", type: "textarea", max: 1000 },
+        ],
+      },
+    ],
+  },
+  {
+    type: "projects",
+    label: "Projetos / open source",
+    description: "Projetos, produtos e contribuições open source.",
+    fields: [
+      { name: "title", label: "Título", type: "text", max: 200, required: true },
+      { name: "subtitle", label: "Subtítulo", type: "text", max: 300 },
+      {
+        name: "items", label: "Projetos", type: "list", itemLabel: "projeto",
+        itemFields: [
+          { name: "name", label: "Nome", type: "text", max: 160, required: true },
+          { name: "description", label: "Descrição", type: "textarea", max: 1000 },
+          { name: "tag", label: "Tag", type: "text", max: 80 },
+          { name: "link", label: "Link (URL https)", type: "url" },
+        ],
+      },
+    ],
+  },
+  {
+    type: "now",
+    label: "Agora / em andamento",
+    description: "Destaque sobre o que está em andamento no momento.",
+    fields: [
+      { name: "title", label: "Título", type: "text", max: 200, required: true },
+      { name: "text", label: "Texto", type: "textarea", max: 1200, required: true },
+      { name: "link", label: "Link", type: "link" },
     ],
   },
   {
@@ -122,6 +218,7 @@ export const SECTION_SCHEMAS: SectionSchema[] = [
       { name: "title", label: "Título", type: "text", max: 200, required: true },
       { name: "body", label: "Texto (parágrafos separados por linha em branco)", type: "textarea", max: 4000, required: true },
       { name: "image", label: "Imagem (URL https)", type: "url" },
+      { name: "imageAlt", label: "Texto alternativo da imagem", type: "text", max: 200 },
     ],
   },
   {
@@ -291,6 +388,7 @@ const CONTACT = {
 };
 
 export const TEMPLATES = [
+  { id: "editorial", label: "Consultoria editorial" },
   { id: "consultoria", label: "Consultoria" },
   { id: "landing", label: "Landing page" },
   { id: "portfolio", label: "Portfólio" },
@@ -340,17 +438,96 @@ export function templateContent(template: string) {
       },
     };
   }
+  // Modelo editorial (e consultoria, que assume o mesmo visual editorial).
   return {
-    theme: palette,
+    theme: {
+      primary: "#e8e3d8",
+      surface: "#121214",
+      background: "#0a0a0b",
+      text: "#f4f2ee",
+      accent: "#d7b56d",
+    },
     content: {
       sections: [
-        { type: "hero", eyebrow: "Consultoria especializada", title: "Clareza para as decisões do seu negócio", subtitle: "Diagnóstico, planejamento e acompanhamento para transformar desafios em resultados concretos.", primaryCta: { label: "Fale conosco", href: "#contato" }, secondaryCta: { label: "Ver serviços", href: "#servicos" } },
-        { type: "services", title: "Como podemos ajudar", subtitle: "Serviços sob medida para o seu momento.", items: [{ title: "Diagnóstico", description: "Entendemos o cenário e identificamos prioridades." }, { title: "Planejamento", description: "Definimos metas claras e um plano de ação viável." }, { title: "Acompanhamento", description: "Apoiamos a execução com revisões periódicas." }] },
-        { type: "features", title: "Nossos diferenciais", subtitle: "O que torna o nosso trabalho diferente.", items: [{ title: "Atendimento próximo", description: "Você fala diretamente com especialistas." }, { title: "Foco em resultados", description: "Cada recomendação tem um objetivo mensurável." }] },
-        { type: "about", title: "Sobre nós", body: "Somos uma equipe dedicada a ajudar empresas a crescer com organização e estratégia.\n\nAcreditamos em relações de confiança, linguagem simples e soluções práticas." },
-        { type: "testimonials", title: "O que dizem nossos clientes", items: [{ quote: "Organizamos o processo e ganhamos muito mais clareza para decidir.", author: "Maria Silva", role: "Diretora" }, { quote: "Atendimento atencioso e recomendações que realmente funcionaram.", author: "João Souza", role: "Empreendedor" }] },
-        { type: "faq", title: "Perguntas frequentes", items: [{ question: "Atendem remotamente?", answer: "Sim, atendemos em todo o Brasil." }, { question: "Como começo?", answer: "Basta entrar em contato pelo formulário ou telefone." }] },
-        { type: "cta", title: "Vamos conversar sobre o seu projeto?", text: "Conte o seu desafio e receba uma orientação inicial.", button: { label: "Entrar em contato", href: "#contato" } },
+        {
+          type: "hero",
+          eyebrow: "Consultoria técnica · Arquitetura · IA aplicada",
+          title: "Clareza técnica para decisões que importam",
+          subtitle: "Consultoria independente para arquitetar produtos, organizar plataformas e aplicar inteligência artificial com critério.",
+          primaryCta: { label: "Conversar", href: "#contato" },
+          secondaryCta: { label: "Ver serviços", href: "#servicos" },
+          terminal: "$ whoami\nconsultoria técnica independente\n$ foco\narquitetura · plataforma · IA aplicada\n$ status\ndisponível para novos projetos",
+        },
+        {
+          type: "stack",
+          title: "Temas e tecnologias",
+          items: [
+            { name: "Arquitetura de software" },
+            { name: "Cloud e plataformas" },
+            { name: "IA aplicada" },
+            { name: "TypeScript" },
+            { name: "Dados e integrações" },
+            { name: "Segurança" },
+            { name: "Observabilidade" },
+            { name: "Liderança técnica" },
+          ],
+        },
+        {
+          type: "stats",
+          title: "Indicadores",
+          subtitle: "Números representativos de uma prática focada em clareza e resultado.",
+          items: [
+            { value: "12+", label: "Anos de experiência", note: "Atuação em produtos digitais e plataformas críticas." },
+            { value: "40+", label: "Projetos acompanhados", note: "De diagnósticos pontuais a programas de longo prazo." },
+            { value: "3", label: "Frentes de trabalho", note: "Estratégia técnica, arquitetura e IA aplicada." },
+          ],
+        },
+        {
+          type: "index",
+          title: "Índice",
+          items: [
+            { num: "01", title: "Serviços", description: "Consultoria, diagnósticos e acompanhamento técnico.", href: "#servicos" },
+            { num: "02", title: "Carreira", description: "Uma trajetória entre engenharia, produto e estratégia.", href: "#carreira" },
+            { num: "03", title: "Projetos", description: "Ferramentas abertas e experimentos aplicados.", href: "#projetos" },
+            { num: "04", title: "Contato", description: "Vamos conversar sobre o próximo desafio.", href: "#contato" },
+          ],
+        },
+        {
+          type: "experience",
+          title: "Carreira",
+          subtitle: "Uma trajetória entre engenharia, produto e estratégia.",
+          items: [
+            { period: "2022 — atual", role: "Consultor técnico independente", company: "Projetos próprios", description: "Apoio times de produto e tecnologia em decisões de arquitetura, organização de plataformas e adoção responsável de IA." },
+            { period: "2018 — 2022", role: "Líder de arquitetura", company: "Empresa de tecnologia", description: "Conduzi a evolução de sistemas distribuídos e a padronização das práticas de engenharia entre múltiplos times." },
+            { period: "2014 — 2018", role: "Engenheiro de software", company: "Produto digital", description: "Construí serviços e integrações com foco em confiabilidade, performance e experiência do usuário." },
+          ],
+        },
+        {
+          type: "projects",
+          title: "Projetos e open source",
+          subtitle: "Ferramentas e experimentos que aplicam as ideias na prática.",
+          items: [
+            { name: "Kit de arquitetura para serviços", description: "Modelo aberto de referência para estruturar serviços, contratos e observabilidade desde o primeiro dia.", tag: "open source", link: "https://exemplo.com/projetos/kit-arquitetura" },
+            { name: "Painel de métricas abertas", description: "Coletânea de indicadores para acompanhar a saúde de plataformas e produtos digitais.", tag: "ferramenta", link: "https://exemplo.com/projetos/painel-metricas" },
+            { name: "Notas sobre IA aplicada", description: "Série de textos e exemplos práticos sobre avaliação, custo e governança de modelos.", tag: "estudos" },
+          ],
+        },
+        {
+          type: "now",
+          title: "Agora",
+          text: "Estou escrevendo sobre avaliação de sistemas de IA e ajudando times a transformar arquiteturas complexas em plataformas mais simples de operar.",
+          link: { label: "Acompanhar no blog", href: "https://exemplo.com/blog" },
+        },
+        {
+          type: "services",
+          title: "Como posso ajudar",
+          subtitle: "Serviços sob medida para o seu momento.",
+          items: [
+            { title: "Diagnóstico técnico", description: "Leitura do cenário, identificação de riscos e prioridades em um plano objetivo." },
+            { title: "Arquitetura e plataforma", description: "Desenho de sistemas, integrações e padrões de engenharia que sustentam o crescimento." },
+            { title: "IA aplicada", description: "Estratégia, avaliação e acompanhamento de iniciativas de IA com foco em valor real." },
+          ],
+        },
         { type: "contact", ...CONTACT },
       ],
     },

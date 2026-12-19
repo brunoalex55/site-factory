@@ -203,6 +203,11 @@
     const templateSelect = el("select", {}, meta.templates.map(function (template) {
       return el("option", { value: template.id, text: template.label });
     }));
+    if (meta.templates.some(function (template) { return template.id === "editorial"; })) {
+      templateSelect.value = "editorial";
+    } else if (meta.templates[0]) {
+      templateSelect.value = meta.templates[0].id;
+    }
     const briefingInput = el("textarea", { rows: 3, maxLength: 4000, placeholder: "Opcional: descreva o negócio, os serviços e o tom desejado." });
     const createBtn = el("button", { class: "btn btn-primary", type: "submit", text: "Criar site" });
 
@@ -369,6 +374,7 @@
     const nameInput = el("input", { type: "text", value: site.name, maxLength: 120, required: true });
     const slugInput = el("input", { type: "text", value: site.slug, maxLength: 60, required: true });
     const briefingInput = el("textarea", { rows: 3, maxLength: 4000, value: site.briefing || "" });
+    const templateLabel = (meta.templates.find(function (template) { return template.id === site.template; }) || {}).label || site.template;
     const themeInputs = {};
     const themeGrid = el("div", { class: "grid-2" });
     Object.keys(meta.theme).forEach(function (key) {
@@ -473,7 +479,7 @@
           itemHeader.append(removeItem);
           itemCard.append(itemHeader);
           (field.itemFields || []).forEach(function (itemField) {
-            const label = el("label", { class: "field" }, el("span", { text: itemField.label }));
+            const label = el("label", { class: "field" }, el("span", { text: itemField.label + (itemField.required ? " *" : "") }));
             const input = inputFor(itemField, item[itemField.name] || "");
             input.addEventListener("input", function () { item[itemField.name] = input.value; });
             label.append(input);
@@ -666,6 +672,7 @@
           el("label", { class: "field" }, el("span", { text: "Endereço (slug)" }), slugInput)
         ),
         el("label", { class: "field" }, el("span", { text: "Briefing para o agente (opcional)" }), briefingInput),
+        el("p", { class: "hint", text: "Modelo: " + templateLabel + " (define o visual do site)." }),
         themeGrid
       ),
       el("section", { class: "section" },
