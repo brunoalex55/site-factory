@@ -67,6 +67,7 @@
       if (key === "class") { node.className = value; return; }
       if (key === "text") { node.textContent = String(value); return; }
       if (key === "style") { node.setAttribute("style", String(value)); return; }
+      if (key === "form") { node.setAttribute("form", String(value)); return; }
       if (key.indexOf("on") === 0 && typeof value === "function") {
         node.addEventListener(key.slice(2).toLowerCase(), value);
         return;
